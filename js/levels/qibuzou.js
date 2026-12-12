@@ -421,6 +421,8 @@ function drawArm(shX, shY, angle, len, color) {
 }
 
 function drawChar(c) {
+  // 3D 主角：由 WebGL 画布渲染，跳过 2D 主体避免重叠
+  if (c.isPlayer && globalThis.Hero3D && Hero3D.enabled) return;
   const x = c.baseX + c.offsetX;
   const y = GROUND_Y;
 
@@ -929,10 +931,22 @@ const Qibuzou = {
     state.chars = createChars();
     state.beatQueue = [];
     draggingSlider = false;
+    if (globalThis.Hero3D) {
+      Hero3D.ensure({ x: CHAR_XS[PLAYER_INDEX], groundY: GROUND_Y });
+      Hero3D.play('Idle_Neutral');
+    }
   },
   onInput(p) { onLevelTouch(p); },
-  render() { renderLevel(); },
+  render() {
+    renderLevel();
+    if (globalThis.Hero3D) Hero3D.render(state.phase === 'playing' ? 1/60 : 0);
+  },
   update(dt) {
+    if (globalThis.Hero3D && Hero3D.enabled) {
+      const anim = state.phase === 'playing' ? 'Walk' : (state.phase === 'finished' ? 'Idle_Neutral' : 'Idle_Neutral');
+      if (state._h3Anim !== anim) { state._h3Anim = anim; Hero3D.play(anim); }
+      Hero3D.setSpeed(0.7 + (state.bpm || CFG.DEFAULT_BPM) / 200);
+    }
     if (state.phase !== 'playing') return;
     update(dt);
     state.groundOffset += 130 * dt;
