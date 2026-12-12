@@ -909,6 +909,7 @@ const Qibuzou = {
     update(dt);
     state.groundOffset += 130 * dt;
   },
+  S: state,
 };
 
 // 注册到科目登记表

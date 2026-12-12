@@ -174,3 +174,19 @@ wx.onTouchStart(e => {
   const obj = Scene.levelObj;
   if (obj && obj.onInput) obj.onInput(p);
 });
+
+// 松手：交给当前关卡（长按科目用）
+function endTouch() {
+  const obj = Scene.current === 'menu' ? null : Scene.levelObj;
+  if (obj && obj.onHoldEnd) obj.onHoldEnd();
+}
+wx.onTouchEnd(endTouch);
+wx.onTouchCancel(endTouch);
+
+// ---- 导出到全局（各 require 模块共享）----
+globalThis.W = W; globalThis.H = H; globalThis.SCALE = SCALE; globalThis.ctx = ctx;
+globalThis.canvas = canvas;
+globalThis.nowSec = nowSec; globalThis.roundRect = roundRect;
+globalThis.playSfx = playSfx; globalThis.setAudioMuted = setAudioMuted;
+globalThis.initAudio = initAudio;
+globalThis.Scene = Scene;

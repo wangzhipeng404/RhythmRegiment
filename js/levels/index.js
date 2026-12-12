@@ -1,7 +1,5 @@
 // ============================================================
-//  科目登记：8 个科目元信息
-//  阶段0 已实装：齐步走（qibuzou）
-//  其余科目在后续阶段逐个实装
+//  科目登记：8 个科目元信息（全部实装）
 // ============================================================
 
 const LEVELS = [
@@ -18,3 +16,6 @@ const LEVELS = [
 function getLevel(id) {
   return LEVELS.find(l => l.id === id) || null;
 }
+
+globalThis.LEVELS = LEVELS;
+globalThis.getLevel = getLevel;

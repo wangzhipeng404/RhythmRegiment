@@ -16,13 +16,13 @@ const Menu = {
   loadImages() {
     if (!this.bgImg) {
       const im = wx.createImage();
-      im.src = 'images/menu_bg.png';
+      im.src = 'images/field_bg.png';
       im.onload = () => { this.bgImg = im; };
       im.onerror = () => { this.bgImg = null; };
     }
     if (!this.heroImg) {
       const im = wx.createImage();
-      im.src = 'images/menu_hero.png';
+      im.src = 'images/hero.png';
       im.onload = () => { this.heroImg = im; };
       im.onerror = () => { this.heroImg = null; };
     }

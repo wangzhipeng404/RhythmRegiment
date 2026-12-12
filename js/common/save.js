@@ -91,3 +91,5 @@ const Save = {
     return Math.max(0, res.perfect * 3 + res.good * 1 - res.miss * 2 + Math.floor((res.maxCombo || 0) / 4));
   },
 };
+
+globalThis.Save = Save; globalThis.RANKS = RANKS;
