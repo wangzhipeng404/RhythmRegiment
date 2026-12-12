@@ -64,8 +64,11 @@ function makeRhythm(opts) {
     // 3D 舞台：playerAnim=主角基础动作(走/跑)；hitAnim=命中那一拍的动作
     playerAnim: 'Walk',
     hitAnim: 'Walk',
+    beatAnims: null,           // 每拍整队动作（按拍循环）；null=用默认 走/踢/走/踢
     stage: { count: 5 },
   }, opts);
+
+  const DEFAULT_BEAT_ANIMS = ['Walk', 'Kick_Right', 'Walk', 'Kick_Left'];
 
   // 第 k 拍(0-based)的口号音频时长（对应 shout (k%4+1)）
   function shoutDurOf(b) {
@@ -125,6 +128,7 @@ function makeRhythm(opts) {
     S.stats = { perfect: 0, good: 0, miss: 0 };
     S.combo = 0; S.maxCombo = 0;
     S.banner = null; S.judgeFlash = null; S.result = null; S.gain = 0;
+    S.countdown = null;
     S.finishTimer = -1;
     S.hold = { active: false, beat: null, holding: false, holdStart: 0 };
     S.squad = createSquad();
@@ -185,7 +189,20 @@ function makeRhythm(opts) {
     for (const b of S.queue) {
       if (b.sounded || t < b.time) continue;
       b.sounded = true;
-      O.onBeat(b, t, S);
+      if (b.isReady) {
+        // 预备段：节拍倒计时声（不播 1234）。倒数最后一拍 = 更强的"go"
+        const remain = S.readyBeats - b.index;          // 剩余预备拍（含本拍）
+        S.countdown = { remain, t: 0 };
+        playSfx(remain === 1 ? 'tickGo' : 'tick');
+      } else {
+        S.countdown = null;
+        O.onBeat(b, t, S);
+        if (globalThis.Stage3D && Stage3D.ready) {
+          // 每拍整队做本拍动作（走/踢/出拳循环），让所有人都有动作
+          const ba = O.beatAnims || DEFAULT_BEAT_ANIMS;
+          Stage3D.pulseAll(ba[b.index % ba.length]);
+        }
+      }
     }
   }
 
@@ -484,8 +501,10 @@ function makeRhythm(opts) {
     if (hitR(p, btnStart)) { start(); return; }
   }
 
-  // 3D 舞台是否已接管场景层（是则 2D 只画 UI 覆盖层，跳过背景与 2D 队列）
-  function stage3D() { return !!(globalThis.Stage3D && Stage3D.ready); }
+  // 3D 模式是否激活（有 THREE 即视为 3D，含模型加载期）；
+  // 激活则 2D 只画 UI 覆盖层（分数/飘字/HUD），跳过背景/2D 队列/2D 轨道
+  function stage3D() { return !!(globalThis.Stage3D && Stage3D.available); }
+  function stage3DReady() { return !!(globalThis.Stage3D && Stage3D.ready); }
 
   // ---- 渲染 ----
   function draw() {
@@ -504,20 +523,20 @@ function makeRhythm(opts) {
       if (S.squad && S.phase === 'playing') drawSquad();
     }
 
-    // 科目专属绘制（3D 下只保留其覆盖层文字，2D 人物被 3D 取代）
-    if (O.onDraw) O.onDraw(ctx, S, now());
+    // 科目 2D 人物绘制：仅 2D 回退时画（3D 下人物由 Stage3D 渲染）
+    if (!stage3D() && O.onDraw) O.onDraw(ctx, S, now());
 
     if (S.phase === 'playing') {
-      drawTrack(true);
+      if (!stage3D()) drawTrack(true);   // 3D 下不画 2D 轨道
       drawCombo();
       drawJudgeFlash();
       drawBanner();
-      drawReady();
+      drawCountdown();
+      drawLoading();                      // 3D 模型未加载完时的"训练中…"
     } else {
-      drawTrack(false);
+      if (!stage3D()) drawTrack(false);
       drawOverlay();
     }
-    if (O.postDraw) O.postDraw(ctx, S, now());
     drawBack();
   }
 
@@ -805,16 +824,50 @@ function makeRhythm(opts) {
     ctx.restore();
   }
 
-  function drawReady() {
-    if (S.phase !== 'playing') return;
-    const rel = now() - S.startTime;
-    if (rel < 0) {
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.font = `bold ${Math.max(26, Math.round(H * 0.06))}px sans-serif`;
-      ctx.lineWidth = 10; ctx.strokeStyle = 'rgba(0,0,0,.6)';
-      ctx.strokeText('准 备', W / 2, H * 0.30); ctx.fillStyle = '#c8e08a';
-      ctx.fillText('准 备', W / 2, H * 0.30);
-    }
+  // 预备段顶部倒计时：4 3 2 1 GO（节拍声配合，最后一拍强音）。每拍弹跳一次
+  function drawCountdown() {
+    if (S.phase !== 'playing' || !S.countdown) return;
+    const remain = S.countdown.remain;
+    if (remain <= 0) return;
+    const beatSec = 60 / S.bpm;
+    // 本预备拍已响后的相位 0..1（用于弹跳/淡出）
+    let ph = 1, last = null;
+    for (const b of S.queue) { if (b.isReady && b.sounded && b.time <= now()) last = b; }
+    if (last) ph = Math.min(1, (now() - last.time) / beatSec);
+    const pop = 1 + Math.sin(ph * Math.PI) * 0.28;      // 弹一下
+    const alpha = ph < 0.6 ? 1 : 1 - (ph - 0.6) / 0.4;   // 后段淡出
+    const isNum = remain <= 4;
+    const txt = remain === 1 ? 'GO' : (isNum ? String(remain) : '准 备');
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, alpha);
+    ctx.translate(W / 2, H * 0.22);
+    ctx.scale(pop, pop);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = `bold ${Math.max(40, Math.round(H * (isNum ? 0.16 : 0.10)))}px sans-serif`;
+    ctx.lineWidth = 12; ctx.strokeStyle = 'rgba(0,0,0,.65)';
+    ctx.strokeText(txt, 0, 0);
+    ctx.fillStyle = remain === 1 ? '#ffe066' : (isNum ? '#c8e08a' : 'rgba(200,224,138,.7)');
+    ctx.fillText(txt, 0, 0);
+    ctx.restore();
+  }
+
+  // 3D 模式但模型还没加载完：显示"训练中…"加载画面
+  function drawLoading() {
+    if (S.phase !== 'playing' || !stage3D() || stage3DReady()) return;
+    const t = now();
+    ctx.save();
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    // 转圈
+    const cx = W / 2, cy = H * 0.34, r = Math.max(24, H * 0.05);
+    ctx.strokeStyle = 'rgba(200,224,138,.25)'; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = '#ffe066'; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + (t % 1) * Math.PI * 2); ctx.stroke();
+    ctx.lineCap = 'butt';
+    ctx.fillStyle = '#c8e08a';
+    ctx.font = `bold ${Math.max(16, Math.round(H * 0.045))}px sans-serif`;
+    ctx.fillText('训 练 中 …', cx, cy + r + Math.max(20, H * 0.05));
+    ctx.restore();
   }
 
   return {
@@ -824,7 +877,7 @@ function makeRhythm(opts) {
     anchorOf, judgeAnchor,
     // 3D 舞台（无 THREE 时全部安全空操作，回退 2D）
     stage: (opts) => { if (globalThis.Stage3D) Stage3D.ensure(opts); },
-    stage3D: () => !!(globalThis.Stage3D && Stage3D.ready),
+    stage3D: () => !!(globalThis.Stage3D && Stage3D.available),
     stagePlay: (name) => { O._stageOverride = name; if (globalThis.Stage3D && Stage3D.ready) Stage3D.play(name); },
     stageAll: (name) => { if (globalThis.Stage3D && Stage3D.ready) Stage3D.setAll(name); },
     stageNpc: (name) => { if (globalThis.Stage3D && Stage3D.ready) Stage3D.setNpcAnim(name); },

@@ -91,7 +91,7 @@ const Zhengbu = (function () {
     onEnter() {
       rh.S.phase = 'idle'; rh.S.result = null; rh.S.queue = []; rh.S.runtime = {};
       // 3D 训练场：正步 = 稍高机位正面偏侧，看队列
-      rh.stage({ count: 5, camera: { side: [3.0, 1.0, -0.8], front: [0, 0.9, 3.6], look: [0, 0.6, -1.2] } });
+      rh.stage({ count: 5 });
     },
     onInput: rh.onInput,
     onHoldEnd: rh.onHoldEnd,

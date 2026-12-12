@@ -130,7 +130,7 @@ const Liding = (function () {
   return {
     onEnter() {
       rh.S.phase = 'idle'; rh.S.result = null; rh.S.queue = []; rh.S.runtime = {};
-      rh.stage({ count: 5, camera: { side: [2.8, 0.85, -0.6], front: [0, 0.72, 3.4], look: [0, 0.55, -1.3] } });
+      rh.stage({ count: 5 });
     },
     onInput: rh.onInput,
     onHoldEnd: rh.onHoldEnd,

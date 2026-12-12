@@ -106,8 +106,7 @@ const Zhuan = (function () {
   return {
     onEnter() {
       rh.S.phase = 'idle'; rh.S.result = null; rh.S.queue = []; rh.S.runtime = {};
-      rh.stage({ count: 5, playerAnim: 'Idle_Neutral', npcAnim: 'Idle_Neutral',
-        camera: { side: [2.9, 0.75, -0.9], front: [0, 0.7, 3.5], look: [0, 0.55, -1.3] } });
+      rh.stage({ count: 5, playerAnim: 'Idle_Neutral', npcAnim: 'Walk' });
     },
     onInput: rh.onInput,
     onHoldEnd: rh.onHoldEnd,

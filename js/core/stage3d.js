@@ -22,12 +22,17 @@ const Stage3D = {
   _pending: [],
   _w: 0, _h: 0,
 
+  // 每人肤色（主角=你 略亮，队员各不相同，便于区分）
+  _tints() { return [0xf0c8a0, 0x9d6b3d, 0xd9a066, 0xc68642, 0x8d5524]; },
+
   // 机位默认（侧边 / 正前方），lookAt 固定在地面队列中心
+  // 人物横排沿 X 轴；相机在 +Z 一侧：
+  //   side = 45° 斜侧（看一整排，人物呈侧身/3-4 面）
+  //   front = 正前方（正脸看整排）
   _camDefaults() {
-    // 主角在 z=0，队员在 z<0；look 略偏后以纳入整队
-    const s = new THREE.Vector3(2.9, 0.8, -0.6);
-    const f = new THREE.Vector3(0.0, 0.7, 3.6);
-    const l = new THREE.Vector3(0.0, 0.55, -1.3);
+    const s = new THREE.Vector3(3.4, 0.95, 3.6);
+    const f = new THREE.Vector3(0.0, 0.95, 4.9);
+    const l = new THREE.Vector3(0.0, 0.6, 0.0);
     return { side: s, front: f, look: l };
   },
 
@@ -48,7 +53,11 @@ const Stage3D = {
     opts = opts || {};
     if (opts.playerAnim) this._playerAnim = opts.playerAnim;
     if (opts.npcAnim) this._npcAnim = opts.npcAnim;
-    if (this._renderer) { this._applyCamera(opts); return; }
+    if (this._renderer) {
+      this._applyCamera(opts);
+      if (this.ready) this._applyAnims();   // 切关后按本关动作重放整队
+      return;
+    }
     if (!this.available) return;
     const THREE = globalThis.THREE;
     const dpr = Math.min(2, globalThis.devicePixelRatio || 1);
@@ -97,18 +106,29 @@ const Stage3D = {
       gltf.animations.forEach(c => { this._anims[c.name] = c; });
 
       const count = Math.max(1, Math.min(6, opts.count || 5));
-      const spacing = 0.62;
-      // 主角领队在 z=0，其余队员在身后等距排开（z 递减）
+      const spacing = 0.66;
+      const tints = this._tints();
+      // 横向一排：主角(你)居中 x=0，其余向两侧等距；面朝 +Z（侧面看是侧身、正面看是正脸）
+      const mid = Math.floor((count - 1) / 2);
+      this._pendingNums = [];
       for (let i = 0; i < count; i++) {
         const c = proto.clone(true);
-        const isPlayer = (i === 0);
-        c.position.set((isPlayer ? 0 : 0), 0, isPlayer ? 0 : -i * spacing);
+        const isPlayer = (i === mid);
+        c.position.set((i - mid) * spacing, 0, 0);
+        c.rotation.y = 0;
+        this._tintSkin(c, tints[i % tints.length]);
         scene.add(c);
         const mixer = new THREE2.AnimationMixer(c);
         this._chars.push({ obj: c, mixer, isPlayer });
         this._mixers.push(mixer);
+        if (isPlayer) this._makeNumberSprite('你', true, scene).position.set(c.position.x, 1.16, c.position.z);
+        else this._pendingNums.push(c.position.x);
       }
-      this._makePlayerMarker(scene);
+      // 队员编号 1..(count-1)（从左到右）
+      this._pendingNums.sort((a, b) => a - b).forEach((x, k) => {
+        this._makeNumberSprite(String(k + 1), false, scene).position.set(x, 1.16, 0);
+      });
+      this._pendingNums = null;
       this.ready = true;
       this._applyAnims();
       this._flushPending();
@@ -118,25 +138,40 @@ const Stage3D = {
     this._loading = true;
   },
 
-  _makePlayerMarker(scene) {
+  // 把某个克隆体的"皮肤"材质染成指定肤色（不共享材质，避免串色）
+  _tintSkin(cloneObj, hex) {
+    cloneObj.traverse(o => {
+      if (o.isMesh && o.material) {
+        const m = o.material;
+        if (m.name === 'Skin' || m.name === 'skin') {
+          o.material = m.clone();
+          o.material.color.setHex(hex);
+        }
+      }
+    });
+  },
+
+  // 头顶编号标签（sprite，始终面向相机）
+  _makeNumberSprite(text, isPlayer, scene) {
     const THREE = globalThis.THREE;
     const cv = document.createElement('canvas'); cv.width = 128; cv.height = 128;
     const g = cv.getContext('2d');
     g.clearRect(0, 0, 128, 128);
-    g.beginPath();
-    g.moveTo(32, 96); g.lineTo(96, 96); g.lineTo(64, 120); g.closePath();
-    g.fillStyle = '#ffd166'; g.fill();
-    g.font = 'bold 54px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.lineWidth = 6; g.strokeStyle = 'rgba(90,60,10,.9)';
-    g.strokeText('你', 64, 44); g.fillStyle = '#ffd166'; g.fillText('你', 64, 44);
+    // 圆形底
+    g.beginPath(); g.arc(64, 64, 54, 0, Math.PI * 2);
+    g.fillStyle = isPlayer ? 'rgba(255,209,102,.95)' : 'rgba(40,52,32,.9)';
+    g.fill();
+    g.lineWidth = 5; g.strokeStyle = isPlayer ? 'rgba(120,80,20,.9)' : 'rgba(200,224,138,.7)';
+    g.stroke();
+    g.font = `bold ${isPlayer ? 50 : 62}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = isPlayer ? '#5a3a08' : '#e8ffb0';
+    g.fillText(text, 64, 66);
     const tex = new THREE.CanvasTexture(cv);
-    const mat = new THREE.SpriteMaterial({ map: tex, depthTest: false });
-    const sp = new THREE.Sprite(mat);
-    sp.scale.set(0.28, 0.28, 1);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false }));
+    sp.scale.set(0.3, 0.3, 1);
     sp.renderOrder = 999;
-    sp.position.set(0, 1.18, 0);
     scene.add(sp);
-    this._marker = sp;
+    return sp;
   },
 
   _buildGround(scene) {
@@ -204,6 +239,13 @@ const Stage3D = {
 
   // 节拍脉冲：轻微弹跳 + 地面加速
   pulse() { if (this.ready) this._pulse = 0.18; },
+  // 每拍：全员弹跳 + 队员(NPC)切到本拍动作（整队行进/踢/出拳）；
+  // 主角保留自己的动作，由 hitAnim / 关卡在命中时驱动
+  pulseAll(name) {
+    if (!this.ready) return;
+    this._pulse = 0.18;
+    if (name) this._chars.forEach(c => { if (!c.isPlayer) this._playOn(c, name); });
+  },
 
   _flushPending() {
     this._pending.forEach(([k, v]) => {

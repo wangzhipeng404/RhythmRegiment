@@ -97,8 +97,7 @@ const Paobu = (function () {
   return {
     onEnter() {
       rh.S.phase = 'idle'; rh.S.result = null; rh.S.queue = []; rh.S.runtime = {};
-      rh.stage({ count: 5, playerAnim: 'Run', npcAnim: 'Run',
-        camera: { side: [2.6, 0.7, -0.4], front: [0, 0.66, 3.2], look: [0, 0.5, -1.3] } });
+      rh.stage({ count: 5, playerAnim: 'Run', npcAnim: 'Run' });
     },
     onInput: rh.onInput,
     onHoldEnd: rh.onHoldEnd,

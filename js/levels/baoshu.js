@@ -125,8 +125,7 @@ const Baoshu = (function () {
   return {
     onEnter() {
       rh.S.phase = 'idle'; rh.S.result = null; rh.S.queue = []; rh.S.runtime = { last: -1, shake: 0 };
-      rh.stage({ count: 5, playerAnim: 'Idle_Neutral', npcAnim: 'Walk',
-        camera: { side: [3.0, 0.8, -1.0], front: [0, 0.72, 3.4], look: [0, 0.55, -1.3] } });
+      rh.stage({ count: 5, playerAnim: 'Idle_Neutral', npcAnim: 'Walk' });
     },
     onInput: rh.onInput,
     onHoldEnd: rh.onHoldEnd,

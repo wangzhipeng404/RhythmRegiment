@@ -107,6 +107,8 @@ const SFX_DEFS = {
   shout2:  { file: 'images/sfx/shout2.wav', freq: 660,  dur: 0.11, vol: 0.16, type: 'sawtooth' },
   shout3:  { file: 'images/sfx/shout3.wav', freq: 990,  dur: 0.12, vol: 0.20, type: 'sawtooth' },
   shout4:  { file: 'images/sfx/shout4.wav', freq: 550,  dur: 0.11, vol: 0.16, type: 'sawtooth' },
+  tick:    { freq: 1000, dur: 0.05, vol: 0.22, type: 'square' },      // 预备节拍倒计时
+  tickGo:  { freq: 1500, dur: 0.12, vol: 0.26, type: 'square' },      // 开始那一记
   speedup: { freq: 1320, dur: 0.14, vol: 0.18, type: 'triangle' },
 };
 

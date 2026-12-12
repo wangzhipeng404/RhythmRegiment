@@ -18,6 +18,7 @@ const Juntiquan = (function () {
     comboPerSpeed: 5, bpmStep: 7,
     decoyEvery: 8, decoyStart: 16,
     playerAnim: 'Idle_Neutral', hitAnim: 'Punch_Right',
+    beatAnims: ['Punch_Right', 'Punch_Left'],
     segments: [
       { pct: 0.72, name: '连招', banner: '连 招 输 出！', color: '#ff9a3c', mult: 1.5, mood: 'sweat' },
     ],
@@ -134,8 +135,7 @@ const Juntiquan = (function () {
   return {
     onEnter() {
       rh.S.phase = 'idle'; rh.S.result = null; rh.S.queue = []; rh.S.runtime = {};
-      rh.stage({ count: 5, playerAnim: 'Idle_Neutral', npcAnim: 'Idle_Neutral',
-        camera: { side: [2.8, 0.8, -0.7], front: [0, 0.74, 3.3], look: [0, 0.55, -1.3] } });
+      rh.stage({ count: 5, playerAnim: 'Idle_Neutral', npcAnim: 'Walk' });
     },
     onInput: rh.onInput,
     onHoldEnd: rh.onHoldEnd,

@@ -18,6 +18,7 @@ const Lage = (function () {
     comboPerSpeed: 10, bpmStep: 4,
     playMode: 'hold',
     noNotes: true,
+    beatAnims: ['Wave'],
   });
 
   rh.O.bgDraw = function (ctx) {
@@ -152,8 +153,7 @@ const Lage = (function () {
   return {
     onEnter() {
       rh.S.phase = 'idle'; rh.S.result = null; rh.S.queue = []; rh.S.runtime = {}; rh.S.judgedCount = 0;
-      rh.stage({ count: 5, playerAnim: 'Idle_Neutral', npcAnim: 'Walk',
-        camera: { side: [2.7, 0.78, -0.7], front: [0, 0.72, 3.3], look: [0, 0.55, -1.3] } });
+      rh.stage({ count: 5, playerAnim: 'Idle_Neutral', npcAnim: 'Walk' });
       if (!Lage._bg) {
         const im = wx.createImage();
         im.src = 'images/song_bg.png';
