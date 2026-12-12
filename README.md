@@ -57,7 +57,22 @@
 
 ## 运行
 
-用微信开发者工具打开本目录（`compileType: game`，横屏），即可编译预览。首次进入为训练场主菜单，点科目卡进入对应科目。
+### 微信小游戏
+
+用微信开发者工具打开本目录（`compileType: game`，横屏），即可编译预览。
+
+### 浏览器
+
+双击 `web/start.bat`（或直接打开 `web/index.html`），即可在浏览器中游玩，玩法与存档完全一致。
+
+## Web 版说明
+
+`web/` 目录包含一个浏览器兼容层（`wx-shim.js`），将微信小游戏 API（`wx.createCanvas`、`wx.onTouch*`、`wx.createInnerAudioContext`、`wx.setStorageSync` 等）映射到浏览器等价物（Canvas 2D、触摸/鼠标事件、Web Audio、localStorage），使 `js/` 下的全部游戏逻辑**零修改**直接复用：
+
+- 音频：WAV 程序合成 → Blob URL → HTMLAudioElement 播放
+- 存档：`wx.setStorageSync` → `localStorage`
+- 图片：`wx.createImage` → `new Image()`，路径自动补 `../` 前缀
+- 触摸：`wx.onTouchStart/Move/End` → 浏览器 touch + mouse 事件
 
 ## 说明
 
