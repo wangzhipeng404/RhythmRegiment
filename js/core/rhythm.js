@@ -22,6 +22,14 @@
 //    onHit(p,now)         玩家命中（p.kind=perfect/good/miss, p.lane, p.beat）
 //    onMissBeat(b,now)    漏拍
 //    onLaneHit(p,now)     命中且带方向
+//
+//  压力系统（默认启用，均可配）：
+//    hpPerMiss            每次失误扣血比例（默认 0.15）
+//    hpRegen, hpRegenEvery 连击每 N 次回血 M（默认 每 10 连击回 0.02）
+//    failOnZero           hp=0 立即失败（默认 true）
+//    comboMults           [{combo, mult}]  连击倍数阶梯（默认 10→1.5, 20→2, 30→3）
+//    segments             [{pct, name, banner, bonus, mood}] 关卡分段（默认无）
+//    score                {perfect, good}  单拍基础分（默认 30 / 12）
 // ============================================================
 
 const RHY = {
@@ -43,6 +51,13 @@ function makeRhythm(opts) {
     bgDraw: null,
     playMode: 'tap',
     onBeat: null, onHit: null, onMissBeat: null,
+    // 压力系统
+    hpPerMiss: 0.15,
+    hpRegen: 0.02, hpRegenEvery: 10,
+    failOnZero: true,
+    comboMults: [ { combo: 10, mult: 1.5 }, { combo: 20, mult: 2 }, { combo: 30, mult: 3 } ],
+    segments: null,
+    score: { perfect: 30, good: 12 },
   }, opts);
 
   // 轨道几何
@@ -70,6 +85,13 @@ function makeRhythm(opts) {
     runtime: {},
     // 交互：BPM 滑块
     dragging: false,
+    // 压力系统（update 中根据 stats 变化追踪）
+    hp: 1, comboMult: 1, _score: 0,
+    _lastMiss: 0, _lastCombo: 0,
+    _prevPerfect: 0, _prevGood: 0,
+    _squadLastMiss: 0,   // 队列表情追踪（与压力 _lastMiss 独立）
+    _curSegObj: null,
+    failed: false,
   };
 
   function now() { return nowSec(); }
@@ -97,6 +119,20 @@ function makeRhythm(opts) {
     S.squad = createSquad();
     S.squadFx = { mood: 'smile', timer: 0 };
     S.dragging = false;
+    // 压力系统
+    S.hp = 1; S.comboMult = 1; S._score = 0;
+    S._lastMiss = 0; S._lastCombo = 0;
+    S._prevPerfect = 0; S._prevGood = 0;
+    S._squadLastMiss = 0;
+    S._segmentIdx = 0;
+    S.failed = false;
+    S.judgedCount = null;   // 关卡在 onStart 可覆写
+    S._curSegObj = null;
+    // 起始段位 banner（如果有 segments[0] 且 pct=0）
+    if (O.segments && O.segments.length && O.segments[0].pct === 0 && O.segments[0].banner) {
+      S.banner = { text: O.segments[0].banner, color: O.segments[0].color || '#ffe066', t: 0, dur: 1.2 };
+      S._curSegObj = O.segments[0];
+    }
     if (O.onStart) O.onStart(S);
   }
 
@@ -181,14 +217,14 @@ function makeRhythm(opts) {
   }
 
   function updateSquad(dt, t) {
-    // 玩家失误：集体皱眉，随机一人踉跄
-    if (S.stats.miss !== S._lastMiss) {
-      if (S.stats.miss > (S._lastMiss || 0)) {
+    // 玩家失误：集体皱眉，随机一人踉跄（用独立追踪字段，避免与压力系统 _lastMiss 冲突）
+    if (S.stats.miss !== S._squadLastMiss) {
+      if (S.stats.miss > (S._squadLastMiss || 0)) {
         S.squadFx.mood = 'sweat'; S.squadFx.timer = 0.8;
         const m = S.squad[(Math.random() * S.squad.length) | 0];
         if (m) m.staggerT = 0.5;
       }
-      S._lastMiss = S.stats.miss;
+      S._squadLastMiss = S.stats.miss;
     }
     for (const m of S.squad) {
       m.stepT += dt;
@@ -224,7 +260,86 @@ function makeRhythm(opts) {
   }
 
   function scoreNow() {
-    return S.stats.perfect * 30 + S.stats.good * 12 + S.maxCombo;
+    return Math.round(S._score);
+  }
+
+  // ---- 压力系统：HP / 连击倍数 / 分段 ----
+  function currentSegment() {
+    if (!O.segments || O.segments.length === 0) return null;
+    const total = judgeTotal();
+    const judged = S._prevPerfect + S._prevGood + S.stats.miss;
+    for (let i = O.segments.length - 1; i >= 0; i--) {
+      if (judged >= O.segments[i].pct * total) return O.segments[i];
+    }
+    return null;
+  }
+
+  function updatePressure() {
+    const p = S.stats.perfect, g = S.stats.good, m = S.stats.miss;
+
+    // 分段推进
+    const seg = currentSegment();
+    if (seg && seg.banner && seg !== S._curSegObj) {
+      S._curSegObj = seg;
+      S.banner = { text: seg.banner, color: seg.color || '#ffe066', t: 0, dur: 1.2 };
+      if (seg.mood) setSquadMood(seg.mood, 1.2);
+    }
+    const segMult = (seg && seg.mult) ? seg.mult : 1;
+
+    // MISS：扣血（每新增一个 miss 扣 O.hpPerMiss）
+    while (S._lastMiss < m) {
+      S._lastMiss++;
+      if (O.failOnZero) {
+        S.hp = Math.max(0, S.hp - O.hpPerMiss);
+        if (S.hp <= 0) { failNow(); return; }
+      }
+    }
+    // 连击回血：每 hpRegenEvery 连击回 hpRegen
+    while (S._lastCombo < S.combo && O.hpRegenEvery > 0) {
+      S._lastCombo++;
+      if (S._lastCombo % O.hpRegenEvery === 0) {
+        S.hp = Math.min(1, S.hp + O.hpRegen);
+      }
+    }
+
+    // 连击倍数
+    let newMult = 1;
+    if (O.comboMults) {
+      for (const step of O.comboMults) {
+        if (S.combo >= step.combo) newMult = step.mult;
+      }
+    }
+    if (newMult > S.comboMult) {
+      S.comboMult = newMult;
+      S.banner = { text: '×' + newMult + ' 分！', color: '#ffe066', t: 0, dur: 0.8 };
+    } else if (newMult < S.comboMult) {
+      S.comboMult = newMult;
+    }
+
+    // 计分：新增的 perfect/good 加基础分 × 连击倍数 × 分段倍数
+    let base = 0;
+    while (S._prevPerfect < p) { S._prevPerfect++; base += (O.score && O.score.perfect) || 30; }
+    while (S._prevGood < g)    { S._prevGood++;    base += (O.score && O.score.good)   || 12; }
+    if (base > 0) {
+      S._score += base * S.comboMult * segMult;
+    }
+  }
+
+  function failNow() {
+    if (S.failed) return;
+    S.failed = true;
+    S.phase = 'finished';
+    const p = S.stats.perfect, g = S.stats.good, m = S.stats.miss;
+    const res = {
+      score: scoreNow(), perfect: p, good: g, miss: m,
+      maxCombo: S.maxCombo, startBpm: S.startBpm, finalBpm: S.bpm,
+      rating: '阵亡 · 留下加练', color: '#ff5555', pass: false, failed: true,
+    };
+    S.result = res;
+    S.gain = 0;
+    playSfx('shout4');
+    S.banner = { text: '阵 亡', color: '#ff5555', t: 0, dur: 1.5 };
+    if (O.onFinish) O.onFinish(S, res);
   }
 
   function finish() {
@@ -263,6 +378,8 @@ function makeRhythm(opts) {
     while (S.queue.length && S.queue[0].time < t - 1.4) S.queue.shift();
     updateSquad(dt, t);
     if (O.onUpdate) O.onUpdate(dt, t, S);
+    updatePressure();
+    if (S.phase !== 'playing') return;   // failNow 可能已切换
     if (S.judgeFlash) { S.judgeFlash.t += dt; if (S.judgeFlash.t > 0.7) S.judgeFlash = null; }
     if (S.banner) { S.banner.t += dt; if (S.banner.t > S.banner.dur) S.banner = null; }
     checkFinish(t);
@@ -355,6 +472,7 @@ function makeRhythm(opts) {
 
     if (S.phase === 'playing') {
       drawTrack(true);
+      drawHpBar();
       drawJudgeFlash();
       drawBanner();
       drawReady();
@@ -460,6 +578,47 @@ function makeRhythm(opts) {
     ctx.font = `bold ${Math.round(b.h * .42)}px sans-serif`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(S.phase === 'finished' ? '再 来 一 次' : '开 始', W / 2, b.y + b.h / 2);
+  }
+
+  function drawHpBar() {
+    if (S.phase !== 'playing') return;
+    const bw = Math.round(W * 0.20), bh = Math.max(10, H * 0.028);
+    const x = W - bw - W * 0.03, y = H * 0.045;
+    // 标签
+    ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = 'rgba(255,255,255,.85)';
+    ctx.font = `bold ${Math.max(11, Math.round(H * 0.028))}px sans-serif`;
+    ctx.fillText('命', x - 8, y + bh / 2 + 1);
+    // 底
+    ctx.fillStyle = 'rgba(0,0,0,.55)';
+    roundRect(x, y, bw, bh, bh / 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1;
+    roundRect(x, y, bw, bh, bh / 2); ctx.stroke();
+    // 血量
+    const pct = Math.max(0, Math.min(1, S.hp));
+    if (pct > 0) {
+      let color = '#8fd14f';
+      if (pct < 0.5) color = '#ffe066';
+      if (pct < 0.25) color = '#ff5555';
+      ctx.fillStyle = color;
+      roundRect(x + 2, y + 2, (bw - 4) * pct, bh - 4, (bh - 4) / 2); ctx.fill();
+    }
+    // 低血量红闪
+    if (pct < 0.25 && pct > 0) {
+      const pulse = (Math.sin(now() * 10) + 1) / 2;
+      ctx.globalAlpha = 0.35 * pulse;
+      ctx.strokeStyle = '#ff3333'; ctx.lineWidth = 3;
+      roundRect(x - 2, y - 2, bw + 4, bh + 4, bh / 2 + 2); ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+    // 连击倍数
+    if (S.combo > 0) {
+      const multText = 'COMBO ' + S.combo + (S.comboMult > 1 ? '　×' + S.comboMult : '');
+      ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = S.comboMult >= 3 ? '#ffe066' : (S.comboMult >= 2 ? '#9acd32' : 'rgba(255,255,255,.7)');
+      ctx.font = `bold ${Math.max(12, Math.round(H * 0.032))}px sans-serif`;
+      ctx.fillText(multText, x + bw, y + bh + Math.round(H * 0.03));
+    }
   }
 
   function drawTrack(active) {
