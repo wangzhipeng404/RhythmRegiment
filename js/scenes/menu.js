@@ -221,12 +221,6 @@ const Menu = {
         ctx.fillText(`最佳 ${c.best.score}`, r.x + r.w - pad, r.y + pad + 8);
         ctx.textAlign = 'left';
       }
-
-      if (c.playable) {
-        ctx.fillStyle = 'rgba(255,224,102,.9)';
-        ctx.font = `${Math.max(10, Math.round(H * 0.024))}px sans-serif`;
-        ctx.fillText('点 击 开 练', r.x + pad, r.y + r.h - pad - 6);
-      }
     } else {
       // 未实装科目：显示“训练中”
       ctx.textAlign = 'center';
