@@ -9,12 +9,13 @@ const Liding = (function () {
   const rh = makeRhythm({
     id: 'liding', index: 4,
     title: '军训节奏 · 立定',
-    subtitle: ['前面跟着节拍点，听口令"立定"后立刻停手', '立定后稳住别动，动一下就要扣分'],
+    subtitle: ['前面跟着节拍点，听口令"立定"后立刻停手', '立定后稳住别动，乱点或漏拍都会掉血'],
     bpm: 84, maxBpm: 120,
     sliderMin: 70, sliderMax: 100, sliderStep: 5,
     total: 40, readySec: 4,
     perfectWin: 0.06, goodWin: 0.13, missReach: 0.38,
     comboPerSpeed: 8, bpmStep: 6,
+    hpPerMiss: 0.15,
   });
 
   rh.O.bgDraw = function (ctx) {

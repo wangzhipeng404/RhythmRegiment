@@ -10,12 +10,17 @@ const Juntiquan = (function () {
   const rh = makeRhythm({
     id: 'juntiquan', index: 7,
     title: '军训节奏 · 军体拳',
-    subtitle: ['跟着出现的方向出拳：↑↓←→', '点屏幕对应方位，方向对了才算数'],
+    subtitle: ['跟着出现的方向出拳：↑↓←→', '出拳又快又准不掉血，连击越高分倍率越高'],
     bpm: 90, maxBpm: 140,
     sliderMin: 75, sliderMax: 115, sliderStep: 5,
     total: 40, readySec: 4,
     perfectWin: 0.06, goodWin: 0.13, missReach: 0.34,
     comboPerSpeed: 5, bpmStep: 7,
+    hpPerMiss: 0.18,
+    decoyEvery: 8, decoyStart: 16,
+    segments: [
+      { pct: 0.72, name: '连招', banner: '连 招 输 出！', color: '#ff9a3c', mult: 1.5, mood: 'sweat' },
+    ],
   });
 
   rh.O.bgDraw = function (ctx) {

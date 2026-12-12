@@ -30,6 +30,8 @@
 //    comboMults           [{combo, mult}]  连击倍数阶梯（默认 10→1.5, 20→2, 30→3）
 //    segments             [{pct, name, banner, bonus, mood}] 关卡分段（默认无）
 //    score                {perfect, good}  单拍基础分（默认 30 / 12）
+//    decoyEvery, decoyStart
+//                         每 N 个节拍出现 1 个红色 X 干扰（点了会掉血+断连，默认关）
 // ============================================================
 
 const RHY = {
@@ -58,6 +60,7 @@ function makeRhythm(opts) {
     comboMults: [ { combo: 10, mult: 1.5 }, { combo: 20, mult: 2 }, { combo: 30, mult: 3 } ],
     segments: null,
     score: { perfect: 30, good: 12 },
+    decoyEvery: 0, decoyStart: 12,   // 0 = 关闭；>0 = 每 N 拍生成 1 个红色 X
   }, opts);
 
   // 轨道几何
@@ -156,6 +159,17 @@ function makeRhythm(opts) {
       // skip：长按尾巴 / 休止拍，直接标记不参与判定
       if (b.meta && b.meta.skip) b.judged = 'skip';
       S.queue.push(b);
+      // 干扰拍：在真实拍之间（半拍偏移）插入红 X，点到就掉血
+      if (O.decoyEvery > 0 && !b.isReady && idx >= O.decoyStart && idx % O.decoyEvery === 0) {
+        const beatSec = 60 / S.bpm;
+        S.queue.push({
+          time: b.time + beatSec * 0.5,
+          index: -idx, isReady: false, strong: false,
+          lane: idx % O.trackLanes,
+          holdLen: 1, judged: 'skip', sounded: true,
+          decoy: true, hit: false, meta: null,
+        });
+      }
       S.nextBeatTime += 60 / S.bpm;
       S.nextBeatIndex++;
     }
@@ -404,7 +418,24 @@ function makeRhythm(opts) {
     }
     // 游戏中
     if (O.playMode === 'hold') { onHoldStart(p); return; }
+    if (O.decoyEvery > 0 && hitDecoy(now())) return;
     if (O.onInput) O.onInput(p, hitLane(p), now(), S);
+  }
+
+  // 干扰拍命中：点在红 X 上（时间接近）→ 掉血断连
+  function hitDecoy(t) {
+    for (const b of S.queue) {
+      if (!b.decoy || b.hit) continue;
+      if (Math.abs(t - b.time) <= O.goodWin) {
+        b.hit = true;
+        S.stats.miss++; S.combo = 0;
+        S.judgeFlash = { text: '别点红 X！', color: '#ff5555', t: 0 };
+        setSquadMood('angry', 0.6);
+        playSfx('shout4');
+        return true;
+      }
+    }
+    return false;
   }
 
   function onHoldEnd() {
@@ -671,6 +702,20 @@ function makeRhythm(opts) {
         const px = x0 + (dt / lead) * (x1 - x0);
         if (px < x0 - 100 || px > x1 + 80) continue;
         const ny = laneY(b.lane);
+
+        // 干扰拍：红色 X（不要点）
+        if (b.decoy) {
+          const r = b.hit ? 8 : 11;
+          ctx.globalAlpha = b.hit ? 0.4 : 1;
+          ctx.strokeStyle = '#ff4444'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(px - r, ny - r); ctx.lineTo(px + r, ny + r);
+          ctx.moveTo(px + r, ny - r); ctx.lineTo(px - r, ny + r);
+          ctx.stroke();
+          ctx.lineCap = 'butt';
+          ctx.globalAlpha = 1;
+          continue;
+        }
 
         let color, radius;
         if (b.judged === 'perfect') { color = '#ffe066'; radius = 14; }
