@@ -102,15 +102,30 @@ function makeWav(freq, durSec, vol, type) {
 }
 
 const SFX_DEFS = {
-  shout1:  { freq: 880,  dur: 0.13, vol: 0.24, type: 'sawtooth' },
-  shout2:  { freq: 660,  dur: 0.11, vol: 0.16, type: 'sawtooth' },
-  shout3:  { freq: 990,  dur: 0.12, vol: 0.20, type: 'sawtooth' },
-  shout4:  { freq: 550,  dur: 0.11, vol: 0.16, type: 'sawtooth' },
+  // file：真实采样口令（一二三四），读不到自动回退下方合成参数
+  shout1:  { file: 'images/sfx/shout1.wav', freq: 880,  dur: 0.13, vol: 0.24, type: 'sawtooth' },
+  shout2:  { file: 'images/sfx/shout2.wav', freq: 660,  dur: 0.11, vol: 0.16, type: 'sawtooth' },
+  shout3:  { file: 'images/sfx/shout3.wav', freq: 990,  dur: 0.12, vol: 0.20, type: 'sawtooth' },
+  shout4:  { file: 'images/sfx/shout4.wav', freq: 550,  dur: 0.11, vol: 0.16, type: 'sawtooth' },
   speedup: { freq: 1320, dur: 0.14, vol: 0.18, type: 'triangle' },
 };
 
 const SFX = {};
 let audioInited = false;
+
+// 读取打包内的真实采样音频；成功返回 true，失败回退程序合成
+function tryLoadSample(name, ia) {
+  const d = SFX_DEFS[name];
+  if (!d.file) return false;
+  try {
+    const buf = FS.readFileSync(d.file, 'arraybuffer');
+    if (!buf || buf.byteLength < 64) return false;
+    const path = `${CACHE_DIR}/${name}.wav`;
+    FS.writeFileSync(path, buf);
+    ia.src = path;
+    return true;
+  } catch (e) { return false; }
+}
 
 function initAudio() {
   if (audioInited) return;
@@ -119,13 +134,14 @@ function initAudio() {
   Object.keys(SFX_DEFS).forEach(name => {
     const d = SFX_DEFS[name];
     const path = `${CACHE_DIR}/${name}.wav`;
-    try {
-      FS.writeFileSync(path, makeWav(d.freq, d.dur, d.vol, d.type));
-    } catch (e) { return; }
     const ia = wx.createInnerAudioContext();
-    ia.src = path;
     ia.volume = 1;
     ia.onError(err => console.log('[SFX error]', name, err));
+    // 优先用真实采样口令，读不到则程序合成兜底
+    if (!tryLoadSample(name, ia)) {
+      try { FS.writeFileSync(path, makeWav(d.freq, d.dur, d.vol, d.type)); } catch (e) { return; }
+    }
+    if (!ia.src) ia.src = path;
     SFX[name] = ia;
   });
 }

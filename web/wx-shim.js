@@ -19,6 +19,15 @@
 
   const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
 
+  // 预加载真实采样口令（浏览器无法同步读文件，这里异步预缓存）
+  const sfxCache = {};
+  ['shout1', 'shout2', 'shout3', 'shout4'].forEach(n => {
+    fetch('../images/sfx/' + n + '.wav')
+      .then(r => r.ok ? r.arrayBuffer() : null)
+      .then(b => { if (b) sfxCache[n] = b; })
+      .catch(() => {});
+  });
+
   function makeAudio() {
     const audio = new Audio();
     audio.preload = 'auto';
@@ -182,6 +191,13 @@
   globalThis.wx.getFileSystemManager = function () {
     return {
       mkdirSync() {},
+      // base.js 用它读打包内采样音频；浏览器端返回预缓存的 ArrayBuffer
+      readFileSync(path, enc) {
+        const name = path.split('/').pop().replace(/\.[^.]+$/, '');
+        const b = sfxCache[name];
+        if (!b) throw new Error('not found: ' + path);
+        return b;
+      },
       writeFileSync(path, buf) {
         const name = path.split('/').pop();
         const blob = new Blob([buf], { type: 'audio/wav' });
