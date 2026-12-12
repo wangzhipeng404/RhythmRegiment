@@ -1,0 +1,18 @@
+{
+  "description": "Rhythm Regiment",
+  "packOptions": {
+    "ignore": []
+  },
+  "setting": {
+    "urlCheck": false,
+    "es6": true,
+    "enhance": true,
+    "postcss": false,
+    "minified": false
+  },
+  "compileType": "game",
+  "libVersion": "2.19.0",
+  "appid": "wx92415ace649d8b6c",
+  "projectname": "Rhythm Regiment",
+  "condition": {}
+}
