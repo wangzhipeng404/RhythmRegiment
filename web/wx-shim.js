@@ -7,7 +7,8 @@
 (function () {
   const canvas = document.createElement('canvas');
   document.body.appendChild(canvas);
-  canvas.style.cssText = 'display:block;width:100vw;height:100vh;touch-action:none;';
+  // 主画布 = 2D UI 层，置顶（z-index:1）；3D 舞台画布在其后(z-index:0)作场景层
+  canvas.style.cssText = 'position:fixed;inset:0;display:block;width:100vw;height:100vh;touch-action:none;z-index:1;';
 
   function resize() {
     const dpr = window.devicePixelRatio || 1;

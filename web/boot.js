@@ -10,7 +10,7 @@
     '../js/common/base.js',
     '../js/common/save.js',
     '../js/core/soldier.js',
-    '../js/core/hero3d.js',
+    '../js/core/stage3d.js',
     '../js/core/rhythm.js',
     '../js/levels/index.js',
     '../js/levels/qibuzou.js',

@@ -17,6 +17,7 @@ const Juntiquan = (function () {
     perfectWin: 0.06, goodWin: 0.13, missReach: 0.34,
     comboPerSpeed: 5, bpmStep: 7,
     decoyEvery: 8, decoyStart: 16,
+    playerAnim: 'Idle_Neutral', hitAnim: 'Punch_Right',
     segments: [
       { pct: 0.72, name: '连招', banner: '连 招 输 出！', color: '#ff9a3c', mult: 1.5, mood: 'sweat' },
     ],
@@ -65,6 +66,10 @@ const Juntiquan = (function () {
     }
     const g = rh.judgeAnchor(t, target);
     st.runtime.punch = 0.28; st.runtime.punchDir = d;
+    if (rh.stage3D() && (g === 'perfect' || g === 'good')) {
+      const A = { 上: 'Kick_Right', 下: 'Kick_Left', 左: 'Punch_Left', 右: 'Punch_Right' };
+      if (A[d]) rh.stagePlay(A[d]);
+    }
     if (g === 'perfect') {
       target.judged = 'perfect'; st.stats.perfect++;
       rh.comboUp(); rh.showJudge('PERFECT', '#ffe066');
@@ -97,6 +102,7 @@ const Juntiquan = (function () {
     else if (r.punchDir === '左') { fAng = -0.9; fDir = -1; }
     else if (r.punchDir === '右') { fAng = 0.6; fDir = 1; }
 
+    if (!rh.stage3D()) {
     Soldier.shadow(x, gy, 22);
     Soldier.leg(x, hipY, -0.1, 52, theme);
     Soldier.leg(x, hipY, 0.25, 52, theme);
@@ -105,6 +111,7 @@ const Juntiquan = (function () {
     Soldier.arm(x - 6, shY, -0.2, 38, theme.dark);
     Soldier.head(x + 4, headCY, headR, theme, r.punch > 0 ? '😤' : '🙂');
     Soldier.marker(x + 4, headCY - headR * 2.5);
+    }
 
     // 大方向提示
     if (tgt && !tgt.isReady) {
@@ -125,7 +132,11 @@ const Juntiquan = (function () {
   };
 
   return {
-    onEnter() { rh.S.phase = 'idle'; rh.S.result = null; rh.S.queue = []; rh.S.runtime = {}; },
+    onEnter() {
+      rh.S.phase = 'idle'; rh.S.result = null; rh.S.queue = []; rh.S.runtime = {};
+      rh.stage({ count: 5, playerAnim: 'Idle_Neutral', npcAnim: 'Idle_Neutral',
+        camera: { side: [2.8, 0.8, -0.7], front: [0, 0.74, 3.3], look: [0, 0.55, -1.3] } });
+    },
     onInput: rh.onInput,
     onHoldEnd: rh.onHoldEnd,
     render: rh.draw,

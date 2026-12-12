@@ -13,6 +13,7 @@ const Zhuan = (function () {
     total: 40, readySec: 4,
     perfectWin: 0.06, goodWin: 0.13, missReach: 0.36,
     comboPerSpeed: 7, bpmStep: 6,
+    playerAnim: 'Idle_Neutral', hitAnim: 'Punch_Right',
     trackLanes: 2,
     decoyEvery: 6, decoyStart: 14,
     segments: [
@@ -57,12 +58,14 @@ const Zhuan = (function () {
       rh.resetCombo(); rh.showJudge('转反了！', '#ff5555');
     } else if (g === 'perfect') {
       target.judged = 'perfect'; st.stats.perfect++;
-      rh.comboUp(); rh.showJudge('PERFECT', '#ffe066');
       st.runtime.turnT = 0.3; st.runtime.dir = target.lane === 0 ? -1 : 1;
+      if (rh.stage3D()) rh.stagePlay(st.runtime.dir < 0 ? 'Punch_Left' : 'Punch_Right');
+      rh.comboUp(); rh.showJudge('PERFECT', '#ffe066');
     } else if (g === 'good') {
       target.judged = 'good'; st.stats.good++;
-      rh.comboUp(); rh.showJudge('GOOD', '#9acd32');
       st.runtime.turnT = 0.3; st.runtime.dir = target.lane === 0 ? -1 : 1;
+      if (rh.stage3D()) rh.stagePlay(st.runtime.dir < 0 ? 'Punch_Left' : 'Punch_Right');
+      rh.comboUp(); rh.showJudge('GOOD', '#9acd32');
     } else {
       target.judged = 'miss'; st.stats.miss++;
       rh.resetCombo(); rh.showJudge('MISS', '#ff5555');
@@ -73,6 +76,7 @@ const Zhuan = (function () {
     const r = rh.S.runtime;
     const x = W * 0.42, gy = Math.round(H * 0.82);
     const hipY = gy - 52, shY = gy - 94, headCY = gy - 120, headR = 15;
+    if (!rh.stage3D()) {
     // 转向
     const yaw = r.turnT > 0 ? r.dir * Math.sin((1 - r.turnT / 0.3) * Math.PI) * 0.6 : 0;
     const stepP = r.turnT > 0 ? Math.sin((1 - r.turnT / 0.3) * Math.PI) : 0;
@@ -90,6 +94,7 @@ const Zhuan = (function () {
     Soldier.head(x + yaw * 8, headCY, headR, theme, r.turnT > 0 ? '😯' : '🙂');
     ctx.restore();
     Soldier.marker(x, headCY - headR * 2.5);
+    }
 
     // 左右提示
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -99,7 +104,11 @@ const Zhuan = (function () {
   };
 
   return {
-    onEnter() { rh.S.phase = 'idle'; rh.S.result = null; rh.S.queue = []; rh.S.runtime = {}; },
+    onEnter() {
+      rh.S.phase = 'idle'; rh.S.result = null; rh.S.queue = []; rh.S.runtime = {};
+      rh.stage({ count: 5, playerAnim: 'Idle_Neutral', npcAnim: 'Idle_Neutral',
+        camera: { side: [2.9, 0.75, -0.9], front: [0, 0.7, 3.5], look: [0, 0.55, -1.3] } });
+    },
     onInput: rh.onInput,
     onHoldEnd: rh.onHoldEnd,
     render: rh.draw,

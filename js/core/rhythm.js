@@ -61,6 +61,10 @@ function makeRhythm(opts) {
     anchorToAudio: true,
     anchorGap: 0.12,          // 口号结束后多久开始判定
     shoutDur: { 1: 0.30, 2: 0.36, 3: 0.42, 4: 0.42 },  // shout1..4 采样实际时长
+    // 3D 舞台：playerAnim=主角基础动作(走/跑)；hitAnim=命中那一拍的动作
+    playerAnim: 'Walk',
+    hitAnim: 'Walk',
+    stage: { count: 5 },
   }, opts);
 
   // 第 k 拍(0-based)的口号音频时长（对应 shout (k%4+1)）
@@ -370,6 +374,18 @@ function makeRhythm(opts) {
   }
 
   function update(dt) {
+    // 3D 舞台：只要 ready 就推进（相机/地面/动画），playing 时同步运镜目标
+    if (globalThis.Stage3D) {
+      if (S.phase === 'playing') {
+        Stage3D.update(dt, S);
+        Stage3D.setFocusTarget(currentSegment() ? 1 : 0);   // 高潮段→正前方，否则侧边
+        Stage3D.setSpeed(0.55 + (S.bpm || O.bpm) / 220);
+      } else {
+        Stage3D.update(dt, S);
+        Stage3D.setFocusTarget(0);
+        Stage3D.setSpeed(0.5);
+      }
+    }
     if (S.phase !== 'playing') return;
     const t = now();
     fillQueue(t);
@@ -468,22 +484,27 @@ function makeRhythm(opts) {
     if (hitR(p, btnStart)) { start(); return; }
   }
 
+  // 3D 舞台是否已接管场景层（是则 2D 只画 UI 覆盖层，跳过背景与 2D 队列）
+  function stage3D() { return !!(globalThis.Stage3D && Stage3D.ready); }
+
   // ---- 渲染 ----
   function draw() {
     ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
-    ctx.clearRect(0, 0, W, H);
+    ctx.clearRect(0, 0, W, H);   // 透明：露出背后 3D 舞台（无 3D 时露出页面深色底）
+    if (stage3D() && globalThis.Stage3D) Stage3D.render();   // 画 3D 场景
 
-    if (O.bgDraw) O.bgDraw(ctx, S);
-    else {
-      const g = ctx.createLinearGradient(0, 0, 0, H);
-      g.addColorStop(0, '#101c12'); g.addColorStop(1, '#0a120c');
-      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    if (!stage3D()) {
+      // 回退：纯 2D 舞台（微信端 / 3D 未加载）
+      if (O.bgDraw) O.bgDraw(ctx, S);
+      else {
+        const g = ctx.createLinearGradient(0, 0, 0, H);
+        g.addColorStop(0, '#101c12'); g.addColorStop(1, '#0a120c');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      }
+      if (S.squad && S.phase === 'playing') drawSquad();
     }
 
-    // 队列（主角画在中心，先画队友让其位于主角之下）
-    if (S.squad && S.phase === 'playing') drawSquad();
-
-    // 科目专属绘制（在轨道之上）
+    // 科目专属绘制（3D 下只保留其覆盖层文字，2D 人物被 3D 取代）
     if (O.onDraw) O.onDraw(ctx, S, now());
 
     if (S.phase === 'playing') {
@@ -801,10 +822,22 @@ function makeRhythm(opts) {
     start, update, onInput, onHoldEnd,
     laneX, scoreNow,
     anchorOf, judgeAnchor,
+    // 3D 舞台（无 THREE 时全部安全空操作，回退 2D）
+    stage: (opts) => { if (globalThis.Stage3D) Stage3D.ensure(opts); },
+    stage3D: () => !!(globalThis.Stage3D && Stage3D.ready),
+    stagePlay: (name) => { O._stageOverride = name; if (globalThis.Stage3D && Stage3D.ready) Stage3D.play(name); },
+    stageAll: (name) => { if (globalThis.Stage3D && Stage3D.ready) Stage3D.setAll(name); },
+    stageNpc: (name) => { if (globalThis.Stage3D && Stage3D.ready) Stage3D.setNpcAnim(name); },
     showJudge: (text, color) => { S.judgeFlash = { text, color, t: 0 }; },
     showBanner: (text, color, dur) => { S.banner = { text, color, t: 0, dur: dur || 1.0 }; },
     comboUp: () => {
       S.combo++; S.maxCombo = Math.max(S.maxCombo, S.combo);
+      if (globalThis.Stage3D && Stage3D.ready) {
+        Stage3D.pulse();                                   // 命中节拍弹跳
+        const a = O._stageOverride || O.hitAnim || O.playerAnim || 'Walk';
+        O._stageOverride = null;
+        Stage3D.play(a);
+      } else { O._stageOverride = null; }
       if (S.bpm < O.maxBpm && S.combo > 0 && S.combo % O.comboPerSpeed === 0) {
         S.bpm = Math.min(O.maxBpm, S.bpm + O.bpmStep);
         S.banner = { text: '节拍加速！', color: '#ffe066', t: 0, dur: 1.0 };

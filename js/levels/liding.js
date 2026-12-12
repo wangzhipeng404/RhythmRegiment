@@ -31,6 +31,11 @@ const Liding = (function () {
     const r = rh.S.runtime;
     if (r.running) { if (r.stepT > 0) r.stepT += dt; }
     else { r.holdT += dt; }
+    // 3D：跑→整队走；立定→整队定住
+    if (rh.stage3D()) {
+      const a = r.running ? 'Walk' : 'Idle_Neutral';
+      if (r._npcAnim !== a) { r._npcAnim = a; rh.stageNpc(a); rh.stagePlay(a); }
+    }
   };
 
   rh.O.isTappable = function (b) { return b.index < RUN; };
@@ -92,6 +97,7 @@ const Liding = (function () {
     const x = W * 0.42, gy = Math.round(H * 0.82);
     const stepP = r.running && r.stepT > 0 ? Math.sin(Math.min(1, r.stepT / 0.26) * Math.PI) : 0;
     const hipY = gy - 52, shY = gy - 94, headCY = gy - 120, headR = 15;
+    if (!rh.stage3D()) {
     Soldier.shadow(x, gy, 22);
     if (r.frozen) {
       // 立正：身体笔直
@@ -110,6 +116,7 @@ const Liding = (function () {
       Soldier.head(x, headCY, headR, theme, '🙂');
     }
     Soldier.marker(x, headCY - headR * 2.5);
+    }
 
     // 立定提示
     if (r.frozen) {
@@ -121,7 +128,10 @@ const Liding = (function () {
   };
 
   return {
-    onEnter() { rh.S.phase = 'idle'; rh.S.result = null; rh.S.queue = []; rh.S.runtime = {}; },
+    onEnter() {
+      rh.S.phase = 'idle'; rh.S.result = null; rh.S.queue = []; rh.S.runtime = {};
+      rh.stage({ count: 5, camera: { side: [2.8, 0.85, -0.6], front: [0, 0.72, 3.4], look: [0, 0.55, -1.3] } });
+    },
     onInput: rh.onInput,
     onHoldEnd: rh.onHoldEnd,
     render: rh.draw,

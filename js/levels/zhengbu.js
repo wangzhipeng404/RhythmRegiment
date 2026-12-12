@@ -13,6 +13,7 @@ const Zhengbu = (function () {
     total: 44, readySec: 4,
     perfectWin: 0.05, goodWin: 0.11, missReach: 0.34,
     comboPerSpeed: 6, bpmStep: 7,
+    playerAnim: 'Walk', hitAnim: 'Kick_Right',
     segments: [
       { pct: 0.40, name: '主段', banner: '主 段 · 加把劲', color: '#ffe066', mult: 1.2, mood: 'smile' },
       { pct: 0.75, name: '高潮', banner: '高 潮 冲 刺！', color: '#ff9a3c', mult: 1.5, mood: 'sweat' },
@@ -63,6 +64,7 @@ const Zhengbu = (function () {
   rh.O.onMissBeat = function (b) { rh.S.runtime.stagger = 0.001; };
 
   rh.O.onDraw = function (ctx) {
+    if (rh.stage3D()) return;   // 3D 舞台接管角色
     const r = rh.S.runtime;
     const x = W * 0.42, gy = Math.round(H * 0.82);
     const stepP = r.stepT > 0 ? Math.sin(Math.min(1, r.stepT / 0.26) * Math.PI) : 0;
@@ -86,7 +88,11 @@ const Zhengbu = (function () {
   };
 
   return {
-    onEnter() { rh.S.phase = 'idle'; rh.S.result = null; rh.S.queue = []; rh.S.runtime = {}; },
+    onEnter() {
+      rh.S.phase = 'idle'; rh.S.result = null; rh.S.queue = []; rh.S.runtime = {};
+      // 3D 训练场：正步 = 稍高机位正面偏侧，看队列
+      rh.stage({ count: 5, camera: { side: [3.0, 1.0, -0.8], front: [0, 0.9, 3.6], look: [0, 0.6, -1.2] } });
+    },
     onInput: rh.onInput,
     onHoldEnd: rh.onHoldEnd,
     render: rh.draw,

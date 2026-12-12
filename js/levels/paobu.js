@@ -13,6 +13,7 @@ const Paobu = (function () {
     total: 48, readySec: 3,
     perfectWin: 0.06, goodWin: 0.13, missReach: 0.40,
     comboPerSpeed: 6, bpmStep: 8,
+    playerAnim: 'Run', hitAnim: 'Run',
     decoyEvery: 7, decoyStart: 16,
     segments: [
       { pct: 0.45, name: '提速', banner: '加 速 跑！', color: '#ffe066', mult: 1.2, mood: 'smile' },
@@ -69,6 +70,7 @@ const Paobu = (function () {
   rh.O.onMissBeat = function (b) { rh.S.runtime.missFlash = 0.6; };
 
   rh.O.onDraw = function (ctx) {
+    if (rh.stage3D()) return;   // 3D 舞台接管角色
     const r = rh.S.runtime;
     const x = W * 0.42, gy = Math.round(H * 0.82);
     const spd = (rh.S.bpm - 80) / 70;
@@ -93,7 +95,11 @@ const Paobu = (function () {
   };
 
   return {
-    onEnter() { rh.S.phase = 'idle'; rh.S.result = null; rh.S.queue = []; rh.S.runtime = {}; },
+    onEnter() {
+      rh.S.phase = 'idle'; rh.S.result = null; rh.S.queue = []; rh.S.runtime = {};
+      rh.stage({ count: 5, playerAnim: 'Run', npcAnim: 'Run',
+        camera: { side: [2.6, 0.7, -0.4], front: [0, 0.66, 3.2], look: [0, 0.5, -1.3] } });
+    },
     onInput: rh.onInput,
     onHoldEnd: rh.onHoldEnd,
     render: rh.draw,

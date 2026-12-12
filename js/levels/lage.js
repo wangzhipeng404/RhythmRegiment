@@ -50,6 +50,11 @@ const Lage = (function () {
   rh.O.onUpdate = function (dt) {
     const r = rh.S.runtime;
     if (r.singT > 0) r.singT += dt;
+    // 3D：正在唱→挥手打拍，否则待机
+    if (rh.stage3D()) {
+      const a = r.note ? 'Wave' : 'Idle_Neutral';
+      if (r._pAnim !== a) { r._pAnim = a; rh.stagePlay(a); }
+    }
   };
 
   rh.O.onBeat = function (b) {
@@ -132,6 +137,7 @@ const Lage = (function () {
     const singing = st.runtime.note !== null;
     const hipY = gy - 52, shY = gy - 94, headCY = gy - 120, headR = 15;
     const sway = singing ? Math.sin(st.runtime.singT * 6) * 0.12 : 0;
+    if (!rh.stage3D()) {
     Soldier.shadow(x, gy, 22);
     Soldier.leg(x, hipY, -0.05 + sway, 52, theme);
     Soldier.leg(x, hipY, 0.05 + sway, 52, theme);
@@ -140,11 +146,14 @@ const Lage = (function () {
     Soldier.arm(x + 10, shY, singing ? -1.1 : 0.12, 38, theme.body);
     Soldier.head(x + sway * 6, headCY, headR, theme, singing ? '🎤' : '🙂');
     Soldier.marker(x, headCY - headR * 2.5);
+    }
   };
 
   return {
     onEnter() {
       rh.S.phase = 'idle'; rh.S.result = null; rh.S.queue = []; rh.S.runtime = {}; rh.S.judgedCount = 0;
+      rh.stage({ count: 5, playerAnim: 'Idle_Neutral', npcAnim: 'Walk',
+        camera: { side: [2.7, 0.78, -0.7], front: [0, 0.72, 3.3], look: [0, 0.55, -1.3] } });
       if (!Lage._bg) {
         const im = wx.createImage();
         im.src = 'images/song_bg.png';

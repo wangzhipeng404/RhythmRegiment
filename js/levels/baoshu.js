@@ -15,6 +15,7 @@ const Baoshu = (function () {
     total: 40, readySec: 4,
     perfectWin: 0.06, goodWin: 0.13, missReach: 0.36,
     comboPerSpeed: 8, bpmStep: 6,
+    playerAnim: 'Idle_Neutral', hitAnim: 'Wave',
   });
 
   rh.O.bgDraw = function (ctx) {
@@ -88,6 +89,7 @@ const Baoshu = (function () {
     const shakeX = r.shake > 0 ? Math.sin(r.shake * 30) * 6 : 0;
     const bx = x + shakeX;
 
+    if (!rh.stage3D()) {
     Soldier.shadow(bx, gy, 22);
     // 轮到就抬手报数，否则手贴衣缝
     Soldier.leg(bx, hipY, 0, 52, theme);
@@ -102,6 +104,7 @@ const Baoshu = (function () {
     }
     Soldier.head(bx, headCY, headR, theme, r.shake > 0 ? '😲' : (myTurn ? '😆' : '🙂'));
     Soldier.marker(bx, headCY - headR * 2.5);
+    }
 
     // 报数显示
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -120,7 +123,11 @@ const Baoshu = (function () {
   };
 
   return {
-    onEnter() { rh.S.phase = 'idle'; rh.S.result = null; rh.S.queue = []; rh.S.runtime = { last: -1, shake: 0 }; },
+    onEnter() {
+      rh.S.phase = 'idle'; rh.S.result = null; rh.S.queue = []; rh.S.runtime = { last: -1, shake: 0 };
+      rh.stage({ count: 5, playerAnim: 'Idle_Neutral', npcAnim: 'Walk',
+        camera: { side: [3.0, 0.8, -1.0], front: [0, 0.72, 3.4], look: [0, 0.55, -1.3] } });
+    },
     onInput: rh.onInput,
     onHoldEnd: rh.onHoldEnd,
     render: rh.draw,
