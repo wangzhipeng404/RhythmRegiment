@@ -32,6 +32,14 @@ jobs:
           cp -r js site/js
           cp -r images site/images
 
+          # 防浏览器缓存：给所有 JS 引用追加 ?v=<提交号>，
+          # 每次部署文件名带新 query，浏览器自动拉取最新文件
+          SHA=$(git rev-parse --short HEAD)
+          sed -i "s#src=\"wx-shim.js\"#src=\"wx-shim.js?v=$SHA\"#g" site/web/index.html
+          sed -i "s#src=\"boot.js\"#src=\"boot.js?v=$SHA\"#g" site/web/index.html
+          sed -i -E "s#(\.\./js/[^']+\.js)#\1?v=$SHA#g" site/web/boot.js
+          echo "build version: $SHA"
+
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
