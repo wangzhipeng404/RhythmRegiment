@@ -63,12 +63,12 @@ const Juntiquan = (function () {
       rh.resetCombo(); rh.showJudge('方向错！', '#ff5555');
       return;
     }
-    const ad = Math.abs(t - target.time);
+    const g = rh.judgeAnchor(t, target);
     st.runtime.punch = 0.28; st.runtime.punchDir = d;
-    if (ad <= rh.O.perfectWin) {
+    if (g === 'perfect') {
       target.judged = 'perfect'; st.stats.perfect++;
       rh.comboUp(); rh.showJudge('PERFECT', '#ffe066');
-    } else if (ad <= rh.O.goodWin) {
+    } else if (g === 'good') {
       target.judged = 'good'; st.stats.good++;
       rh.comboUp(); rh.showJudge('GOOD', '#9acd32');
     } else {

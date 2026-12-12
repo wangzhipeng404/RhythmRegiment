@@ -44,12 +44,12 @@ const Zhengbu = (function () {
       if (d < minDist) { minDist = d; target = b; }
     }
     if (!target || minDist > rh.O.missReach) return;
-    const ad = Math.abs(t - target.time);
-    if (ad <= rh.O.perfectWin) {
+    const g = rh.judgeAnchor(t, target);
+    if (g === 'perfect') {
       target.judged = 'perfect'; st.stats.perfect++;
       rh.comboUp(); rh.showJudge('PERFECT', '#ffe066');
       st.runtime.stepT = 0.001;
-    } else if (ad <= rh.O.goodWin) {
+    } else if (g === 'good') {
       target.judged = 'good'; st.stats.good++;
       rh.comboUp(); rh.showJudge('GOOD', '#9acd32');
       st.runtime.stepT = 0.001;

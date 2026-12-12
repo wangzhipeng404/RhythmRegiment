@@ -58,10 +58,10 @@ const Lage = (function () {
 
   rh.O.onHoldStart = function (beat, p, t, st) {
     const dur = beat.meta.len * (60 / st.bpm);
-    // 起音判定：进圈时机
-    const ad = Math.abs(t - beat.time);
-    if (ad <= rh.O.perfectWin) beat.meta.startGrade = 'perfect';
-    else if (ad <= rh.O.goodWin) beat.meta.startGrade = 'good';
+    // 起音判定：进圈时机（锚定到起始口号音结束后）
+    const g = rh.judgeAnchor(t, beat);
+    if (g === 'perfect') beat.meta.startGrade = 'perfect';
+    else if (g === 'good') beat.meta.startGrade = 'good';
     else beat.meta.startGrade = 'miss';
     st.runtime.note = beat;
     st.runtime.singT = 0;

@@ -55,7 +55,19 @@ function makeRhythm(opts) {
     segments: null,
     score: { perfect: 30, good: 12 },
     decoyEvery: 0, decoyStart: 12,   // 0 = 关闭；>0 = 每 N 拍生成 1 个红色 X
+    // 音频锚定判定（默认开启）：
+    // 判定区间锚在"口号音(一二三四)结束之后"——听到口号后 +delay 秒开始判定，
+    // 窗口长度 = goodWin（与旧 goodWin 数值一致，但锚点从拍点移到口号结束）。
+    anchorToAudio: true,
+    anchorGap: 0.12,          // 口号结束后多久开始判定
+    shoutDur: { 1: 0.30, 2: 0.36, 3: 0.42, 4: 0.42 },  // shout1..4 采样实际时长
   }, opts);
+
+  // 第 k 拍(0-based)的口号音频时长（对应 shout (k%4+1)）
+  function shoutDurOf(b) {
+    const d = O.shoutDur || {};
+    return d[(b.index % 4) + 1] || 0.35;
+  }
 
   // 轨道几何
   const T = {
@@ -184,6 +196,23 @@ function makeRhythm(opts) {
     S.judgeFlash = { text: 'MISS', color: '#ff5555', t: 0 };
   }
 
+  // 音频锚定：该拍的判定区间 = [口号结束 + gap, 口号结束 + gap + goodWin]
+  // 锚点（判定中心）= b.time + shoutDur + gap/2
+  function anchorOf(b) {
+    if (!O.anchorToAudio) return { t0: b.time - O.goodWin, t1: b.time + O.goodWin, mid: b.time };
+    const sd = shoutDurOf(b);
+    const t0 = b.time + sd + O.anchorGap;
+    return { t0, t1: t0 + O.goodWin, mid: b.time + sd + O.anchorGap / 2 };
+  }
+  // 判定某次输入是否落在某拍的音频锚定窗口内，返回 'perfect'/'good'/null
+  function judgeAnchor(t, b) {
+    const a = anchorOf(b);
+    const ad = Math.abs(t - a.mid);
+    if (ad <= O.perfectWin) return 'perfect';
+    if (t >= a.t0 && t <= a.t1) return 'good';
+    return null;
+  }
+
   function checkMissed(t) {
     for (const b of S.queue) {
       if (b.isReady || b.judged) continue;
@@ -192,7 +221,8 @@ function makeRhythm(opts) {
         const dur = len * (60 / S.bpm);
         if (t > b.time + dur + O.goodWin) missBeat(b, t);
       } else if (isBeatLive(b, t, S)) {
-        if (t > b.time + O.goodWin) missBeat(b, t);
+        const a = anchorOf(b);
+        if (t > a.t1) missBeat(b, t);
       }
     }
   }
@@ -666,6 +696,18 @@ function makeRhythm(opts) {
         if (px < x0 - 100 || px > x1 + 80) continue;
         const ny = laneY(b.lane);
 
+        // 音频锚定判定窗：口号结束后高亮的竖条，提示"现在该点"
+        if (!b.decoy && !b.isReady && !b.judged && O.anchorToAudio && dt > -0.15 && dt < lead) {
+          const a = anchorOf(b);
+          const cpx = x0 + ((a.mid - t) / lead) * (x1 - x0);
+          const bw = Math.max(4, ((a.t1 - a.t0) / lead) * (x1 - x0));
+          const near = 1 - Math.min(1, Math.abs(cpx - x0) / (x1 - x0));
+          ctx.globalAlpha = 0.10 + near * 0.22;
+          ctx.fillStyle = '#ffe066';
+          roundRect(cpx - bw / 2, ny - T.padY, bw, T.padY * 2, 6); ctx.fill();
+          ctx.globalAlpha = 1;
+        }
+
         // 干扰拍：红色 X（不要点）
         if (b.decoy) {
           const r = b.hit ? 8 : 11;
@@ -758,6 +800,7 @@ function makeRhythm(opts) {
     S, T, O,
     start, update, onInput, onHoldEnd,
     laneX, scoreNow,
+    anchorOf, judgeAnchor,
     showJudge: (text, color) => { S.judgeFlash = { text, color, t: 0 }; },
     showBanner: (text, color, dur) => { S.banner = { text, color, t: 0, dur: dur || 1.0 }; },
     comboUp: () => {

@@ -51,15 +51,15 @@ const Zhuan = (function () {
     }
     if (!target || minDist > rh.O.missReach) return;
     const wrong = target.lane !== lane;
-    const ad = Math.abs(t - target.time);
+    const g = rh.judgeAnchor(t, target);
     if (wrong) {
       target.judged = 'miss'; st.stats.miss++;
       rh.resetCombo(); rh.showJudge('转反了！', '#ff5555');
-    } else if (ad <= rh.O.perfectWin) {
+    } else if (g === 'perfect') {
       target.judged = 'perfect'; st.stats.perfect++;
       rh.comboUp(); rh.showJudge('PERFECT', '#ffe066');
       st.runtime.turnT = 0.3; st.runtime.dir = target.lane === 0 ? -1 : 1;
-    } else if (ad <= rh.O.goodWin) {
+    } else if (g === 'good') {
       target.judged = 'good'; st.stats.good++;
       rh.comboUp(); rh.showJudge('GOOD', '#9acd32');
       st.runtime.turnT = 0.3; st.runtime.dir = target.lane === 0 ? -1 : 1;
