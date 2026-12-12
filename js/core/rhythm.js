@@ -603,12 +603,49 @@ function makeRhythm(opts) {
 
   function drawStartBtn() {
     const b = btnStart;
-    ctx.fillStyle = '#6b8e23';
+    const isRetry = S.phase === 'finished';
+    const t = now();
+    // 呼吸脉冲：首次进入(idle)更强烈，再来一次稍弱
+    const pulse = (Math.sin(t * (isRetry ? 2.6 : 3.4)) + 1) / 2;   // 0..1
+    const scale = isRetry ? 1 + pulse * 0.02 : 1 + pulse * 0.045;
+    const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(scale, scale);
+    ctx.translate(-cx, -cy);
+
+    // 外发光（脉动）
+    ctx.globalAlpha = (isRetry ? 0.18 : 0.28) + pulse * (isRetry ? 0.10 : 0.22);
+    ctx.fillStyle = isRetry ? '#8fd14f' : '#ffe066';
+    roundRect(b.x - 6, b.y - 6, b.w + 12, b.h + 12, Math.min(24, b.h * .5)); ctx.fill();
+    ctx.globalAlpha = 1;
+
+    // 主体
+    const g = ctx.createLinearGradient(b.x, b.y, b.x, b.y + b.h);
+    if (isRetry) { g.addColorStop(0, '#7aa82f'); g.addColorStop(1, '#5a7a20'); }
+    else { g.addColorStop(0, '#8fb53a'); g.addColorStop(1, '#6b8e23'); }
+    ctx.fillStyle = g;
     roundRect(b.x, b.y, b.w, b.h, Math.min(20, b.h * .4)); ctx.fill();
+    ctx.strokeStyle = isRetry ? 'rgba(200,230,140,.6)' : 'rgba(255,240,180,.8)';
+    ctx.lineWidth = 2 + pulse * 2;
+    roundRect(b.x, b.y, b.w, b.h, Math.min(20, b.h * .4)); ctx.stroke();
+
     ctx.fillStyle = '#0a100a';
     ctx.font = `bold ${Math.round(b.h * .42)}px sans-serif`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(S.phase === 'finished' ? '再 来 一 次' : '开 始', W / 2, b.y + b.h / 2);
+    ctx.fillText(isRetry ? '再 来 一 次' : '开 始 训 练', cx, cy + 1);
+    ctx.restore();
+
+    // 首次进入：按钮上方引导提示（脉动小字）
+    if (!isRetry) {
+      ctx.globalAlpha = 0.6 + pulse * 0.4;
+      ctx.fillStyle = '#ffe9a8';
+      ctx.font = `bold ${Math.max(13, Math.round(H * 0.034))}px sans-serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+      ctx.fillText('▶ 选择节奏后点击这里开始', cx, b.y - H * 0.028);
+      ctx.globalAlpha = 1;
+    }
   }
 
   function drawHpBar() {
