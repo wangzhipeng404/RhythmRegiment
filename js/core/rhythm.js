@@ -89,6 +89,7 @@ function makeRhythm(opts) {
     S.stats = { perfect: 0, good: 0, miss: 0 };
     S.combo = 0; S.maxCombo = 0;
     S.banner = null; S.judgeFlash = null; S.result = null; S.gain = 0;
+    S.finishTimer = -1;
     S.hold = { active: false, beat: null, holding: false, holdStart: 0 };
     S.dragging = false;
     if (O.onStart) O.onStart(S);
