@@ -33,10 +33,13 @@ jobs:
           cp -r images site/images
 
           # 防浏览器缓存：给所有 JS 引用追加 ?v=<提交号>，
-          # 每次部署文件名带新 query，浏览器自动拉取最新文件
+          # 每次部署带新 query，浏览器自动拉取最新文件，无需手动强刷
           SHA=$(git rev-parse --short HEAD)
+          # wx-shim.js：HTML <script> 标签
           sed -i "s#src=\"wx-shim.js\"#src=\"wx-shim.js?v=$SHA\"#g" site/web/index.html
-          sed -i "s#src=\"boot.js\"#src=\"boot.js?v=$SHA\"#g" site/web/index.html
+          # boot.js：index.html 里是 JS 动态加载（s.src = 'boot.js'）
+          sed -i "s#s.src = 'boot.js'#s.src = 'boot.js?v=$SHA'#g" site/web/index.html
+          # 各逻辑文件：boot.js 的 FILES 数组（'../js/...'）
           sed -i -E "s#(\.\./js/[^']+\.js)#\1?v=$SHA#g" site/web/boot.js
           echo "build version: $SHA"
 
