@@ -10,7 +10,7 @@ const Lage = (function () {
   const rh = makeRhythm({
     id: 'lage', index: 8,
     title: '军训节奏 · 拉歌',
-    subtitle: ['跟着旋律按住音符条，到长条末尾再松手', '起止越准分越高，唱砸会掉血'],
+    subtitle: ['跟着旋律按住音符条，到长条末尾再松手', '起止越准分越高，唱砸会断连扣分'],
     bpm: 76, maxBpm: 100,
     sliderMin: 60, sliderMax: 90, sliderStep: 5,
     total: 64, readySec: 4,
@@ -18,7 +18,6 @@ const Lage = (function () {
     comboPerSpeed: 10, bpmStep: 4,
     playMode: 'hold',
     noNotes: true,
-    hpPerMiss: 0.14,
   });
 
   rh.O.bgDraw = function (ctx) {

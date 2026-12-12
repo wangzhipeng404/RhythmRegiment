@@ -7,13 +7,12 @@ const Paobu = (function () {
   const rh = makeRhythm({
     id: 'paobu', index: 3,
     title: '军训节奏 · 跑步走',
-    subtitle: ['跟上快节奏，持续点击别掉队', '连击越高越快；看到红 X 忍住别点，乱点掉血'],
+    subtitle: ['跟上快节奏，持续点击别掉队', '连击越高越快；看到红 X 忍住别点，乱点断连'],
     bpm: 100, maxBpm: 150,
     sliderMin: 80, sliderMax: 120, sliderStep: 5,
     total: 48, readySec: 3,
     perfectWin: 0.06, goodWin: 0.13, missReach: 0.40,
     comboPerSpeed: 6, bpmStep: 8,
-    hpPerMiss: 0.12,
     decoyEvery: 7, decoyStart: 16,
     segments: [
       { pct: 0.45, name: '提速', banner: '加 速 跑！', color: '#ffe066', mult: 1.2, mood: 'smile' },

@@ -7,13 +7,12 @@ const Zhengbu = (function () {
   const rh = makeRhythm({
     id: 'zhengbu', index: 2,
     title: '军训节奏 · 正步',
-    subtitle: ['正步要求高抬腿、落地脆，判定严', '漏拍掉血、血量归零即阵亡，连击越高倍率越高'],
+    subtitle: ['正步要求高抬腿、落地脆，判定严', '连击越高分倍率越高，稳住节拍别断连'],
     bpm: 90, maxBpm: 132,
     sliderMin: 70, sliderMax: 110, sliderStep: 5,
     total: 44, readySec: 4,
     perfectWin: 0.05, goodWin: 0.11, missReach: 0.34,
     comboPerSpeed: 6, bpmStep: 7,
-    hpPerMiss: 0.20,
     segments: [
       { pct: 0.40, name: '主段', banner: '主 段 · 加把劲', color: '#ffe066', mult: 1.2, mood: 'smile' },
       { pct: 0.75, name: '高潮', banner: '高 潮 冲 刺！', color: '#ff9a3c', mult: 1.5, mood: 'sweat' },

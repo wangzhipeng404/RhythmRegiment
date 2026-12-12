@@ -7,14 +7,13 @@ const Zhuan = (function () {
   const rh = makeRhythm({
     id: 'zhuan', index: 5,
     title: '军训节奏 · 左 / 右转',
-    subtitle: ['音符分上下两行，上=左、下=右', '点错方向就掉血，血量归零即阵亡'],
+    subtitle: ['音符分上下两行，上=左、下=右', '点错方向会断连扣分，连击越高倍率越高'],
     bpm: 84, maxBpm: 128,
     sliderMin: 70, sliderMax: 105, sliderStep: 5,
     total: 40, readySec: 4,
     perfectWin: 0.06, goodWin: 0.13, missReach: 0.36,
     comboPerSpeed: 7, bpmStep: 6,
     trackLanes: 2,
-    hpPerMiss: 0.18,
     decoyEvery: 6, decoyStart: 14,
     segments: [
       { pct: 0.70, name: '快转', banner: '转 速 提 升！', color: '#ff9a3c', mult: 1.5, mood: 'sweat' },

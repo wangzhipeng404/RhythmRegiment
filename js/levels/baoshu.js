@@ -9,13 +9,12 @@ const Baoshu = (function () {
   const rh = makeRhythm({
     id: 'baoshu', index: 6,
     title: '军训节奏 · 报数',
-    subtitle: ['队列报数，轮到 3 号（你）才点', '乱点或漏报都会掉血，稳住别慌'],
+    subtitle: ['队列报数，轮到 3 号（你）才点', '乱点或漏报都会断连扣分，稳住别慌'],
     bpm: 80, maxBpm: 116,
     sliderMin: 65, sliderMax: 95, sliderStep: 5,
     total: 40, readySec: 4,
     perfectWin: 0.06, goodWin: 0.13, missReach: 0.36,
     comboPerSpeed: 8, bpmStep: 6,
-    hpPerMiss: 0.16,
   });
 
   rh.O.bgDraw = function (ctx) {
