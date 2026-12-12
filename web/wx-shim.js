@@ -70,11 +70,17 @@
     },
     createImage() {
       const im = new Image();
-      const origSet = Object.getOwnPropertyDescriptor(Image.prototype, 'src') || {};
+      // 用原生 src setter 赋值，避免触发自定义 setter 造成递归
+      const nativeSet = Object.getOwnPropertyDescriptor(Image.prototype, 'src');
       let _val = '';
       Object.defineProperty(im, 'src', {
-        set(val) { _val = val; im.src = '../' + val; },
+        set(val) {
+          _val = val;
+          if (nativeSet && nativeSet.set) nativeSet.set.call(im, '../' + val);
+          else im.setAttribute('src', '../' + val);
+        },
         get() { return _val; },
+        configurable: true,
       });
       return im;
     },
