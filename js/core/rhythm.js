@@ -63,6 +63,9 @@ function makeRhythm(opts) {
     banner: null, judgeFlash: null, result: null, gain: 0,
     // 长按状态
     hold: { active: false, beat: null, holding: false, holdStart: 0 },
+    // 队列：正中间是各关主角，其余由核心统一绘制
+    squad: null,
+    squadFx: { mood: 'smile', timer: 0 },
     // 科目自定义运行时
     runtime: {},
     // 交互：BPM 滑块
@@ -91,6 +94,8 @@ function makeRhythm(opts) {
     S.banner = null; S.judgeFlash = null; S.result = null; S.gain = 0;
     S.finishTimer = -1;
     S.hold = { active: false, beat: null, holding: false, holdStart: 0 };
+    S.squad = createSquad();
+    S.squadFx = { mood: 'smile', timer: 0 };
     S.dragging = false;
     if (O.onStart) O.onStart(S);
   }
@@ -153,6 +158,71 @@ function makeRhythm(opts) {
     }
   }
 
+  // ---- 队列（正中间为主角，另 4 人由核心统一绘制）----
+  const SQUAD_XS = [0.28, 0.35, 0.49, 0.56]; // 主角在 0.42
+  function createSquad() {
+    return SQUAD_XS.map((fx, i) => ({
+      x: Math.round(W * fx),
+      stepT: Math.random() * 0.2,
+      staggerT: 0,
+      face: i % 2 === 0 ? '🙂' : '😐',
+    }));
+  }
+
+  function beatPulse(t) {
+    // 找到最接近节拍点的人，返回 0~1 迈步强度
+    let best = 0;
+    for (const b of S.queue) {
+      if (b.isReady || b.judged === 'skip') continue;
+      const dt = Math.abs(b.time - t);
+      if (dt < 0.18) best = Math.max(best, 1 - dt / 0.18);
+    }
+    return best;
+  }
+
+  function updateSquad(dt, t) {
+    // 玩家失误：集体皱眉，随机一人踉跄
+    if (S.stats.miss !== S._lastMiss) {
+      if (S.stats.miss > (S._lastMiss || 0)) {
+        S.squadFx.mood = 'sweat'; S.squadFx.timer = 0.8;
+        const m = S.squad[(Math.random() * S.squad.length) | 0];
+        if (m) m.staggerT = 0.5;
+      }
+      S._lastMiss = S.stats.miss;
+    }
+    for (const m of S.squad) {
+      m.stepT += dt;
+      if (m.staggerT > 0) m.staggerT = Math.max(0, m.staggerT - dt);
+    }
+    if (S.squadFx.timer > 0) {
+      S.squadFx.timer -= dt;
+      if (S.squadFx.timer <= 0) S.squadFx.mood = 'smile';
+    }
+  }
+
+  function setSquadMood(mood, dur) { S.squadFx.mood = mood; S.squadFx.timer = dur; }
+
+  function drawSquad() {
+    const t = now();
+    const pulse = beatPulse(t);
+    const face = S.squadFx.mood === 'angry' ? '😠' : (S.squadFx.mood === 'sweat' ? '😅' : '🙂');
+    for (const m of S.squad) {
+      const x = m.x, gy = Math.round(H * 0.82);
+      const stepP = m.staggerT > 0 ? 0 : pulse;
+      const stag = m.staggerT > 0 ? Math.sin((1 - m.staggerT / 0.5) * Math.PI) : 0;
+      const hipY = gy - 52, shY = gy - 94, headCY = gy - 120, headR = 15;
+      Soldier.shadow(x, gy, 20);
+      if (stag > 0) { ctx.save(); ctx.translate(x, gy - 46); ctx.rotate(0.45 * stag); ctx.translate(-x, -(gy - 46)); }
+      Soldier.leg(x, hipY, -0.55 * stepP + 0.05, 52, SOLDIER_THEME.npc);
+      Soldier.leg(x, hipY, 0.55 * stepP - 0.05, 52, SOLDIER_THEME.npc);
+      Soldier.torso(x, hipY, shY, SOLDIER_THEME.npc);
+      Soldier.arm(x - 10, shY, 0.5 * stepP + 0.1, 38, SOLDIER_THEME.npc.dark);
+      Soldier.arm(x + 10, shY, -0.5 * stepP - 0.1, 38, SOLDIER_THEME.npc.body);
+      Soldier.head(x, headCY, headR, SOLDIER_THEME.npc, stag > 0.2 ? '😵' : face);
+      if (stag > 0) ctx.restore();
+    }
+  }
+
   function scoreNow() {
     return S.stats.perfect * 30 + S.stats.good * 12 + S.maxCombo;
   }
@@ -191,6 +261,7 @@ function makeRhythm(opts) {
     soundBeats(t);
     checkMissed(t);
     while (S.queue.length && S.queue[0].time < t - 1.4) S.queue.shift();
+    updateSquad(dt, t);
     if (O.onUpdate) O.onUpdate(dt, t, S);
     if (S.judgeFlash) { S.judgeFlash.t += dt; if (S.judgeFlash.t > 0.7) S.judgeFlash = null; }
     if (S.banner) { S.banner.t += dt; if (S.banner.t > S.banner.dur) S.banner = null; }
@@ -275,6 +346,9 @@ function makeRhythm(opts) {
       g.addColorStop(0, '#101c12'); g.addColorStop(1, '#0a120c');
       ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
     }
+
+    // 队列（主角画在中心，先画队友让其位于主角之下）
+    if (S.squad && S.phase === 'playing') drawSquad();
 
     // 科目专属绘制（在轨道之上）
     if (O.onDraw) O.onDraw(ctx, S, now());
