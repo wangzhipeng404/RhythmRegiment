@@ -18,7 +18,7 @@ const Juntiquan = (function () {
     comboPerSpeed: 5, bpmStep: 7,
     decoyEvery: 8, decoyStart: 16,
     playerAnim: 'Idle_Neutral', hitAnim: 'Punch_Right',
-    beatAnims: ['Punch_Right', 'Punch_Left'],
+    npcBeatAnims: ['Punch_Right', 'Punch_Left'],
     segments: [
       { pct: 0.72, name: '连招', banner: '连 招 输 出！', color: '#ff9a3c', mult: 1.5, mood: 'sweat' },
     ],
@@ -69,7 +69,7 @@ const Juntiquan = (function () {
     st.runtime.punch = 0.28; st.runtime.punchDir = d;
     if (rh.stage3D() && (g === 'perfect' || g === 'good')) {
       const A = { 上: 'Kick_Right', 下: 'Kick_Left', 左: 'Punch_Left', 右: 'Punch_Right' };
-      if (A[d]) rh.stagePlay(A[d]);
+      if (A[d]) rh.stageHit(A[d]);
     }
     if (g === 'perfect') {
       target.judged = 'perfect'; st.stats.perfect++;

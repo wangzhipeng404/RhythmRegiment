@@ -1,14 +1,14 @@
 // ============================================================
 //  关卡：齐步走 —— 听口号"一二三四"，在口号结束后点击跟队
 //  与其它科目共用 makeRhythm 核心（节拍/判定/连击/计分/结算/UI 一致）
-//  特色：3D 队列行进；漏拍会被"踢得滚一圈"(Roll)，踩点稳住
+//  特色：3D 队列行进；漏拍会被"踢到踉跄"(HitRecieve)，踩点稳住
 // ============================================================
 
 const Qibuzou = (function () {
   const rh = makeRhythm({
     id: 'qibuzou', index: 1,
     title: '军训节奏 · 齐步走',
-    subtitle: ['听口号"一二三四"，口号一结束就点，跟住队伍', '连击越高分倍率越高；踩错点会被后面的人踢得滚一圈'],
+    subtitle: ['听口号"一二三四"，口号一结束就点，跟住队伍', '连击越高分倍率越高；踩错点会被后面的人踹到踉跄'],
     bpm: 80, maxBpm: 140,
     sliderMin: 60, sliderMax: 120, sliderStep: 5,
     total: 40, readySec: 4,
@@ -62,12 +62,12 @@ const Qibuzou = (function () {
       target.judged = 'miss'; st.stats.miss++;
       rh.resetCombo(); rh.showJudge('MISS', '#ff5555');
       st.runtime.rollT = 0.4;
-      if (rh.stage3D()) rh.stagePlay('Roll');   // 踩错点：滚一圈
+      if (rh.stage3D()) rh.stagePlay(rh.O.missAnim);   // 踩错点：被击退
     }
   };
   rh.O.onMissBeat = function (b) {
     rh.S.runtime.rollT = 0.4;
-    if (rh.stage3D()) rh.stagePlay('Roll');
+    if (rh.stage3D()) rh.stagePlay(rh.O.missAnim);
   };
 
   // 2D 回退时的主角（朝右行进）；3D 下跳过

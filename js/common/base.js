@@ -148,6 +148,9 @@ function initAudio() {
   });
 }
 
+// 全局右下角"开始"按钮（训练场阶段点击后才进入倒数→正式开始）
+globalThis.btnGo = { x: W * 0.80, y: H * 0.84, w: W * 0.16, h: Math.max(44, H * 0.11) };
+
 let audioMuted = false;
 
 function setAudioMuted(m) {

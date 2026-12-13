@@ -59,12 +59,12 @@ const Zhuan = (function () {
     } else if (g === 'perfect') {
       target.judged = 'perfect'; st.stats.perfect++;
       st.runtime.turnT = 0.3; st.runtime.dir = target.lane === 0 ? -1 : 1;
-      if (rh.stage3D()) rh.stagePlay(st.runtime.dir < 0 ? 'Punch_Left' : 'Punch_Right');
+      if (rh.stage3D()) rh.stageHit(st.runtime.dir < 0 ? 'Punch_Left' : 'Punch_Right');
       rh.comboUp(); rh.showJudge('PERFECT', '#ffe066');
     } else if (g === 'good') {
       target.judged = 'good'; st.stats.good++;
       st.runtime.turnT = 0.3; st.runtime.dir = target.lane === 0 ? -1 : 1;
-      if (rh.stage3D()) rh.stagePlay(st.runtime.dir < 0 ? 'Punch_Left' : 'Punch_Right');
+      if (rh.stage3D()) rh.stageHit(st.runtime.dir < 0 ? 'Punch_Left' : 'Punch_Right');
       rh.comboUp(); rh.showJudge('GOOD', '#9acd32');
     } else {
       target.judged = 'miss'; st.stats.miss++;

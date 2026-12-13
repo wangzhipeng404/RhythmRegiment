@@ -64,8 +64,10 @@ function makeRhythm(opts) {
     // 3D 舞台：playerAnim=主角基础动作(走/跑)；hitAnim=命中那一拍的动作
     playerAnim: 'Walk',
     hitAnim: 'Walk',
-    beatAnims: null,           // 每拍整队动作（按拍循环）；null=用默认 走/踢/走/踢
+    missAnim: ['HitRecieve', 'HitRecieve_2'],  // 错位/漏拍动作（原为翻滚 Roll）：两次交替
+    beatAnims: null,           // NPC 每拍整队动作（按拍循环）；null=用默认 走/踢/走/踢
     stage: { count: 5 },
+    hint: { sec: 30, on: true },  // 游戏前 30 秒踩点提示，之后关闭
   }, opts);
 
   const DEFAULT_BEAT_ANIMS = ['Walk', 'Kick_Right', 'Walk', 'Kick_Left'];
@@ -101,6 +103,8 @@ function makeRhythm(opts) {
     runtime: {},
     // 交互：BPM 滑块
     dragging: false,
+    // 训练场阶段→点右下角"开始"后才真正倒数开跑
+    goStarted: false,
     // 计分追踪（update 中根据 stats 变化累积）
     comboMult: 1, _score: 0,
     _prevPerfect: 0, _prevGood: 0,
@@ -115,21 +119,28 @@ function makeRhythm(opts) {
     return lane === 0 ? T.x0 : T.x0 + Math.round(W * 0.20);
   }
 
-  function start() {
+  // 锚定节拍时间线（预备段→GO→正式），从 now()+1s 起算
+  function beginTimeline() {
     const beatSec = 60 / S.sliderBpm;
     S.bpm = S.sliderBpm;
     S.startBpm = S.sliderBpm;
-    S.phase = 'playing';
     S.startTime = now() + 1.0;
     S.readyBeats = Math.max(4, Math.round(O.readySec / beatSec / 4) * 4);
     S.nextBeatTime = S.startTime;
     S.nextBeatIndex = 0;
     S.queue = [];
+    S.countdown = null;
+    S.finishTimer = -1;
+    S.elapsedStart = now();   // 踩点提示计时起点
+    if (O.onStart) O.onStart(S);
+  }
+
+  function start() {
+    S.phase = 'playing';
+    S.goStarted = true;
     S.stats = { perfect: 0, good: 0, miss: 0 };
     S.combo = 0; S.maxCombo = 0;
     S.banner = null; S.judgeFlash = null; S.result = null; S.gain = 0;
-    S.countdown = null;
-    S.finishTimer = -1;
     S.hold = { active: false, beat: null, holding: false, holdStart: 0 };
     S.squad = createSquad();
     S.squadFx = { mood: 'smile', timer: 0 };
@@ -145,7 +156,7 @@ function makeRhythm(opts) {
       S.banner = { text: O.segments[0].banner, color: O.segments[0].color || '#ffe066', t: 0, dur: 1.2 };
       S._curSegObj = O.segments[0];
     }
-    if (O.onStart) O.onStart(S);
+    beginTimeline();
   }
 
   // ---- 拍点生成 ----
@@ -198,7 +209,7 @@ function makeRhythm(opts) {
         S.countdown = null;
         O.onBeat(b, t, S);
         if (globalThis.Stage3D && Stage3D.ready) {
-          // 每拍整队做本拍动作（走/踢/出拳循环），让所有人都有动作
+          // 每拍 NPC 循环做本拍动作（走/踢/出拳循环），让整列每个队员都有动作
           const ba = O.beatAnims || DEFAULT_BEAT_ANIMS;
           Stage3D.pulseAll(ba[b.index % ba.length]);
         }
@@ -478,7 +489,7 @@ function makeRhythm(opts) {
 
   // ---- UI 交互（非 playing 阶段）----
   const btnBack = { x: W * 0.03, y: H * 0.035, w: Math.max(64, W * 0.09), h: Math.max(30, H * 0.07) };
-  const btnStart = { x: W * 0.5 - W * 0.15, y: H * 0.80, w: W * 0.30, h: Math.max(36, H * 0.085) };
+  const btnStart = globalThis.btnGo;   // 右下角
   const btnMinus = { cx: W * 0.23, cy: H * 0.42, r: Math.max(18, H * 0.048) };
   const btnPlus = { cx: W * 0.77, cy: H * 0.42, r: Math.max(18, H * 0.048) };
   const slider = { x: W * 0.30, w: W * 0.40, cy: H * 0.42, h: Math.max(6, H * 0.016) };
@@ -532,6 +543,7 @@ function makeRhythm(opts) {
       drawJudgeFlash();
       drawBanner();
       drawCountdown();
+      drawHint();                         // 前 30 秒踩点提示，之后自动淡出
       drawLoading();                      // 3D 模型未加载完时的"训练中…"
     } else {
       if (!stage3D()) drawTrack(false);
@@ -558,17 +570,29 @@ function makeRhythm(opts) {
   }
 
   function drawOverlay() {
-    ctx.fillStyle = 'rgba(8,14,8,.85)'; ctx.fillRect(0, 0, W, H);
+    // 训练场阶段(idle)：3D 下用半透明底，让"AI 队员在场上演示"从背后透出；
+    // 2D 回退 / 结算(finished) 用实底盖住舞台
+    const isIdle = S.phase === 'idle';
+    if (isIdle && stage3D()) {
+      // 顶部信息条（标题/说明）
+      ctx.fillStyle = 'rgba(8,14,8,.55)';
+      roundRect(0, 0, W, H * 0.30, 0); ctx.fill();
+      // 底部节奏选择条
+      ctx.fillStyle = 'rgba(8,14,8,.62)';
+      roundRect(0, H * 0.52, W, H * 0.48, 0); ctx.fill();
+    } else {
+      ctx.fillStyle = 'rgba(8,14,8,.85)'; ctx.fillRect(0, 0, W, H);
+    }
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
 
     ctx.fillStyle = '#b8d46a';
-    ctx.font = `bold ${Math.max(22, Math.round(H * 0.06))}px sans-serif`;
-    ctx.fillText(O.title, W / 2, H * 0.12);
+    ctx.font = `bold ${Math.max(22, Math.round(H * 0.055))}px sans-serif`;
+    ctx.fillText(O.title, W / 2, H * 0.11);
 
-    ctx.fillStyle = '#7a9a5a';
-    ctx.font = `${Math.max(11, Math.round(H * 0.028))}px sans-serif`;
+    ctx.fillStyle = '#c8d8a0';
+    ctx.font = `${Math.max(11, Math.round(H * 0.026))}px sans-serif`;
     (O.subtitle || []).forEach((line, i) => {
-      ctx.fillText(line, W / 2, H * (0.20 + i * 0.06));
+      ctx.fillText(line, W / 2, H * (0.185 + i * 0.05));
     });
 
     if (S.phase === 'finished' && S.result) drawResult();
@@ -659,16 +683,16 @@ function makeRhythm(opts) {
     ctx.fillStyle = '#0a100a';
     ctx.font = `bold ${Math.round(b.h * .42)}px sans-serif`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(isRetry ? '再 来 一 次' : '开 始 训 练', cx, cy + 1);
+    ctx.fillText(isRetry ? '再来一次' : '开 始', cx, cy + 1);
     ctx.restore();
 
-    // 首次进入：按钮上方引导提示（脉动小字）
-    if (!isRetry) {
+    // 首次进入：按钮上方引导提示
+    if (!isRetry && S.phase === 'idle') {
       ctx.globalAlpha = 0.6 + pulse * 0.4;
       ctx.fillStyle = '#ffe9a8';
-      ctx.font = `bold ${Math.max(13, Math.round(H * 0.034))}px sans-serif`;
-      ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-      ctx.fillText('▶ 选择节奏后点击这里开始', cx, b.y - H * 0.028);
+      ctx.font = `bold ${Math.max(13, Math.round(H * 0.032))}px sans-serif`;
+      ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic';
+      ctx.fillText('▶ 点击这里开始', b.x + b.w, b.y - H * 0.02);
       ctx.globalAlpha = 1;
     }
   }
@@ -870,6 +894,46 @@ function makeRhythm(opts) {
     ctx.restore();
   }
 
+  // 游戏前 hint.sec 秒踩点提示：一个随节拍脉冲的圈 + 引导文字，结束后淡出
+  function drawHint() {
+    if (S.phase !== 'playing' || !S.goStarted || !O.hint || !O.hint.on) return;
+    const sec = O.hint.sec || 30;
+    const el = now() - (S.elapsedStart || now());
+    if (el < 0) return;
+    let a = 1;
+    if (el > sec - 2) a = Math.max(0, (sec - el) / 2);   // 末尾 2 秒淡出
+    if (a <= 0) return;
+
+    const beatSec = 60 / (S.bpm || O.bpm);
+    const ph = ((now() - (S.startTime || now())) / beatSec) % 1;  // 0..1 每拍相位
+    const pulse = 1 - ph;                                        // 一拍内 1→0
+
+    const cx = W * 0.5, cy = H * 0.54, base = Math.max(28, H * 0.07);
+    ctx.save();
+    // 节拍脉冲圈：每拍扩张一次，帮助"看着圈踩点"
+    ctx.globalAlpha = a * (0.20 + pulse * 0.55);
+    ctx.strokeStyle = '#ffe066'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(cx, cy, base + (1 - pulse) * base * 0.55, 0, Math.PI * 2); ctx.stroke();
+    ctx.globalAlpha = a * 0.9;
+    ctx.beginPath(); ctx.arc(cx, cy, 5 + pulse * 5, 0, Math.PI * 2); ctx.fillStyle = '#ffe066'; ctx.fill();
+    ctx.restore();
+
+    const topY = cy - base - Math.max(20, H * 0.045);
+    ctx.save();
+    ctx.globalAlpha = a;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = `bold ${Math.max(16, Math.round(H * 0.042))}px sans-serif`;
+    ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(0,0,0,.55)';
+    ctx.strokeText('跟 住 节 拍 · 踩 点', cx, topY);
+    ctx.fillStyle = '#ffe9a8';
+    ctx.fillText('跟 住 节 拍 · 踩 点', cx, topY);
+    const remain = Math.max(1, Math.ceil(sec - el));
+    ctx.font = `${Math.max(11, Math.round(H * 0.026))}px sans-serif`;
+    ctx.fillStyle = 'rgba(230,240,210,.85)';
+    ctx.fillText(`踩点提示 ${remain}s 后关闭`, cx, topY + Math.max(18, H * 0.034));
+    ctx.restore();
+  }
+
   return {
     S, T, O,
     start, update, onInput, onHoldEnd,
@@ -878,7 +942,14 @@ function makeRhythm(opts) {
     // 3D 舞台（无 THREE 时全部安全空操作，回退 2D）
     stage: (opts) => { if (globalThis.Stage3D) Stage3D.ensure(opts); },
     stage3D: () => !!(globalThis.Stage3D && Stage3D.available),
-    stagePlay: (name) => { O._stageOverride = name; if (globalThis.Stage3D && Stage3D.ready) Stage3D.play(name); },
+    // 立即播放一个动作（错位/演示用）；清除命中暂存，避免污染下一次命中动作
+    stagePlay: (name) => {
+      const pick = Array.isArray(name) ? name[(O._stageIdx = (O._stageIdx || 0) + 1) % name.length] : name;
+      O._stageOverride = null;
+      if (globalThis.Stage3D && Stage3D.ready) Stage3D.play(pick);
+    },
+    // 指定"下一次 comboUp(命中)要播放的动作"（如军体拳/左右转的方向拳）
+    stageHit: (name) => { O._stageOverride = name; },
     stageAll: (name) => { if (globalThis.Stage3D && Stage3D.ready) Stage3D.setAll(name); },
     stageNpc: (name) => { if (globalThis.Stage3D && Stage3D.ready) Stage3D.setNpcAnim(name); },
     showJudge: (text, color) => { S.judgeFlash = { text, color, t: 0 }; },

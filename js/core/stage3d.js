@@ -26,12 +26,12 @@ const Stage3D = {
   _tints() { return [0xf0c8a0, 0x9d6b3d, 0xd9a066, 0xc68642, 0x8d5524]; },
 
   // 机位默认（侧边 / 正前方），lookAt 固定在地面队列中心
-  // 人物朝 +Z 排成"一路纵队"（沿 Z 纵深）：
-  //   side  = 从 +X 看过去 → 整列都是侧身（行进侧影）
-  //   front = 从 +Z 看过去 → 整列正脸
+  // 人物翻 180° 后朝 -Z 排成"一路纵队"（沿 Z 纵深），侧边相机下朝右走：
+  //   side  = 从 +X 看过去 → 整列侧身，朝屏幕右行（从左向右走）
+  //   front = 从 -Z 看过去 → 正对队伍正脸
   _camDefaults() {
     const s = new THREE.Vector3(4.7, 0.95, 0.0);
-    const f = new THREE.Vector3(0.0, 0.95, 5.4);
+    const f = new THREE.Vector3(0.0, 0.95, -5.4);
     const l = new THREE.Vector3(0.0, 0.6, 0.0);
     return { side: s, front: f, look: l };
   },
@@ -101,14 +101,9 @@ const Stage3D = {
     const spacing = 0.66;
     const tints = this._tints();
     const mid = Math.floor((count - 1) / 2);
-    this._pendingNums = [];
     let built = 0;
 
     const finishAll = () => {
-      this._pendingNums.sort((a, b) => a.z - b.z).forEach((p, k) => {
-        this._makeNumberSprite(String(k + 1), false, scene).position.set(p.x, 1.16, p.z);
-      });
-      this._pendingNums = null;
       this.ready = true;
       this._applyAnims();
       this._flushPending();
@@ -129,7 +124,10 @@ const Stage3D = {
         gltf.animations.forEach(c => { this._anims[c.name] = c; });
       }
       const isPlayer = (i === mid);
-      // 一路纵队：沿 Z 纵深排开，主角(你)在 z=0，其余前后等距；朝 +Z
+      // 一路纵队：沿 Z 纵深排开，主角(你)在 z=0，其余前后等距；
+      // 模型朝 +Z，翻 180° 后朝 -Z（+X 侧边相机下朝右走）；
+      // 正前方相机(-Z)此时正对整列正脸
+      root.rotation.y = Math.PI;
       const z = (i - mid) * spacing;
       root.position.set(offX, offY, z + offZ);
       this._tintSkin(root, tints[i % tints.length]);
@@ -137,8 +135,8 @@ const Stage3D = {
       const mixer = new THREE2.AnimationMixer(root);
       this._chars.push({ obj: root, mixer, isPlayer });
       this._mixers.push(mixer);
+      // 只在主角头上放"你"标签；其他 NPC 不再出现 1/2/3/4/5 数字
       if (isPlayer) this._makeNumberSprite('你', true, scene).position.set(0, 1.16, z);
-      else this._pendingNums.push({ x: 0, z: z });
       built++;
       if (built >= count) finishAll();
     };
