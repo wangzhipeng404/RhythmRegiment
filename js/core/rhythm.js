@@ -70,7 +70,7 @@ function makeRhythm(opts) {
     hint: { sec: 30, on: true },  // 游戏前 30 秒踩点提示，之后关闭
   }, opts);
 
-  const DEFAULT_BEAT_ANIMS = ['Walk', 'Kick_Right', 'Walk', 'Kick_Left'];
+  const DEFAULT_BEAT_ANIMS = ['Walk'];   // 队员卡点就正常走，不踢腿
 
   // 第 k 拍(0-based)的口号音频时长（对应 shout (k%4+1)）
   function shoutDurOf(b) {
@@ -570,19 +570,22 @@ function makeRhythm(opts) {
   }
 
   function drawOverlay() {
-    // 训练场阶段(idle)：3D 下用半透明底，让"AI 队员在场上演示"从背后透出；
-    // 2D 回退 / 结算(finished) 用实底盖住舞台
     const isIdle = S.phase === 'idle';
     if (isIdle && stage3D()) {
-      // 顶部信息条（标题/说明）
-      ctx.fillStyle = 'rgba(8,14,8,.55)';
-      roundRect(0, 0, W, H * 0.30, 0); ctx.fill();
-      // 底部节奏选择条
-      ctx.fillStyle = 'rgba(8,14,8,.62)';
-      roundRect(0, H * 0.52, W, H * 0.48, 0); ctx.fill();
-    } else {
-      ctx.fillStyle = 'rgba(8,14,8,.85)'; ctx.fillRect(0, 0, W, H);
+      // 训练场阶段：3D 场景全显（AI 队员正常进行本项），
+      // 只叠小标题 + BPM + 右下开始按钮，不铺大色块、不铺说明文字
+      ctx.fillStyle = 'rgba(8,14,8,.42)';
+      roundRect(0, 0, W, H * 0.15, 0); ctx.fill();   // 顶部薄条放标题
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#c8e08a';
+      ctx.font = `bold ${Math.max(18, Math.round(H * 0.045))}px sans-serif`;
+      ctx.fillText(O.title, W / 2, H * 0.075);
+      drawBpmRow();
+      drawStartBtn();
+      return;
     }
+    // 2D 回退 / 结算：整屏信息面板
+    ctx.fillStyle = 'rgba(8,14,8,.85)'; ctx.fillRect(0, 0, W, H);
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
 
     ctx.fillStyle = '#b8d46a';
@@ -617,9 +620,6 @@ function makeRhythm(opts) {
 
   function drawBpmRow() {
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#7a9a5a';
-    ctx.font = `${Math.max(11, Math.round(H * 0.026))}px sans-serif`;
-    ctx.fillText('起始节奏', W / 2, H * 0.35);
 
     drawCircleBtn(btnMinus, '−');
     drawCircleBtn(btnPlus, '＋');
@@ -637,7 +637,7 @@ function makeRhythm(opts) {
 
     ctx.fillStyle = '#e8ffb0';
     ctx.font = `bold ${Math.max(14, Math.round(H * 0.038))}px sans-serif`;
-    ctx.fillText(`${S.sliderBpm} BPM`, W / 2, H * 0.50);
+    ctx.fillText(`${S.sliderBpm} BPM`, W / 2, slider.cy + H * 0.075);
   }
 
   function drawCircleBtn(btn, text) {
@@ -685,16 +685,6 @@ function makeRhythm(opts) {
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(isRetry ? '再来一次' : '开 始', cx, cy + 1);
     ctx.restore();
-
-    // 首次进入：按钮上方引导提示
-    if (!isRetry && S.phase === 'idle') {
-      ctx.globalAlpha = 0.6 + pulse * 0.4;
-      ctx.fillStyle = '#ffe9a8';
-      ctx.font = `bold ${Math.max(13, Math.round(H * 0.032))}px sans-serif`;
-      ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic';
-      ctx.fillText('▶ 点击这里开始', b.x + b.w, b.y - H * 0.02);
-      ctx.globalAlpha = 1;
-    }
   }
 
   function drawCombo() {
@@ -894,7 +884,7 @@ function makeRhythm(opts) {
     ctx.restore();
   }
 
-  // 游戏前 hint.sec 秒踩点提示：一个随节拍脉冲的圈 + 引导文字，结束后淡出
+  // 游戏前 hint.sec 秒踩点提示：一个随节拍脉冲的圈（纯视觉，无文案），结束后淡出
   function drawHint() {
     if (S.phase !== 'playing' || !S.goStarted || !O.hint || !O.hint.on) return;
     const sec = O.hint.sec || 30;
@@ -916,21 +906,6 @@ function makeRhythm(opts) {
     ctx.beginPath(); ctx.arc(cx, cy, base + (1 - pulse) * base * 0.55, 0, Math.PI * 2); ctx.stroke();
     ctx.globalAlpha = a * 0.9;
     ctx.beginPath(); ctx.arc(cx, cy, 5 + pulse * 5, 0, Math.PI * 2); ctx.fillStyle = '#ffe066'; ctx.fill();
-    ctx.restore();
-
-    const topY = cy - base - Math.max(20, H * 0.045);
-    ctx.save();
-    ctx.globalAlpha = a;
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.font = `bold ${Math.max(16, Math.round(H * 0.042))}px sans-serif`;
-    ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(0,0,0,.55)';
-    ctx.strokeText('跟 住 节 拍 · 踩 点', cx, topY);
-    ctx.fillStyle = '#ffe9a8';
-    ctx.fillText('跟 住 节 拍 · 踩 点', cx, topY);
-    const remain = Math.max(1, Math.ceil(sec - el));
-    ctx.font = `${Math.max(11, Math.round(H * 0.026))}px sans-serif`;
-    ctx.fillStyle = 'rgba(230,240,210,.85)';
-    ctx.fillText(`踩点提示 ${remain}s 后关闭`, cx, topY + Math.max(18, H * 0.034));
     ctx.restore();
   }
 
