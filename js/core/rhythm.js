@@ -509,7 +509,11 @@ function makeRhythm(opts) {
     if (hitC(p, btnMinus)) { S.sliderBpm = Math.max(O.sliderMin, S.sliderBpm - O.sliderStep); return; }
     if (hitC(p, btnPlus)) { S.sliderBpm = Math.min(O.sliderMax, S.sliderBpm + O.sliderStep); return; }
     if (hitSl(p)) { S.dragging = true; setBpmFromX(p.x); return; }
-    if (hitR(p, btnStart)) { start(); return; }
+    if (hitR(p, btnStart)) {
+      // 3D 未加载完时不允许开始（避免进游戏黑屏只剩"训练中…"）
+      if (stage3D() && !stage3DReady()) return;
+      start();
+    }
   }
 
   // 3D 模式是否激活（有 THREE 即视为 3D，含模型加载期）；
@@ -538,12 +542,12 @@ function makeRhythm(opts) {
     if (!stage3D() && O.onDraw) O.onDraw(ctx, S, now());
 
     if (S.phase === 'playing') {
-      if (!stage3D()) drawTrack(true);   // 3D 下不画 2D 轨道
+      drawTrack(true);    // 音符轨道 HUD：3D 下作为覆盖层，2D 回退下即主舞台
       drawCombo();
       drawJudgeFlash();
       drawBanner();
       drawCountdown();
-      drawHint();                         // 前 30 秒踩点提示，之后自动淡出
+      drawHint();                         // 前 30 秒踩点提示（画在判定圈上），之后自动淡出
       drawLoading();                      // 3D 模型未加载完时的"训练中…"
     } else {
       if (!stage3D()) drawTrack(false);
@@ -653,37 +657,42 @@ function makeRhythm(opts) {
   function drawStartBtn() {
     const b = btnStart;
     const isRetry = S.phase === 'finished';
+    // 3D 未加载完：置灰禁用（不能进游戏）
+    const disabled = stage3D() && !stage3DReady();
     const t = now();
-    // 呼吸脉冲：首次进入(idle)更强烈，再来一次稍弱
     const pulse = (Math.sin(t * (isRetry ? 2.6 : 3.4)) + 1) / 2;   // 0..1
-    const scale = isRetry ? 1 + pulse * 0.02 : 1 + pulse * 0.045;
+    const scale = disabled ? 1 : (isRetry ? 1 + pulse * 0.02 : 1 + pulse * 0.045);
     const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
 
     ctx.save();
+    ctx.globalAlpha = disabled ? 0.55 : 1;
     ctx.translate(cx, cy);
     ctx.scale(scale, scale);
     ctx.translate(-cx, -cy);
 
-    // 外发光（脉动）
-    ctx.globalAlpha = (isRetry ? 0.18 : 0.28) + pulse * (isRetry ? 0.10 : 0.22);
-    ctx.fillStyle = isRetry ? '#8fd14f' : '#ffe066';
-    roundRect(b.x - 6, b.y - 6, b.w + 12, b.h + 12, Math.min(24, b.h * .5)); ctx.fill();
-    ctx.globalAlpha = 1;
+    // 外发光（脉动，仅可用时）
+    if (!disabled) {
+      ctx.globalAlpha = (isRetry ? 0.18 : 0.28) + pulse * (isRetry ? 0.10 : 0.22);
+      ctx.fillStyle = isRetry ? '#8fd14f' : '#ffe066';
+      roundRect(b.x - 6, b.y - 6, b.w + 12, b.h + 12, Math.min(24, b.h * .5)); ctx.fill();
+      ctx.globalAlpha = 1;
+    }
 
     // 主体
     const g = ctx.createLinearGradient(b.x, b.y, b.x, b.y + b.h);
-    if (isRetry) { g.addColorStop(0, '#7aa82f'); g.addColorStop(1, '#5a7a20'); }
+    if (disabled) { g.addColorStop(0, '#3a3f38'); g.addColorStop(1, '#2a2e28'); }
+    else if (isRetry) { g.addColorStop(0, '#7aa82f'); g.addColorStop(1, '#5a7a20'); }
     else { g.addColorStop(0, '#8fb53a'); g.addColorStop(1, '#6b8e23'); }
     ctx.fillStyle = g;
     roundRect(b.x, b.y, b.w, b.h, Math.min(20, b.h * .4)); ctx.fill();
-    ctx.strokeStyle = isRetry ? 'rgba(200,230,140,.6)' : 'rgba(255,240,180,.8)';
-    ctx.lineWidth = 2 + pulse * 2;
+    ctx.strokeStyle = disabled ? 'rgba(160,170,150,.4)' : (isRetry ? 'rgba(200,230,140,.6)' : 'rgba(255,240,180,.8)');
+    ctx.lineWidth = 2 + (disabled ? 0 : pulse * 2);
     roundRect(b.x, b.y, b.w, b.h, Math.min(20, b.h * .4)); ctx.stroke();
 
-    ctx.fillStyle = '#0a100a';
+    ctx.fillStyle = disabled ? '#9aa090' : '#0a100a';
     ctx.font = `bold ${Math.round(b.h * .42)}px sans-serif`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(isRetry ? '再来一次' : '开 始', cx, cy + 1);
+    ctx.fillText(disabled ? '加 载 中' : (isRetry ? '再来一次' : '开 始'), cx, cy + 1);
     ctx.restore();
   }
 
@@ -884,7 +893,7 @@ function makeRhythm(opts) {
     ctx.restore();
   }
 
-  // 游戏前 hint.sec 秒踩点提示：一个随节拍脉冲的圈（纯视觉，无文案），结束后淡出
+  // 游戏前 hint.sec 秒踩点提示：叠在判定圈上的随拍脉冲圈（纯视觉，无文案），结束后淡出
   function drawHint() {
     if (S.phase !== 'playing' || !S.goStarted || !O.hint || !O.hint.on) return;
     const sec = O.hint.sec || 30;
@@ -898,14 +907,12 @@ function makeRhythm(opts) {
     const ph = ((now() - (S.startTime || now())) / beatSec) % 1;  // 0..1 每拍相位
     const pulse = 1 - ph;                                        // 一拍内 1→0
 
-    const cx = W * 0.5, cy = H * 0.54, base = Math.max(28, H * 0.07);
+    // 落在判定圈（轨道起点）上，提示"看着这个圈踩点"，而非画面正中央
+    const cx = T.x0, cy = T.y, base = T.ringR;
     ctx.save();
-    // 节拍脉冲圈：每拍扩张一次，帮助"看着圈踩点"
-    ctx.globalAlpha = a * (0.20 + pulse * 0.55);
+    ctx.globalAlpha = a * (0.25 + pulse * 0.5);
     ctx.strokeStyle = '#ffe066'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.arc(cx, cy, base + (1 - pulse) * base * 0.55, 0, Math.PI * 2); ctx.stroke();
-    ctx.globalAlpha = a * 0.9;
-    ctx.beginPath(); ctx.arc(cx, cy, 5 + pulse * 5, 0, Math.PI * 2); ctx.fillStyle = '#ffe066'; ctx.fill();
+    ctx.beginPath(); ctx.arc(cx, cy, base + 8 + (1 - pulse) * base * 0.5, 0, Math.PI * 2); ctx.stroke();
     ctx.restore();
   }
 
