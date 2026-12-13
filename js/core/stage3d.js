@@ -79,18 +79,21 @@ const Stage3D = {
     this._renderer = renderer;
 
     const scene = new THREE.Scene();
-    scene.fog = new THREE.Fog(0x0b120c, 5, 16);
-    const hemi = new THREE.HemisphereLight(0xdfe8ff, 0x243318, 0.95);
+    scene.fog = new THREE.Fog(0x1a2d3a, 8, 30);
+    const hemi = new THREE.HemisphereLight(0xdfe8ff, 0x3a5228, 1.1);
     scene.add(hemi);
-    const key = new THREE.DirectionalLight(0xfff0cc, 0.85); key.position.set(3, 6, 4); scene.add(key);
-    const rim = new THREE.DirectionalLight(0x7fa0ff, 0.4); rim.position.set(-3, 3, -3); scene.add(rim);
+    const key = new THREE.DirectionalLight(0xfff5d6, 1.0); key.position.set(4, 7, 5); scene.add(key);
+    const rim = new THREE.DirectionalLight(0x7fa0ff, 0.5); rim.position.set(-4, 3, -3); scene.add(rim);
+    const fill = new THREE.DirectionalLight(0xffe0b0, 0.3); fill.position.set(-2, 2, 6); scene.add(fill);
     this._scene = scene;
 
     const cam = new THREE.PerspectiveCamera(38, W3 / H3, 0.05, 60);
     this._cam = cam;
 
     this._applyCamera(opts);
+    this._buildSky(scene);
     this._buildGround(scene);
+    this._buildEnvironment(scene);
 
     // 加载模型：把 GLB 抓一次缓存，然后 parse N 次得到 N 个"完全独立"的角色
     // （three.js r128 的 clone() 不重建蒙皮骨骼，克隆体会挤到原型位置；
@@ -132,6 +135,9 @@ const Stage3D = {
       root.position.set(offX, offY, z + offZ);
       this._tintSkin(root, tints[i % tints.length]);
       scene.add(root);
+      // 脚下软阴影（径向渐变 sprite），让角色"落地"
+      const sh = this._makeContactShadow(scene);
+      sh.position.set(offX, 0.015, z + offZ);
       const mixer = new THREE2.AnimationMixer(root);
       this._chars.push({ obj: root, mixer, isPlayer });
       this._mixers.push(mixer);
@@ -179,6 +185,24 @@ const Stage3D = {
     });
   },
 
+  // 脚下软阴影：径向渐变黑椭圆 sprite，铺在地面上让角色落地
+  _makeContactShadow(scene) {
+    const THREE = globalThis.THREE;
+    const cv = document.createElement('canvas'); cv.width = 128; cv.height = 64;
+    const g = cv.getContext('2d');
+    const grad = g.createRadialGradient(64, 32, 4, 64, 32, 62);
+    grad.addColorStop(0, 'rgba(0,0,0,0.5)');
+    grad.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = grad;
+    g.save(); g.translate(64, 32); g.scale(1, 0.5); g.beginPath(); g.arc(0, 0, 60, 0, Math.PI * 2); g.fill(); g.restore();
+    const tex = new THREE.CanvasTexture(cv);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
+    sp.scale.set(0.7, 0.35, 1);
+    sp.renderOrder = 1;
+    scene.add(sp);
+    return sp;
+  },
+
   // 玩家标识：头顶向下的三角形箭头（金色，指向脚下，始终面向相机）
   _makePlayerMarker(scene) {
     const THREE = globalThis.THREE;
@@ -201,30 +225,117 @@ const Stage3D = {
     return sp;
   },
 
+  // 天空穹顶：竖向渐变（地平线暖色 → 顶部蓝），营造清晨训练场的天光
+  _buildSky(scene) {
+    const THREE = globalThis.THREE;
+    const cv = document.createElement('canvas'); cv.width = 4; cv.height = 256;
+    const g = cv.getContext('2d');
+    const grad = g.createLinearGradient(0, 0, 0, 256);
+    grad.addColorStop(0.0, '#3a6ea5');   // 顶部：淡蓝
+    grad.addColorStop(0.55, '#6f9cc4');  // 中部
+    grad.addColorStop(0.85, '#b8d0dc');  // 地平线附近：暖白
+    grad.addColorStop(1.0, '#e8dcc4');   // 地平线：暖黄
+    g.fillStyle = grad; g.fillRect(0, 0, 4, 256);
+    const tex = new THREE.CanvasTexture(cv);
+    const geo = new THREE.SphereGeometry(40, 24, 16);
+    const mat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, fog: false, depthWrite: false });
+    const dome = new THREE.Mesh(geo, mat);
+    dome.position.set(0, 0, 0);
+    scene.add(dome);
+    this._sky = dome;
+  },
+
+  // 跑道地面：更宽 + 白边线 + 车道分隔，随滚动前进
   _buildGround(scene) {
     const THREE = globalThis.THREE;
     const cw = 256, ch = 512;
     const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
     const g = cv.getContext('2d');
     const grad = g.createLinearGradient(0, 0, 0, ch);
-    grad.addColorStop(0, '#1b2a17'); grad.addColorStop(1, '#0d150c');
+    grad.addColorStop(0, '#2a3d20'); grad.addColorStop(1, '#16240f');
     g.fillStyle = grad; g.fillRect(0, 0, cw, ch);
-    // 训练场跑道横线（随滚动产生前进感）
-    g.strokeStyle = 'rgba(150,200,110,0.35)'; g.lineWidth = 3;
-    for (let i = 0; i <= 8; i++) { const y = i / 8 * ch; g.beginPath(); g.moveTo(0, y); g.lineTo(cw, y); g.stroke(); }
-    g.strokeStyle = 'rgba(150,200,110,0.18)'; g.lineWidth = 1;
-    for (let i = 0; i <= 6; i++) { const x = i / 6 * cw; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, ch); g.stroke(); }
+    // 跑道两侧白边线
+    g.strokeStyle = 'rgba(240,245,220,0.5)'; g.lineWidth = 5;
+    g.beginPath(); g.moveTo(10, 0); g.lineTo(10, ch); g.stroke();
+    g.beginPath(); g.moveTo(cw - 10, 0); g.lineTo(cw - 10, ch); g.stroke();
+    // 车道分隔虚线
+    g.strokeStyle = 'rgba(240,245,220,0.28)'; g.lineWidth = 2;
+    g.setLineDash([22, 26]);
+    for (let i = 1; i <= 3; i++) { const x = (i / 4) * cw; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, ch); g.stroke(); }
+    g.setLineDash([]);
     const tex = new THREE.CanvasTexture(cv);
     tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping;
     tex.repeat.set(1, 6);
     this._groundTex = tex;
-    const geo = new THREE.PlaneGeometry(9, 24);
+    const geo = new THREE.PlaneGeometry(14, 44);
     const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95, metalness: 0.0 });
     const mesh = new THREE.Mesh(geo, mat);
     mesh.rotation.x = -Math.PI / 2;
     mesh.position.set(0, 0, -6);
     scene.add(mesh);
     this._ground = mesh;
+    // 跑道两侧草地带
+    const grassMat = new THREE.MeshStandardMaterial({ color: 0x28401c, roughness: 1.0 });
+    const grassL = new THREE.Mesh(new THREE.PlaneGeometry(16, 44), grassMat);
+    grassL.rotation.x = -Math.PI / 2; grassL.position.set(-11, 0.001, -6); scene.add(grassL);
+    const grassR = new THREE.Mesh(new THREE.PlaneGeometry(16, 44), grassMat);
+    grassR.rotation.x = -Math.PI / 2; grassR.position.set(11, 0.001, -6); scene.add(grassR);
+  },
+
+  // 环境点缀：跑道边树木 + 灌木 + 远处林带，打破空场单调
+  _buildEnvironment(scene) {
+    const THREE = globalThis.THREE;
+    this._envItems = [];
+    // 大地基底：铺到远处，托住林带与草带，避免"悬空"
+    const base = new THREE.Mesh(
+      new THREE.PlaneGeometry(90, 90),
+      new THREE.MeshStandardMaterial({ color: 0x1c2e15, roughness: 1 })
+    );
+    base.rotation.x = -Math.PI / 2; base.position.set(0, -0.02, -4);
+    scene.add(base);
+    // 一棵树（树冠 + 树干），返回 group，放在 (x, z)
+    const makeTree = (x, z, s) => {
+      const grp = new THREE.Group();
+      const trunk = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.09 * s, 0.13 * s, 0.8 * s, 7),
+        new THREE.MeshStandardMaterial({ color: 0x5a3a22, roughness: 1 })
+      );
+      trunk.position.y = 0.4 * s;
+      grp.add(trunk);
+      const crownMat = new THREE.MeshStandardMaterial({ color: 0x2f5a22, roughness: 1, flatShading: true });
+      const c1 = new THREE.Mesh(new THREE.IcosahedronGeometry(0.55 * s, 0), crownMat); c1.position.y = 1.05 * s;
+      const c2 = new THREE.Mesh(new THREE.IcosahedronGeometry(0.42 * s, 0), crownMat); c2.position.set(0.28 * s, 0.9 * s, 0.1);
+      const c3 = new THREE.Mesh(new THREE.IcosahedronGeometry(0.36 * s, 0), crownMat); c3.position.set(-0.26 * s, 0.95 * s, -0.08);
+      grp.add(c1, c2, c3);
+      grp.position.set(x, 0, z);
+      scene.add(grp);
+      return grp;
+    };
+    // 一排灌木球
+    const bushMat = new THREE.MeshStandardMaterial({ color: 0x355c26, roughness: 1, flatShading: true });
+    const makeBush = (x, z, s) => {
+      const b = new THREE.Mesh(new THREE.IcosahedronGeometry(0.32 * s, 0), bushMat);
+      b.position.set(x, 0.22 * s, z); b.scale.y = 0.8;
+      scene.add(b);
+    };
+    // 两侧各放几棵树 + 灌木（沿纵深错落，靠近队列但不挡路）
+    const xs = [-6.5, -7.5, -6.2];
+    const zs = [3.5, 0.5, -4.5, -9, 12];
+    for (let i = 0; i < zs.length; i++) {
+      makeTree(xs[i % xs.length], zs[i], 0.9 + (i % 3) * 0.35);
+      makeTree(-xs[i % xs.length], zs[i] + 1.2, 0.85 + (i % 2) * 0.3);
+      if (i % 2 === 0) { makeBush(xs[i % xs.length] + 1.4, zs[i] + 0.8, 1); makeBush(-xs[i % xs.length] - 1.3, zs[i], 1.1); }
+    }
+    // 远处林带：一圈矮墙式的深绿带，制造"外面还有环境"的层次
+    const farMat = new THREE.MeshStandardMaterial({ color: 0x24421d, roughness: 1, flatShading: true });
+    for (let i = 0; i < 26; i++) {
+      const ang = (i / 26) * Math.PI * 2;
+      const rad = 15 + Math.sin(i * 3.1) * 2.5;
+      const blob = new THREE.Mesh(new THREE.IcosahedronGeometry(1.8 + (i % 3) * 0.6, 0), farMat);
+      blob.position.set(Math.cos(ang) * rad, 0.9, Math.sin(ang) * rad);
+      blob.scale.y = 1.2;
+      scene.add(blob);
+    }
   },
 
   _applyAnims() {
