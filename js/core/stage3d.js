@@ -26,12 +26,12 @@ const Stage3D = {
   _tints() { return [0xf0c8a0, 0x9d6b3d, 0xd9a066, 0xc68642, 0x8d5524]; },
 
   // 机位默认（侧边 / 正前方），lookAt 固定在地面队列中心
-  // 人物横排沿 X 轴；相机在 +Z 一侧：
-  //   side = 45° 斜侧（看一整排，人物呈侧身/3-4 面）
-  //   front = 正前方（正脸看整排）
+  // 人物朝 +Z 排成"一路纵队"（沿 Z 纵深）：
+  //   side  = 从 +X 看过去 → 整列都是侧身（行进侧影）
+  //   front = 从 +Z 看过去 → 整列正脸
   _camDefaults() {
-    const s = new THREE.Vector3(3.4, 0.95, 3.6);
-    const f = new THREE.Vector3(0.0, 0.95, 4.9);
+    const s = new THREE.Vector3(4.7, 0.95, 0.0);
+    const f = new THREE.Vector3(0.0, 0.95, 5.4);
     const l = new THREE.Vector3(0.0, 0.6, 0.0);
     return { side: s, front: f, look: l };
   },
@@ -92,53 +92,83 @@ const Stage3D = {
     this._applyCamera(opts);
     this._buildGround(scene);
 
-    // 加载模型并克隆出整队
+    // 加载模型：把 GLB 抓一次缓存，然后 parse N 次得到 N 个"完全独立"的角色
+    // （three.js r128 的 clone() 不重建蒙皮骨骼，克隆体会挤到原型位置；
+    //   多次 parse 得到的每个角色骨骼/材质都独立，天然正确、可各自染色）
     const THREE2 = THREE;
-    new THREE2.GLTFLoader().load('../images/hero.glb', (gltf) => {
-      const proto = gltf.scene;
-      const box = new THREE.Box3().setFromObject(proto);
-      const size = box.getSize(new THREE.Vector3());
-      const ctr = box.getCenter(new THREE.Vector3());
-      const s = 1.0 / (size.y || 1);
-      proto.position.set(-ctr.x, -box.min.y, -ctr.z);
-      proto.scale.set(s, s, s);
-      this._model = proto;
-      gltf.animations.forEach(c => { this._anims[c.name] = c; });
+    const loader = new THREE2.GLTFLoader();
+    const count = Math.max(1, Math.min(6, opts.count || 5));
+    const spacing = 0.66;
+    const tints = this._tints();
+    const mid = Math.floor((count - 1) / 2);
+    this._pendingNums = [];
+    let built = 0;
 
-      const count = Math.max(1, Math.min(6, opts.count || 5));
-      const spacing = 0.66;
-      const tints = this._tints();
-      // 横向一排：主角(你)居中 x=0，其余向两侧等距；面朝 +Z（侧面看是侧身、正面看是正脸）
-      const mid = Math.floor((count - 1) / 2);
-      this._pendingNums = [];
-      for (let i = 0; i < count; i++) {
-        const c = proto.clone(true);
-        const isPlayer = (i === mid);
-        c.position.set((i - mid) * spacing, 0, 0);
-        c.rotation.y = 0;
-        this._tintSkin(c, tints[i % tints.length]);
-        scene.add(c);
-        const mixer = new THREE2.AnimationMixer(c);
-        this._chars.push({ obj: c, mixer, isPlayer });
-        this._mixers.push(mixer);
-        if (isPlayer) this._makeNumberSprite('你', true, scene).position.set(c.position.x, 1.16, c.position.z);
-        else this._pendingNums.push(c.position.x);
-      }
-      // 队员编号 1..(count-1)（从左到右）
-      this._pendingNums.sort((a, b) => a - b).forEach((x, k) => {
-        this._makeNumberSprite(String(k + 1), false, scene).position.set(x, 1.16, 0);
+    const finishAll = () => {
+      this._pendingNums.sort((a, b) => a.z - b.z).forEach((p, k) => {
+        this._makeNumberSprite(String(k + 1), false, scene).position.set(p.x, 1.16, p.z);
       });
       this._pendingNums = null;
       this.ready = true;
       this._applyAnims();
       this._flushPending();
-    }, undefined, (err) => { console.warn('[Stage3D] GLB 加载失败，回退 2D', err); });
+    };
+
+    const addChar = (gltf, i) => {
+      const root = gltf.scene;
+      // 归一化：居中 + 脚底到 y=0 + 缩放到身高 1.0
+      const box = new THREE2.Box3().setFromObject(root);
+      const size = box.getSize(new THREE2.Vector3());
+      const ctr = box.getCenter(new THREE2.Vector3());
+      const s = 1.0 / (size.y || 1);
+      root.scale.set(s, s, s);
+      // 居中偏移（脚底到 y=0、模型居 x/z 中心），放置时叠加
+      const offX = -ctr.x, offY = -box.min.y, offZ = -ctr.z;
+      if (i === 0) {
+        this._model = root;
+        gltf.animations.forEach(c => { this._anims[c.name] = c; });
+      }
+      const isPlayer = (i === mid);
+      // 一路纵队：沿 Z 纵深排开，主角(你)在 z=0，其余前后等距；朝 +Z
+      const z = (i - mid) * spacing;
+      root.position.set(offX, offY, z + offZ);
+      this._tintSkin(root, tints[i % tints.length]);
+      scene.add(root);
+      const mixer = new THREE2.AnimationMixer(root);
+      this._chars.push({ obj: root, mixer, isPlayer });
+      this._mixers.push(mixer);
+      if (isPlayer) this._makeNumberSprite('你', true, scene).position.set(0, 1.16, z);
+      else this._pendingNums.push({ x: 0, z: z });
+      built++;
+      if (built >= count) finishAll();
+    };
+
+    const buildAll = (buf) => {
+      for (let i = 0; i < count; i++) {
+        loader.parse(buf, '', (gltf) => {
+          try { addChar(gltf, i); }
+          catch (e) { console.warn('[Stage3D] 角色构建失败', e); }
+        }, (e) => { console.warn('[Stage3D] parse 失败', e); });
+      }
+    };
+
+    if (this._glbCache) { buildAll(this._glbCache); }
+    else {
+      fetch('../images/hero.glb')
+        .then(r => (r.ok ? r.arrayBuffer() : null))
+        .then(buf => {
+          if (!buf) { console.warn('[Stage3D] GLB 抓取失败，回退 2D'); return; }
+          this._glbCache = buf;
+          buildAll(buf);
+        })
+        .catch(e => console.warn('[Stage3D] GLB 抓取失败，回退 2D', e));
+    }
 
     this.ready = false; // 模型未加载完前不算 ready
     this._loading = true;
   },
 
-  // 把某个克隆体的"皮肤"材质染成指定肤色（不共享材质，避免串色）
+  // 把角色的"皮肤"材质染成指定肤色（每个角色骨骼/材质独立，直接染色即可）
   _tintSkin(cloneObj, hex) {
     cloneObj.traverse(o => {
       if (o.isMesh && o.material) {
