@@ -6,7 +6,7 @@ const Zhengbu = (function () {
   const theme = SOLDIER_THEME.player;
   const rh = makeRhythm({
     id: 'zhengbu', index: 2,
-    title: '军训节奏 · 正步',
+    title: '节奏天团 · 正步',
     subtitle: ['正步要求高抬腿、落地脆，判定严', '连击越高分倍率越高，稳住节拍别断连'],
     bpm: 90, maxBpm: 132,
     sliderMin: 70, sliderMax: 110, sliderStep: 5,

@@ -1,67 +1,67 @@
 // ============================================================
-//  主菜单：训练场
-//  科目卡墙 + 军衔条 + 军功点 + 音效开关；已实装关卡可进入
+//  启动加载页
+//  进入游戏先在这里预加载 3D 场馆与 GLB，进度到 100% 自动进入关卡
+//  军衔信息不在这一页展示（放到关卡暂停画面）
 // ============================================================
 
 const Menu = {
   bgImg: null,
-  heroImg: null,
-  cards: [],
+  _warmed: false,
+  _wait: 0,
+  _booted: false,        // 首次启动：加载完直接进关卡
+  _readyToStart: false,  // 从关卡返回：停在训练场等点击
 
   onEnter() {
     this.loadImages();
-    this.rebuildCards();
+    this._warmed = false;
+    this._wait = 0;
+    this._readyToStart = !!this._booted;
+    // 预加载 3D 场馆与 GLB：加载完直接进游戏，中间不再停顿
+    if (globalThis.Stage3D) {
+      try {
+        Stage3D.ensure({ count: 5, playerAnim: 'Walk', npcAnim: 'Walk' });
+      } catch (e) {
+        console.warn('[Loading] 3D 预加载异常，回退 2D', e);
+        Stage3D.available = false;
+      }
+    }
+  },
+
+  update(dt) {
+    if (this.loading()) { this._wait = 0; return; }
+    // 就绪后先渲染一帧：触发挥着色器编译检查，失败会自动回退 2D
+    if (globalThis.Stage3D && Stage3D.available && Stage3D.ready && !this._warmed) {
+      this._warmed = true;
+      Stage3D.render();
+    }
+    if (this._readyToStart) return;
+    this._wait += dt || 0.016;
+    if (this._wait >= 0.45) this.start();
+  },
+
+  start() {
+    const lv = LEVELS[0];
+    if (!lv || !lv.impl) return;
+    this._booted = true;
+    Scene.set('level', lv.id);
+  },
+
+  loading() {
+    return !!(globalThis.Stage3D && Stage3D.available && !Stage3D.ready);
+  },
+
+  progress() {
+    return globalThis.Stage3D && Stage3D.progress ? Stage3D.progress() : 1;
   },
 
   loadImages() {
     if (!this.bgImg) {
       const im = wx.createImage();
-      im.src = 'images/field_bg.png';
+      // 小游戏走远程，背景图不占代码包；加载失败就退回纯色渐变
+      im.src = assetUrl('images/field_bg.png');
       im.onload = () => { this.bgImg = im; };
       im.onerror = () => { this.bgImg = null; };
     }
-    if (!this.heroImg) {
-      const im = wx.createImage();
-      im.src = 'images/hero.png';
-      im.onload = () => { this.heroImg = im; };
-      im.onerror = () => { this.heroImg = null; };
-    }
-  },
-
-  rebuildCards() {
-    this.cards = LEVELS.map(lv => {
-      const rect = this.cardRect(lv.index);
-      const unlocked = Save.isUnlocked(lv.index);
-      const hasImpl = !!lv.impl;
-      const best = Save.bestOf(lv.id);
-      return Object.assign({}, lv, {
-        rect, unlocked, hasImpl, best,
-        playable: unlocked && hasImpl,
-      });
-    });
-  },
-
-  cardRect(index) {
-    // 合并为单关卡：一张横向大卡片，居中偏下
-    if (LEVELS.length === 1) {
-      const w = W * 0.56;
-      const h = Math.max(118, H * 0.25);
-      return { x: W * 0.06, y: H * 0.40, w, h };
-    }
-    const cols = 2, rows = 4;
-    const margin = W * 0.06;
-    const top = H * 0.34;
-    const gap = Math.max(14, H * 0.035);
-    const areaH = H * 0.56;
-    const cardW = (W - margin * 2 - gap * (cols - 1)) / cols;
-    const cardH = (areaH - gap * (rows - 1)) / rows;
-    const r = (index - 1) % rows;
-    const c = Math.floor((index - 1) / rows);
-    return {
-      x: margin + c * (cardW + gap),
-      y: top + r * (cardH + gap),
-      w: cardW, h: cardH,
-    };
   },
 
   muteRect() {
@@ -70,7 +70,6 @@ const Menu = {
   },
 
   onInput(p) {
-    // 音效开关
     const m = this.muteRect();
     if (p.x >= m.x && p.x <= m.x + m.w && p.y >= m.y && p.y <= m.y + m.h) {
       Save.data.muted = !Save.data.muted;
@@ -78,16 +77,7 @@ const Menu = {
       Save.persist();
       return;
     }
-    // 科目卡
-    for (const c of this.cards) {
-      if (c.playable &&
-          p.x >= c.rect.x && p.x <= c.rect.x + c.rect.w &&
-          p.y >= c.rect.y && p.y <= c.rect.y + c.rect.h) {
-        playSfx('metroAccent');
-        Scene.set('level', c.id);
-        return;
-      }
-    }
+    if (this._readyToStart && !this.loading()) this.start();
   },
 
   render() {
@@ -95,10 +85,9 @@ const Menu = {
     ctx.clearRect(0, 0, W, H);
     this.drawBackground();
     this.drawTitle();
-    this.drawRank();
-    this.drawCards();
+    this.drawLoading();
+    if (this._readyToStart && !this.loading()) this.drawStart();
     this.drawMute();
-    this.drawFoot();
   },
 
   drawBackground() {
@@ -108,8 +97,7 @@ const Menu = {
       const scale = Math.max(W / iw, H / ih);
       const dw = iw * scale, dh = ih * scale;
       ctx.drawImage(img, (W - dw) / 2, (H - dh) / 2, dw, dh);
-      // 压一层暗角，保证文字可读
-      ctx.fillStyle = 'rgba(10,16,8,.30)';
+      ctx.fillStyle = 'rgba(10,16,8,.42)';
       ctx.fillRect(0, 0, W, H);
     } else {
       const g = ctx.createLinearGradient(0, 0, 0, H);
@@ -119,144 +107,69 @@ const Menu = {
   },
 
   drawTitle() {
-    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-    const x = W * 0.06, y = H * 0.13;
-    ctx.font = `bold ${Math.max(30, Math.round(H * 0.085))}px sans-serif`;
-    ctx.lineWidth = 8; ctx.strokeStyle = 'rgba(0,0,0,.55)';
-    ctx.strokeText('军 训 节 奏', x, y);
-    ctx.fillStyle = '#ffe9a8'; ctx.fillText('军 训 节 奏', x, y);
-    ctx.font = `${Math.max(12, Math.round(H * 0.03))}px sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    const y = H * 0.30;
+    ctx.font = `bold ${Math.max(34, Math.round(H * 0.10))}px sans-serif`;
+    ctx.lineWidth = 9; ctx.strokeStyle = 'rgba(0,0,0,.6)';
+    ctx.strokeText('节 奏 天 团', W / 2, y);
+    ctx.fillStyle = '#ffe9a8'; ctx.fillText('节 奏 天 团', W / 2, y);
+    ctx.font = `${Math.max(13, Math.round(H * 0.032))}px sans-serif`;
     ctx.fillStyle = 'rgba(255,255,255,.85)';
-    ctx.fillText('训 练 场', x, y + Math.max(18, H * 0.045));
+    ctx.fillText('综 合 行 军 · 训 练 场', W / 2, y + Math.max(22, H * 0.055));
   },
 
-  drawRank() {
-    const info = Save.rankInfo();
-    const bw = W * 0.40, bh = Math.max(30, H * 0.075);
-    const x = W * 0.06, y = H * 0.19;
-    ctx.fillStyle = 'rgba(8,14,8,.55)';
-    roundRect(x, y, bw, bh, 10); ctx.fill();
-    ctx.strokeStyle = 'rgba(255,215,110,.5)'; ctx.lineWidth = 1.5;
-    roundRect(x, y, bw, bh, 10); ctx.stroke();
+  drawLoading() {
+    const loading = this.loading();
+    const pct = loading ? Math.max(0, Math.min(1, this.progress())) : 1;
+    const bw = W * 0.56, bh = Math.max(10, H * 0.022);
+    const bx = (W - bw) / 2, by = H * 0.56;
 
-    ctx.textBaseline = 'middle';
-    ctx.textAlign = 'left';
-    ctx.fillStyle = '#ffe066';
-    ctx.font = `bold ${Math.max(15, Math.round(H * 0.036))}px sans-serif`;
-    ctx.fillText('★ ' + info.cur.name, x + 14, y + bh / 2 - 6);
+    // 槽
+    ctx.fillStyle = 'rgba(255,255,255,.14)';
+    roundRect(bx, by, bw, bh, bh / 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 1;
+    roundRect(bx, by, bw, bh, bh / 2); ctx.stroke();
 
-    ctx.fillStyle = 'rgba(255,255,255,.9)';
-    ctx.font = `${Math.max(11, Math.round(H * 0.024))}px sans-serif`;
-    ctx.fillText(`军功 ${Save.data.rankPoints}`, x + 14, y + bh / 2 + 11);
-
-    // 进度条
-    const px = x + bw * 0.42, pw = bw * 0.54, ph = 6, py = y + bh / 2 - ph / 2;
-    ctx.fillStyle = 'rgba(255,255,255,.18)';
-    roundRect(px, py, pw, ph, ph / 2); ctx.fill();
-    ctx.fillStyle = '#8fd14f';
-    roundRect(px, py, Math.max(ph, pw * Math.max(0, Math.min(1, info.pct))), ph, ph / 2); ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,.75)';
-    ctx.font = `${Math.max(10, Math.round(H * 0.02))}px sans-serif`;
-    ctx.textAlign = 'right';
-    ctx.fillText(info.next ? `距${info.next.name} ${Math.round(info.pct * 100)}%` : '已达最高军衔', x + bw - 10, y + bh / 2 + 12);
-    ctx.textAlign = 'left';
-  },
-
-  drawCards() {
-    for (const c of this.cards) this.drawCard(c);
-    // 士兵立绘（右侧）
-    this.drawHero();
-  },
-
-  drawHero() {
-    if (!this.heroImg) return;
-    const img = this.heroImg;
-    const targetH = H * 0.52;
-    const ratio = (img.width || 1) / (img.height || 1);
-    const th = targetH, tw = th * ratio;
-    const x = W - tw * 0.62, y = H * 0.50;
-    ctx.save();
-    ctx.globalAlpha = 0.96;
-    ctx.drawImage(img, x, y, tw, th);
-    ctx.restore();
-  },
-
-  drawCard(c) {
-    const r = c.rect;
-    ctx.save();
-    if (!c.playable) {
-      ctx.fillStyle = 'rgba(20,28,20,.62)';
-      roundRect(r.x, r.y, r.w, r.h, 14); ctx.fill();
-      ctx.strokeStyle = 'rgba(150,170,130,.25)'; ctx.lineWidth = 1.5;
-      roundRect(r.x, r.y, r.w, r.h, 14); ctx.stroke();
-    } else {
-      const g = ctx.createLinearGradient(r.x, r.y, r.x, r.y + r.h);
-      g.addColorStop(0, 'rgba(70,96,46,.92)'); g.addColorStop(1, 'rgba(40,58,28,.94)');
+    // 进度
+    if (pct > 0) {
+      const g = ctx.createLinearGradient(bx, 0, bx + bw, 0);
+      g.addColorStop(0, '#6fae3a'); g.addColorStop(1, '#c8e06a');
       ctx.fillStyle = g;
-      roundRect(r.x, r.y, r.w, r.h, 14); ctx.fill();
-      ctx.strokeStyle = 'rgba(255,220,120,.55)'; ctx.lineWidth = 2;
-      roundRect(r.x, r.y, r.w, r.h, 14); ctx.stroke();
+      roundRect(bx, by, Math.max(bh, bw * pct), bh, bh / 2); ctx.fill();
     }
 
-    const pad = 14;
-    const cy = r.y + r.h / 2;
-    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = 'rgba(235,245,220,.9)';
+    ctx.font = `${Math.max(12, Math.round(H * 0.028))}px sans-serif`;
+    const tip = loading ? '正 在 布 置 训 练 场 …'
+      : (this._readyToStart ? '训 练 场 已 就 绪' : '准 备 就 绪 ， 正 在 进 入 …');
+    ctx.fillText(tip, W / 2, by - Math.max(16, H * 0.04));
 
-    if (c.hasImpl) {
-      // 编号章
-      ctx.beginPath(); ctx.arc(r.x + pad + 14, cy, 15, 0, Math.PI * 2);
-      ctx.fillStyle = c.playable ? 'rgba(255,224,102,.9)' : 'rgba(180,180,180,.5)';
-      ctx.fill();
-      ctx.fillStyle = '#243018';
-      ctx.font = 'bold 16px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText(String(c.index), r.x + pad + 14, cy + 1);
-      ctx.textAlign = 'left';
-
-      ctx.fillStyle = c.playable ? '#f4f8e8' : 'rgba(220,228,205,.6)';
-      ctx.font = `bold ${Math.max(17, Math.round(H * 0.042))}px sans-serif`;
-      ctx.fillText(c.name, r.x + pad + 40, cy - 14);
-
-      ctx.fillStyle = c.playable ? 'rgba(255,255,255,.72)' : 'rgba(220,228,205,.4)';
-      ctx.font = `${Math.max(10, Math.round(H * 0.024))}px sans-serif`;
-      this.wrapText(c.desc, r.x + pad + 40, cy + 6, r.w - pad * 2 - 40, 16, 2);
-
-      if (c.best && c.best.score > 0) {
-        ctx.fillStyle = '#ffe066';
-        ctx.font = `bold ${Math.max(11, Math.round(H * 0.026))}px sans-serif`;
-        ctx.textAlign = 'right';
-        ctx.fillText(`最佳 ${c.best.score}`, r.x + r.w - pad, r.y + pad + 8);
-        ctx.textAlign = 'left';
-      }
-    } else {
-      // 未实装科目：显示“训练中”
-      ctx.textAlign = 'center';
-      ctx.fillStyle = 'rgba(200,210,180,.55)';
-      ctx.font = `bold ${Math.max(15, Math.round(H * 0.036))}px sans-serif`;
-      ctx.fillText(c.name, r.x + r.w / 2, cy - 12);
-      ctx.font = `${Math.max(11, Math.round(H * 0.026))}px sans-serif`;
-      ctx.fillStyle = 'rgba(200,210,180,.4)';
-      ctx.fillText('训 练 中', r.x + r.w / 2, cy + 14);
-      ctx.textAlign = 'left';
-    }
-    ctx.restore();
+    ctx.fillStyle = '#ffe066';
+    ctx.font = `bold ${Math.max(16, Math.round(H * 0.04))}px sans-serif`;
+    ctx.fillText(Math.round(pct * 100) + '%', W / 2, by + bh + Math.max(22, H * 0.055));
   },
 
-  wrapText(text, x, y, maxW, lineH, maxLines) {
-    let line = '', ly = y, lines = 0;
-    for (const ch of text) {
-      if (ctx.measureText(line + ch).width > maxW) {
-        if (lines < maxLines - 1) {
-          ctx.fillText(line, x, ly);
-          ly += lineH; lines++;
-          line = ch;
-        } else {
-          line += ch;
-        }
-      } else {
-        line += ch;
-      }
-    }
-    if (lines < maxLines) ctx.fillText(line, x, ly);
+  drawStart() {
+    const pulse = 0.5 + 0.5 * Math.sin(nowSec() * 3);
+    const bw = Math.max(220, W * 0.46), bh = Math.max(48, H * 0.115);
+    const x = (W - bw) / 2, y = H * 0.72;
+    ctx.save();
+    ctx.globalAlpha = 0.22 + 0.22 * pulse;
+    ctx.fillStyle = '#9acd32';
+    roundRect(x - 6, y - 6, bw + 12, bh + 12, (bh + 12) / 2); ctx.fill();
+    ctx.globalAlpha = 1;
+    const g = ctx.createLinearGradient(x, 0, x + bw, 0);
+    g.addColorStop(0, '#6fae3a'); g.addColorStop(1, '#c8e06a');
+    ctx.fillStyle = g;
+    roundRect(x, y, bw, bh, bh / 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 2;
+    roundRect(x, y, bw, bh, bh / 2); ctx.stroke();
+    ctx.fillStyle = '#12200f';
+    ctx.font = `bold ${Math.max(18, Math.round(bh * 0.42))}px sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('开 始 训 练', x + bw / 2, y + bh / 2 + 1);
+    ctx.restore();
   },
 
   drawMute() {
@@ -286,13 +199,6 @@ const Menu = {
       ctx.beginPath(); ctx.moveTo(-r * 0.6, -r * 0.6); ctx.lineTo(r * 0.6, r * 0.6); ctx.stroke();
     }
     ctx.restore();
-  },
-
-  drawFoot() {
-    ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-    ctx.fillStyle = 'rgba(255,255,255,.4)';
-    ctx.font = `${Math.max(10, Math.round(H * 0.022))}px sans-serif`;
-    ctx.fillText('跟着节拍器 · 箭头指哪边按哪边 · 立定时同时按住左右按钮', W / 2, H - H * 0.02);
   },
 };
 

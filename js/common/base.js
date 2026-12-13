@@ -23,6 +23,18 @@ const W = 900;
 const H = Math.round(W * SCREEN_H / SCREEN_W);
 const SCALE = canvas.width / W;
 
+// 大体积资源不打进小程序代码包，改从 GitHub Pages 拉取
+// （本地小游戏没有 fetch，用它区分真机和浏览器；浏览器端仍走本地相对路径）。
+// 对应本地文件登记在 project.config.json 的 packOptions.ignore 里。
+// 挂在 globalThis 上：小游戏各 require 文件是独立模块作用域。
+globalThis.REMOTE_BASE = 'https://wangzhipeng404.github.io/RhythmRegiment/';
+globalThis.IS_WX_GAME = !!(globalThis.__WX_GAME__ || (
+  typeof wx !== 'undefined' && typeof wx.createCanvas === 'function' && typeof fetch !== 'function'
+));
+globalThis.assetUrl = function (path) {
+  return globalThis.IS_WX_GAME ? globalThis.REMOTE_BASE + path : path;
+};
+
 function nowSec() { return Date.now() / 1000; }
 
 function toLogical(clientX, clientY) {

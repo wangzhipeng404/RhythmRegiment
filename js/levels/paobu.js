@@ -6,7 +6,7 @@ const Paobu = (function () {
   const theme = SOLDIER_THEME.player;
   const rh = makeRhythm({
     id: 'paobu', index: 3,
-    title: '军训节奏 · 跑步走',
+    title: '节奏天团 · 跑步走',
     subtitle: ['跟上快节奏，持续点击别掉队', '连击越高越快；看到红 X 忍住别点，乱点断连'],
     bpm: 100, maxBpm: 150,
     sliderMin: 80, sliderMax: 120, sliderStep: 5,

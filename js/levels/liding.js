@@ -8,7 +8,7 @@ const Liding = (function () {
   const RUN = 24; // 前 24 拍跑，之后立定
   const rh = makeRhythm({
     id: 'liding', index: 4,
-    title: '军训节奏 · 立定',
+    title: '节奏天团 · 立定',
     subtitle: ['前面跟着节拍点，听口令"立定"后立刻停手', '立定后稳住别动，乱点或漏拍都会断连扣分'],
     bpm: 84, maxBpm: 120,
     sliderMin: 70, sliderMax: 100, sliderStep: 5,

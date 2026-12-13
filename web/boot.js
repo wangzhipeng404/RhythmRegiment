@@ -5,8 +5,8 @@
 
 (function () {
   const FILES = [
-    'lib/three.min.js',
-    'lib/GLTFLoader.js',
+    '../js/lib/three.min.js',
+    '../js/lib/GLTFLoader.js',
     '../js/common/base.js',
     '../js/common/save.js',
     '../js/core/soldier.js',
@@ -41,7 +41,7 @@
         }
       }
       requestAnimationFrame(loop);
-      console.log('[军训节奏] 加载完成');
+      console.log('[节奏天团] 加载完成');
       return;
     }
     const s = document.createElement('script');

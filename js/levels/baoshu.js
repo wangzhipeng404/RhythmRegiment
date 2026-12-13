@@ -8,7 +8,7 @@ const Baoshu = (function () {
   const MY = 3;         // 你是 3 号（0-based 第 3 拍）
   const rh = makeRhythm({
     id: 'baoshu', index: 6,
-    title: '军训节奏 · 报数',
+    title: '节奏天团 · 报数',
     subtitle: ['队列报数，轮到 3 号（你）才点', '乱点或漏报都会断连扣分，稳住别慌'],
     bpm: 80, maxBpm: 116,
     sliderMin: 65, sliderMax: 95, sliderStep: 5,

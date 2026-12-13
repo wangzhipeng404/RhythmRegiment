@@ -6,7 +6,7 @@ const Zhuan = (function () {
   const theme = SOLDIER_THEME.player;
   const rh = makeRhythm({
     id: 'zhuan', index: 5,
-    title: '军训节奏 · 左 / 右转',
+    title: '节奏天团 · 左 / 右转',
     subtitle: ['音符分上下两行，上=左、下=右', '点错方向会断连扣分，连击越高倍率越高'],
     bpm: 84, maxBpm: 128,
     sliderMin: 70, sliderMax: 105, sliderStep: 5,

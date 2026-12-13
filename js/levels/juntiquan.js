@@ -9,7 +9,7 @@ const Juntiquan = (function () {
   const DIR_ICON = { 上: '↑', 下: '↓', 左: '←', 右: '→' };
   const rh = makeRhythm({
     id: 'juntiquan', index: 7,
-    title: '军训节奏 · 军体拳',
+    title: '节奏天团 · 军体拳',
     subtitle: ['跟着出现的方向出拳：↑↓←→', '出拳又快又准，连击越高分倍率越高'],
     bpm: 90, maxBpm: 140,
     sliderMin: 75, sliderMax: 115, sliderStep: 5,

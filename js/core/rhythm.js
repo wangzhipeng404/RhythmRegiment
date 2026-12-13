@@ -70,8 +70,15 @@ function makeRhythm(opts) {
     hint: { sec: 30, on: true },  // 游戏前 30 秒踩点提示，之后关闭
     hideBpm: false,               // 固定节奏谱的关卡：隐藏 BPM 滑块
     customTrack: false,           // 关卡自绘轨道/按钮时，跳过核心轨道
+    endless: false,               // 无限循环关卡：不做结算判定（关卡自己续谱）
     hudDraw: null,                // 游戏中每帧调用（2D/3D 均生效）：(ctx,S,now)
     idleHint: '',                 // 训练场 3D 模式下标题下方的一行操作提示
+    // 飘字/横幅/倒计时的纵向位置（逻辑像素）；null=默认。轨道在顶部的关卡可下移避开
+    flashY: null, bannerY: null, countdownY: null,
+    flashX: null, flashRise: null,   // 飘字横向位置 / 上浮距离；null=居中 / 默认上浮
+    countdownX: null, countdownScale: 1,   // 倒计时横向位置 / 字号缩放；null=居中 / 1=原尺寸
+    // 运镜：每帧返回 0..1（focus 侧边↔正前方 / zoom 推近），null=默认
+    stageFocus: null, stageZoom: null,
   }, opts);
 
   const DEFAULT_BEAT_ANIMS = ['Walk'];   // 队员卡点就正常走，不踢腿
@@ -404,6 +411,7 @@ function makeRhythm(opts) {
   }
 
   function checkFinish(t) {
+    if (O.endless) return;   // 无限循环关卡：永不结算
     const lastFormal = S.readyBeats + O.total - 1;
     if (S.finishTimer >= 0) {
       if (t >= S.finishTimer) finish();
@@ -419,12 +427,21 @@ function makeRhythm(opts) {
     if (globalThis.Stage3D) {
       if (S.phase === 'playing') {
         Stage3D.update(dt, S);
-        Stage3D.setFocusTarget(currentSegment() ? 1 : 0);   // 高潮段→正前方，否则侧边
+        // 关卡可用 stageFocus/stageZoom 按段落驱动运镜；默认高潮段→正前方
+        Stage3D.setFocusTarget(O.stageFocus ? O.stageFocus(S) : (currentSegment() ? 1 : 0));
+        if (Stage3D.setZoomTarget) Stage3D.setZoomTarget(O.stageZoom ? O.stageZoom(S) : 0);
         Stage3D.setSpeed(0.55 + (S.bpm || O.bpm) / 220);
       } else {
         Stage3D.update(dt, S);
         Stage3D.setFocusTarget(0);
-        Stage3D.setSpeed(0.5);
+        if (Stage3D.setZoomTarget) Stage3D.setZoomTarget(0);
+        Stage3D.setSpeed(1.0);   // 待开始/结算：原地正常走，配合同步的地面滚动
+      }
+      // 关卡可提供地面滚动速度（世界单位/秒）；没有则沿用旧的跟随动画速度
+      if (O.groundSpeed != null) {
+        Stage3D.setMotion(typeof O.groundSpeed === 'function' ? O.groundSpeed(S) : O.groundSpeed);
+      } else {
+        Stage3D.setMotion(null);
       }
     }
     if (S.phase !== 'playing') return;
@@ -454,6 +471,8 @@ function makeRhythm(opts) {
   }
 
   function onInput(p) {
+    // 游戏中也随时可以点左上角返回训练场
+    if (hitR(p, btnBack)) { Scene.set('menu'); return; }
     if (S.phase === 'idle' || S.phase === 'finished') {
       onUI(p, S.phase);
       return;
@@ -540,7 +559,11 @@ function makeRhythm(opts) {
   function draw() {
     ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
     ctx.clearRect(0, 0, W, H);   // 透明：露出背后 3D 舞台（无 3D 时露出页面深色底）
-    if (stage3D() && globalThis.Stage3D) Stage3D.render();   // 画 3D 场景
+    if (stage3D() && globalThis.Stage3D) {
+      Stage3D.render();   // 画 3D 场景
+      // 小游戏：3D 在离屏画布，需在画 UI 前合成到主画布
+      if ((globalThis.__WX_GAME__ || Stage3D.offscreen) && Stage3D.drawUnder) Stage3D.drawUnder(ctx, W, H);
+    }
 
     if (!stage3D()) {
       // 回退：纯 2D 舞台（微信端 / 3D 未加载）
@@ -586,7 +609,7 @@ function makeRhythm(opts) {
     ctx.fillStyle = 'rgba(255,255,255,.85)';
     ctx.font = `bold ${Math.round(b.h * .5)}px sans-serif`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('‹ 训练场', b.x + b.w / 2, b.y + b.h / 2 + 1);
+    ctx.fillText('‹ 休息', b.x + b.w / 2, b.y + b.h / 2 + 1);
   }
 
   function drawOverlay() {
@@ -831,10 +854,11 @@ function makeRhythm(opts) {
     if (!f) return;
     const p = f.t / 0.7;
     const alpha = p < 0.55 ? 1 : 1 - (p - 0.55) / 0.45;
-    const rise = (26 + p * 42) * (H / 420);
+    const rise = O.flashRise != null ? O.flashRise : (26 + p * 42) * (H / 420);
     const scale = p < 0.12 ? 0.7 + (p / 0.12) * 0.4 : 1.1 - Math.min(0.1, (p - 0.12) * 0.5);
+    const baseY = O.flashY != null ? O.flashY : H * 0.30;
     ctx.save(); ctx.globalAlpha = alpha;
-    ctx.translate(W / 2, H * 0.30 - rise); ctx.scale(scale, scale);
+    ctx.translate(O.flashX != null ? O.flashX : W / 2, baseY - rise); ctx.scale(scale, scale);
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.font = `bold ${Math.max(20, Math.round(H * 0.06))}px sans-serif`;
     ctx.lineWidth = 8; ctx.strokeStyle = 'rgba(0,0,0,.7)';
@@ -850,8 +874,9 @@ function makeRhythm(opts) {
     if (p < 0.15) scale = 0.6 + (p / 0.15) * 0.55;
     else if (p < 0.3) scale = 1.15 - ((p - 0.15) / 0.15) * 0.15;
     const alpha = p > 0.7 ? 1 - (p - 0.7) / 0.3 : 1;
+    const baseY = O.bannerY != null ? O.bannerY : H * 0.20;
     ctx.save(); ctx.globalAlpha = alpha;
-    ctx.translate(W / 2, H * 0.20); ctx.scale(scale, scale);
+    ctx.translate(W / 2, baseY); ctx.scale(scale, scale);
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.font = `bold ${Math.max(22, Math.round(H * 0.065))}px sans-serif`;
     ctx.lineWidth = 10; ctx.strokeStyle = 'rgba(0,0,0,.6)';
@@ -875,11 +900,12 @@ function makeRhythm(opts) {
     const txt = remain === 1 ? 'GO' : (isNum ? String(remain) : '准 备');
     ctx.save();
     ctx.globalAlpha = Math.max(0, alpha);
-    ctx.translate(W / 2, H * 0.22);
+    ctx.translate(O.countdownX != null ? O.countdownX : W / 2, O.countdownY != null ? O.countdownY : H * 0.22);
     ctx.scale(pop, pop);
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.font = `bold ${Math.max(40, Math.round(H * (isNum ? 0.16 : 0.10)))}px sans-serif`;
-    ctx.lineWidth = 12; ctx.strokeStyle = 'rgba(0,0,0,.65)';
+    ctx.font = `bold ${Math.round(Math.max(40, Math.round(H * (isNum ? 0.16 : 0.10))) * (O.countdownScale || 1))}px sans-serif`;
+    ctx.lineWidth = 12 * (O.countdownScale || 1);
+    ctx.strokeStyle = 'rgba(0,0,0,.65)';
     ctx.strokeText(txt, 0, 0);
     ctx.fillStyle = remain === 1 ? '#ffe066' : (isNum ? '#c8e08a' : 'rgba(200,224,138,.7)');
     ctx.fillText(txt, 0, 0);
@@ -934,7 +960,14 @@ function makeRhythm(opts) {
     laneX, scoreNow,
     anchorOf, judgeAnchor, anchorTimeOf,
     // 3D 舞台（无 THREE 时全部安全空操作，回退 2D）
-    stage: (opts) => { if (globalThis.Stage3D) Stage3D.ensure(opts); },
+    stage: (opts) => {
+      if (!globalThis.Stage3D) return;
+      try { Stage3D.ensure(opts); }
+      catch (e) {
+        console.warn('[Stage3D] 初始化异常，回退 2D', e);
+        Stage3D.available = false;
+      }
+    },
     stage3D: () => !!(globalThis.Stage3D && Stage3D.available),
     // 立即播放一个动作（错位/演示用）；清除命中暂存，避免污染下一次命中动作
     stagePlay: (name) => {

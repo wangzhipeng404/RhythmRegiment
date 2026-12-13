@@ -1,7 +1,12 @@
 {
   "description": "Rhythm Regiment",
   "packOptions": {
-    "ignore": []
+    "ignore": [
+      { "type": "file", "value": "images/field_bg.png" },
+      { "type": "file", "value": "images/song_bg.png" },
+      { "type": "file", "value": "images/hero.png" },
+      { "type": "file", "value": "images/hero.glb" }
+    ]
   },
   "setting": {
     "urlCheck": false,

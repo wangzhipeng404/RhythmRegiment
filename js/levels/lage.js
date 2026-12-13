@@ -9,7 +9,7 @@ const Lage = (function () {
   const MELODY = [2, 0, 1, 1, 2, 0, 1, 1, 1, 1, 2, 2, 0, 1, 1, 1, 0, 2, 1, 1, 2, 0, 1, 1];
   const rh = makeRhythm({
     id: 'lage', index: 8,
-    title: '军训节奏 · 拉歌',
+    title: '节奏天团 · 拉歌',
     subtitle: ['跟着旋律按住音符条，到长条末尾再松手', '起止越准分越高，唱砸会断连扣分'],
     bpm: 76, maxBpm: 100,
     sliderMin: 60, sliderMax: 90, sliderStep: 5,

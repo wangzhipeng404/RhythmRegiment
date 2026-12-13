@@ -7,7 +7,7 @@
 const Qibuzou = (function () {
   const rh = makeRhythm({
     id: 'qibuzou', index: 1,
-    title: '军训节奏 · 齐步走',
+    title: '节奏天团 · 齐步走',
     subtitle: ['听口号"一二三四"，口号一结束就点，跟住队伍', '连击越高分倍率越高；踩错点会被后面的人踹到踉跄'],
     bpm: 80, maxBpm: 140,
     sliderMin: 60, sliderMax: 120, sliderStep: 5,
