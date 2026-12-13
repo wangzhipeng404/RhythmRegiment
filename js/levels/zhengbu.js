@@ -11,7 +11,7 @@ const Zhengbu = (function () {
     bpm: 90, maxBpm: 132,
     sliderMin: 70, sliderMax: 110, sliderStep: 5,
     total: 44, readySec: 4,
-    perfectWin: 0.05, goodWin: 0.11, missReach: 0.34,
+    perfectWin: 0.07, goodWin: 0.15, missReach: 0.34,
     comboPerSpeed: 6, bpmStep: 7,
     playerAnim: 'Walk', hitAnim: 'Kick_Right',
     segments: [
@@ -41,7 +41,7 @@ const Zhengbu = (function () {
     let target = null, minDist = Infinity;
     for (const b of st.queue) {
       if (b.isReady || b.judged) continue;
-      const d = Math.abs(b.time - t);
+      const d = Math.abs(rh.anchorTimeOf(b) - t);
       if (d < minDist) { minDist = d; target = b; }
     }
     if (!target || minDist > rh.O.missReach) return;

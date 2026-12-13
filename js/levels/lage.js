@@ -14,7 +14,7 @@ const Lage = (function () {
     bpm: 76, maxBpm: 100,
     sliderMin: 60, sliderMax: 90, sliderStep: 5,
     total: 64, readySec: 4,
-    perfectWin: 0.07, goodWin: 0.14, missReach: 0.36,
+    perfectWin: 0.08, goodWin: 0.17, missReach: 0.36,
     comboPerSpeed: 10, bpmStep: 4,
     playMode: 'hold',
     noNotes: true,

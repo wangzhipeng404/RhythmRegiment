@@ -11,7 +11,7 @@ const Zhuan = (function () {
     bpm: 84, maxBpm: 128,
     sliderMin: 70, sliderMax: 105, sliderStep: 5,
     total: 40, readySec: 4,
-    perfectWin: 0.06, goodWin: 0.13, missReach: 0.36,
+    perfectWin: 0.08, goodWin: 0.17, missReach: 0.36,
     comboPerSpeed: 7, bpmStep: 6,
     playerAnim: 'Idle_Neutral', hitAnim: 'Punch_Right',
     trackLanes: 2,
@@ -47,7 +47,7 @@ const Zhuan = (function () {
     let target = null, minDist = Infinity;
     for (const b of st.queue) {
       if (b.isReady || b.judged) continue;
-      const d = Math.abs(b.time - t);
+      const d = Math.abs(rh.anchorTimeOf(b) - t);
       if (d < minDist) { minDist = d; target = b; }
     }
     if (!target || minDist > rh.O.missReach) return;

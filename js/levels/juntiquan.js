@@ -14,7 +14,7 @@ const Juntiquan = (function () {
     bpm: 90, maxBpm: 140,
     sliderMin: 75, sliderMax: 115, sliderStep: 5,
     total: 40, readySec: 4,
-    perfectWin: 0.06, goodWin: 0.13, missReach: 0.34,
+    perfectWin: 0.08, goodWin: 0.16, missReach: 0.34,
     comboPerSpeed: 5, bpmStep: 7,
     decoyEvery: 8, decoyStart: 16,
     playerAnim: 'Idle_Neutral', hitAnim: 'Punch_Right',
@@ -55,7 +55,7 @@ const Juntiquan = (function () {
     let target = null, minDist = Infinity;
     for (const b of st.queue) {
       if (b.isReady || b.judged) continue;
-      const d = Math.abs(b.time - t);
+      const d = Math.abs(rh.anchorTimeOf(b) - t);
       if (d < minDist) { minDist = d; target = b; }
     }
     if (!target || minDist > rh.O.missReach) return;

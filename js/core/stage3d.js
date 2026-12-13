@@ -135,8 +135,8 @@ const Stage3D = {
       const mixer = new THREE2.AnimationMixer(root);
       this._chars.push({ obj: root, mixer, isPlayer });
       this._mixers.push(mixer);
-      // 只在主角头上放"你"标签；其他 NPC 不再出现 1/2/3/4/5 数字
-      if (isPlayer) this._makeNumberSprite('你', true, scene).position.set(0, 1.16, z);
+      // 只在主角头上放"向下三角"标识；其他 NPC 不再出现任何数字/标签
+      if (isPlayer) this._makePlayerMarker(scene).position.set(0, 1.16, z);
       built++;
       if (built >= count) finishAll();
     };
@@ -179,24 +179,23 @@ const Stage3D = {
     });
   },
 
-  // 头顶编号标签（sprite，始终面向相机）
-  _makeNumberSprite(text, isPlayer, scene) {
+  // 玩家标识：头顶向下的三角形箭头（金色，指向脚下，始终面向相机）
+  _makePlayerMarker(scene) {
     const THREE = globalThis.THREE;
     const cv = document.createElement('canvas'); cv.width = 128; cv.height = 128;
     const g = cv.getContext('2d');
     g.clearRect(0, 0, 128, 128);
-    // 圆形底
-    g.beginPath(); g.arc(64, 64, 54, 0, Math.PI * 2);
-    g.fillStyle = isPlayer ? 'rgba(255,209,102,.95)' : 'rgba(40,52,32,.9)';
+    // 向下三角（略圆角观感），指向下方=指向玩家
+    g.beginPath();
+    g.moveTo(28, 34); g.lineTo(100, 34); g.lineTo(64, 98);
+    g.closePath();
+    g.fillStyle = 'rgba(255,209,102,.95)';
     g.fill();
-    g.lineWidth = 5; g.strokeStyle = isPlayer ? 'rgba(120,80,20,.9)' : 'rgba(200,224,138,.7)';
+    g.lineWidth = 7; g.lineJoin = 'round'; g.strokeStyle = 'rgba(120,80,20,.95)';
     g.stroke();
-    g.font = `bold ${isPlayer ? 50 : 62}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillStyle = isPlayer ? '#5a3a08' : '#e8ffb0';
-    g.fillText(text, 64, 66);
     const tex = new THREE.CanvasTexture(cv);
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false }));
-    sp.scale.set(0.3, 0.3, 1);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true }));
+    sp.scale.set(0.34, 0.34, 1);
     sp.renderOrder = 999;
     scene.add(sp);
     return sp;

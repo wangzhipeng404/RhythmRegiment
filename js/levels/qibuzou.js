@@ -12,7 +12,7 @@ const Qibuzou = (function () {
     bpm: 80, maxBpm: 140,
     sliderMin: 60, sliderMax: 120, sliderStep: 5,
     total: 40, readySec: 4,
-    perfectWin: 0.06, goodWin: 0.13, missReach: 0.38,
+    perfectWin: 0.08, goodWin: 0.17, missReach: 0.38,
     comboPerSpeed: 8, bpmStep: 6,
     playerAnim: 'Walk', hitAnim: 'Walk',
     segments: [
@@ -47,7 +47,7 @@ const Qibuzou = (function () {
     let target = null, minDist = Infinity;
     for (const b of st.queue) {
       if (b.isReady || b.judged) continue;
-      const d = Math.abs(b.time - t);
+      const d = Math.abs(rh.anchorTimeOf(b) - t);
       if (d < minDist) { minDist = d; target = b; }
     }
     if (!target || minDist > rh.O.missReach) return;

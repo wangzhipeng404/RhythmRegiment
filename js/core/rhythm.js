@@ -244,6 +244,15 @@ function makeRhythm(opts) {
     if (t >= a.t0 && t <= a.t1) return 'good';
     return null;
   }
+  // 该拍"该点"的目标时刻：
+  //   干扰/预备拍 / 长按(音符条) = 拍点 b.time（条的起点到圈即按，跟条走）
+  //   单点正式拍 = 口号结束后的判定中点（听着口号，结束再点）
+  // 找目标拍/画音符都用它对齐，避免"看着音符到点了却 miss"。
+  function anchorTimeOf(b) {
+    if (b.decoy || b.isReady) return b.time;
+    if (O.playMode === 'hold') return b.time;
+    return anchorOf(b).mid;
+  }
 
   function checkMissed(t) {
     for (const b of S.queue) {
@@ -479,7 +488,7 @@ function makeRhythm(opts) {
     let best = null, bestD = Infinity;
     for (const b of S.queue) {
       if (b.isReady || b.judged) continue;
-      const d = Math.abs(b.time - t);
+      const d = Math.abs(anchorTimeOf(b) - t);
       if (d < bestD) { bestD = d; best = b; }
     }
     if (!best || bestD > O.missReach) return;
@@ -753,23 +762,14 @@ function makeRhythm(opts) {
       ctx.save();
       roundRect(x0 - T.padX, y - T.padY, (x1 - x0) + T.padX + 30, T.padY * 2, 14); ctx.clip();
       for (const b of S.queue) {
-        const dt = b.time - t;
+        // 音符"到达判定圈"的时间 = 该拍"该点"的时刻（anchorTimeOf，口号结束后），
+        // 而不是拍点 b.time。这样"音符进圈就点"正好落在判定窗内，
+        // 解决旧版"看着圈到点了却 miss"的错感。
+        const dt = anchorTimeOf(b) - t;
         if (dt > lead + 0.3 || dt < -0.5) continue;
         const px = x0 + (dt / lead) * (x1 - x0);
         if (px < x0 - 100 || px > x1 + 80) continue;
         const ny = laneY(b.lane);
-
-        // 音频锚定判定窗：口号结束后高亮的竖条，提示"现在该点"
-        if (!b.decoy && !b.isReady && !b.judged && O.anchorToAudio && dt > -0.15 && dt < lead) {
-          const a = anchorOf(b);
-          const cpx = x0 + ((a.mid - t) / lead) * (x1 - x0);
-          const bw = Math.max(4, ((a.t1 - a.t0) / lead) * (x1 - x0));
-          const near = 1 - Math.min(1, Math.abs(cpx - x0) / (x1 - x0));
-          ctx.globalAlpha = 0.10 + near * 0.22;
-          ctx.fillStyle = '#ffe066';
-          roundRect(cpx - bw / 2, ny - T.padY, bw, T.padY * 2, 6); ctx.fill();
-          ctx.globalAlpha = 1;
-        }
 
         // 干扰拍：红色 X（不要点）
         if (b.decoy) {
@@ -920,7 +920,7 @@ function makeRhythm(opts) {
     S, T, O,
     start, update, onInput, onHoldEnd,
     laneX, scoreNow,
-    anchorOf, judgeAnchor,
+    anchorOf, judgeAnchor, anchorTimeOf,
     // 3D 舞台（无 THREE 时全部安全空操作，回退 2D）
     stage: (opts) => { if (globalThis.Stage3D) Stage3D.ensure(opts); },
     stage3D: () => !!(globalThis.Stage3D && Stage3D.available),

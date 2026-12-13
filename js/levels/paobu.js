@@ -11,7 +11,7 @@ const Paobu = (function () {
     bpm: 100, maxBpm: 150,
     sliderMin: 80, sliderMax: 120, sliderStep: 5,
     total: 48, readySec: 3,
-    perfectWin: 0.06, goodWin: 0.13, missReach: 0.40,
+    perfectWin: 0.08, goodWin: 0.17, missReach: 0.40,
     comboPerSpeed: 6, bpmStep: 8,
     playerAnim: 'Run', hitAnim: 'Run',
     decoyEvery: 7, decoyStart: 16,
@@ -49,7 +49,7 @@ const Paobu = (function () {
     let target = null, minDist = Infinity;
     for (const b of st.queue) {
       if (b.isReady || b.judged) continue;
-      const d = Math.abs(b.time - t);
+      const d = Math.abs(rh.anchorTimeOf(b) - t);
       if (d < minDist) { minDist = d; target = b; }
     }
     if (!target || minDist > rh.O.missReach) return;
