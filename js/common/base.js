@@ -90,6 +90,12 @@ function makeWav(freq, durSec, vol, type) {
         s = 2 * p - 1;
         break;
       }
+      case 'click': {
+        // 节拍器：短促的"哒"，两个泛音 + 指数衰减
+        const e = Math.exp(-t * 105);
+        s = (Math.sin(2 * Math.PI * freq * t) + 0.45 * Math.sin(2 * Math.PI * freq * 2.02 * t)) * e;
+        break;
+      }
       default:
         s = Math.sin(2 * Math.PI * freq * t) >= 0 ? 1 : -1;
     }
@@ -107,8 +113,12 @@ const SFX_DEFS = {
   shout2:  { file: 'images/sfx/shout2.wav', freq: 660,  dur: 0.11, vol: 0.16, type: 'sawtooth' },
   shout3:  { file: 'images/sfx/shout3.wav', freq: 990,  dur: 0.12, vol: 0.20, type: 'sawtooth' },
   shout4:  { file: 'images/sfx/shout4.wav', freq: 550,  dur: 0.11, vol: 0.16, type: 'sawtooth' },
-  tick:    { freq: 1000, dur: 0.05, vol: 0.22, type: 'square' },      // 预备节拍倒计时
-  tickGo:  { freq: 1500, dur: 0.12, vol: 0.26, type: 'square' },      // 开始那一记
+  tick:    { freq: 950,  dur: 0.05, vol: 0.24, type: 'click' },       // 预备节拍倒计时
+  tickGo:  { freq: 1500, dur: 0.08, vol: 0.30, type: 'click' },       // 开始那一记
+  metro:   { freq: 1000, dur: 0.045, vol: 0.26, type: 'click' },      // 节拍器弱拍
+  metroAccent: { freq: 1600, dur: 0.055, vol: 0.30, type: 'click' },  // 节拍器强拍（小节第一拍）
+  metroWarn:   { freq: 2000, dur: 0.09, vol: 0.26, type: 'click' },   // 换节奏预告
+  miss:    { freq: 420,  dur: 0.10, vol: 0.18, type: 'click' },       // 错拍低闷敲击
   speedup: { freq: 1320, dur: 0.14, vol: 0.18, type: 'triangle' },
 };
 
@@ -182,27 +192,78 @@ const Scene = {
   },
 };
 
-// 统一输入入口：菜单阶段交给菜单，其余交给当前关卡
-wx.onTouchStart(e => {
-  if (!e.touches || !e.touches.length) return;
-  const t = e.touches[0];
+// ---- 输入状态：多指触摸 + 键盘 ----
+// touches 每帧可直接查询（按住判定），keys 供桌面端双键测试
+const Input = {
+  touches: [],
+  keys: { left: false, right: false },
+  anyIn(rect) {
+    for (const p of this.touches) {
+      if (p.x >= rect.x && p.x <= rect.x + rect.w &&
+          p.y >= rect.y && p.y <= rect.y + rect.h) return true;
+    }
+    return false;
+  },
+  held(side) { return side === 'left' ? this.keys.left : this.keys.right; },
+};
+
+function touchPoint(t) {
   const p = toLogical(t.clientX, t.clientY);
+  return { x: p.x, y: p.y, id: t.identifier != null ? t.identifier : 0 };
+}
+function syncTouches(e) {
+  Input.touches = Array.from((e && e.touches) || []).map(touchPoint);
+}
+function changedPoints(e) {
+  const list = (e && e.changedTouches && e.changedTouches.length)
+    ? e.changedTouches
+    : ((e && e.touches) || []);
+  return Array.from(list).map(touchPoint);
+}
+
+// 统一输入入口：菜单阶段交给菜单，其余交给当前关卡（每个新触点各派发一次）
+wx.onTouchStart(e => {
+  if (!e) return;
   initAudio();
+  syncTouches(e);
+  const fresh = changedPoints(e);
   if (Scene.current === 'menu') {
-    Scene.menu.onInput(p);
+    for (const p of fresh) Scene.menu.onInput(p);
     return;
   }
   const obj = Scene.levelObj;
-  if (obj && obj.onInput) obj.onInput(p);
+  if (obj && obj.onInput) for (const p of fresh) obj.onInput(p);
 });
+if (wx.onTouchMove) wx.onTouchMove(syncTouches);
 
-// 松手：交给当前关卡（长按科目用）
+// 松手：更新触点表；全部松开时通知关卡（长按科目用）
 function endTouch() {
   const obj = Scene.current === 'menu' ? null : Scene.levelObj;
   if (obj && obj.onHoldEnd) obj.onHoldEnd();
 }
-wx.onTouchEnd(endTouch);
-wx.onTouchCancel(endTouch);
+wx.onTouchEnd(e => { syncTouches(e); if (!Input.touches.length) endTouch(); });
+wx.onTouchCancel(e => { syncTouches(e); if (!Input.touches.length) endTouch(); });
+
+// 桌面浏览器：左右方向键 / A D 模拟两侧按钮（可同时按住）
+if (typeof window !== 'undefined' && window.addEventListener) {
+  const KEY_SIDE = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
+  window.addEventListener('keydown', e => {
+    const side = KEY_SIDE[e.code];
+    if (!side) return;
+    initAudio();
+    Input.keys[side] = true;
+    if (e.repeat) return;
+    const obj = Scene.current === 'menu' ? Scene.menu : Scene.levelObj;
+    if (obj && obj.onKeyTap) obj.onKeyTap(side);
+  });
+  window.addEventListener('keyup', e => {
+    const side = KEY_SIDE[e.code];
+    if (side) Input.keys[side] = false;
+  });
+  window.addEventListener('blur', () => {
+    Input.keys.left = false; Input.keys.right = false; Input.touches = [];
+  });
+}
 
 // ---- 导出到全局（各 require 模块共享）----
 globalThis.W = W; globalThis.H = H; globalThis.SCALE = SCALE; globalThis.ctx = ctx;
@@ -210,4 +271,5 @@ globalThis.canvas = canvas;
 globalThis.nowSec = nowSec; globalThis.roundRect = roundRect;
 globalThis.playSfx = playSfx; globalThis.setAudioMuted = setAudioMuted;
 globalThis.initAudio = initAudio;
+globalThis.Input = Input;
 globalThis.Scene = Scene;

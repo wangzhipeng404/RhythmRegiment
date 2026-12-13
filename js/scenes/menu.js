@@ -42,6 +42,12 @@ const Menu = {
   },
 
   cardRect(index) {
+    // 合并为单关卡：一张横向大卡片，居中偏下
+    if (LEVELS.length === 1) {
+      const w = W * 0.56;
+      const h = Math.max(118, H * 0.25);
+      return { x: W * 0.06, y: H * 0.40, w, h };
+    }
     const cols = 2, rows = 4;
     const margin = W * 0.06;
     const top = H * 0.34;
@@ -77,7 +83,7 @@ const Menu = {
       if (c.playable &&
           p.x >= c.rect.x && p.x <= c.rect.x + c.rect.w &&
           p.y >= c.rect.y && p.y <= c.rect.y + c.rect.h) {
-        playSfx('shout3');
+        playSfx('metroAccent');
         Scene.set('level', c.id);
         return;
       }
@@ -286,7 +292,7 @@ const Menu = {
     ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
     ctx.fillStyle = 'rgba(255,255,255,.4)';
     ctx.font = `${Math.max(10, Math.round(H * 0.022))}px sans-serif`;
-    ctx.fillText('跟随口号节奏 · 一 二 三 四 · 通过科目即可解锁下一项训练', W / 2, H - H * 0.02);
+    ctx.fillText('跟着节拍器 · 箭头指哪边按哪边 · 立定时同时按住左右按钮', W / 2, H - H * 0.02);
   },
 };
 

@@ -55,6 +55,14 @@
   }
 
   const audioPool = {};
+  let mouseTouch = null;
+
+  function mapTouches(list) {
+    return Array.from(list || []).map(t => ({
+      clientX: t.clientX, clientY: t.clientY,
+      identifier: t.identifier != null ? t.identifier : 0,
+    }));
+  }
 
   globalThis.wx = {
     getWindowInfo() {
@@ -106,33 +114,41 @@
     onTouchStart(h) {
       canvas.addEventListener('touchstart', e => {
         e.preventDefault();
-        h({ touches: Array.from(e.touches).map(t => ({ clientX: t.clientX, clientY: t.clientY })) });
+        h({ touches: mapTouches(e.touches), changedTouches: mapTouches(e.changedTouches) });
       }, { passive: false });
       canvas.addEventListener('mousedown', e => {
-        h({ touches: [{ clientX: e.clientX, clientY: e.clientY }] });
+        mouseTouch = { clientX: e.clientX, clientY: e.clientY, identifier: 'mouse' };
+        h({ touches: [mouseTouch], changedTouches: [mouseTouch] });
       });
     },
     onTouchMove(h) {
       canvas.addEventListener('touchmove', e => {
         e.preventDefault();
-        if (e.touches.length) {
-          h({ touches: Array.from(e.touches).map(t => ({ clientX: t.clientX, clientY: t.clientY })) });
-        }
+        h({ touches: mapTouches(e.touches), changedTouches: mapTouches(e.changedTouches) });
       }, { passive: false });
       canvas.addEventListener('mousemove', e => {
-        h({ touches: [{ clientX: e.clientX, clientY: e.clientY }] });
+        if (!mouseTouch) return;
+        mouseTouch = { clientX: e.clientX, clientY: e.clientY, identifier: 'mouse' };
+        h({ touches: [mouseTouch], changedTouches: [mouseTouch] });
       });
     },
     onTouchEnd(h) {
       canvas.addEventListener('touchend', e => {
         e.preventDefault();
-        h();
+        h({ touches: mapTouches(e.touches), changedTouches: mapTouches(e.changedTouches) });
       }, { passive: false });
-      canvas.addEventListener('mouseup', () => h());
-      canvas.addEventListener('mouseleave', () => h());
+      const up = () => {
+        const ended = mouseTouch ? [mouseTouch] : [];
+        mouseTouch = null;
+        h({ touches: [], changedTouches: ended });
+      };
+      canvas.addEventListener('mouseup', up);
+      canvas.addEventListener('mouseleave', up);
     },
     onTouchCancel(h) {
-      canvas.addEventListener('touchcancel', () => h());
+      canvas.addEventListener('touchcancel', e => {
+        h({ touches: mapTouches(e.touches), changedTouches: mapTouches(e.changedTouches) });
+      });
     },
   };
 

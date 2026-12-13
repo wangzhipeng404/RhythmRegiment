@@ -10,15 +10,8 @@ require('./js/core/soldier.js');       // 士兵绘制原语
 require('./js/core/rhythm.js');        // 节奏核心 makeRhythm
 require('./js/levels/index.js');       // LEVELS 登记表
 
-// 各科目（依赖 rhythm/soldier，故在其后加载；每个文件自行注册到 LEVELS）
-require('./js/levels/qibuzou.js');
-require('./js/levels/zhengbu.js');
-require('./js/levels/paobu.js');
-require('./js/levels/liding.js');
-require('./js/levels/zhuan.js');
-require('./js/levels/baoshu.js');
-require('./js/levels/juntiquan.js');
-require('./js/levels/lage.js');
+// 综合科目（依赖 rhythm/soldier，故在其后加载；自行注册到 LEVELS）
+require('./js/levels/march.js');
 
 require('./js/scenes/menu.js');        // 主菜单：训练场
 

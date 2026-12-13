@@ -68,6 +68,10 @@ function makeRhythm(opts) {
     beatAnims: null,           // NPC 每拍整队动作（按拍循环）；null=用默认 走/踢/走/踢
     stage: { count: 5 },
     hint: { sec: 30, on: true },  // 游戏前 30 秒踩点提示，之后关闭
+    hideBpm: false,               // 固定节奏谱的关卡：隐藏 BPM 滑块
+    customTrack: false,           // 关卡自绘轨道/按钮时，跳过核心轨道
+    hudDraw: null,                // 游戏中每帧调用（2D/3D 均生效）：(ctx,S,now)
+    idleHint: '',                 // 训练场 3D 模式下标题下方的一行操作提示
   }, opts);
 
   const DEFAULT_BEAT_ANIMS = ['Walk'];   // 队员卡点就正常走，不踢腿
@@ -515,9 +519,11 @@ function makeRhythm(opts) {
 
   function onUI(p, phase) {
     if (hitR(p, btnBack)) { Scene.set('menu'); return; }
-    if (hitC(p, btnMinus)) { S.sliderBpm = Math.max(O.sliderMin, S.sliderBpm - O.sliderStep); return; }
-    if (hitC(p, btnPlus)) { S.sliderBpm = Math.min(O.sliderMax, S.sliderBpm + O.sliderStep); return; }
-    if (hitSl(p)) { S.dragging = true; setBpmFromX(p.x); return; }
+    if (!O.hideBpm) {
+      if (hitC(p, btnMinus)) { S.sliderBpm = Math.max(O.sliderMin, S.sliderBpm - O.sliderStep); return; }
+      if (hitC(p, btnPlus)) { S.sliderBpm = Math.min(O.sliderMax, S.sliderBpm + O.sliderStep); return; }
+      if (hitSl(p)) { S.dragging = true; setBpmFromX(p.x); return; }
+    }
     if (hitR(p, btnStart)) {
       // 3D 未加载完时不允许开始（避免进游戏黑屏只剩"训练中…"）
       if (stage3D() && !stage3DReady()) return;
@@ -551,7 +557,8 @@ function makeRhythm(opts) {
     if (!stage3D() && O.onDraw) O.onDraw(ctx, S, now());
 
     if (S.phase === 'playing') {
-      drawTrack(true);    // 音符轨道 HUD：3D 下作为覆盖层，2D 回退下即主舞台
+      if (!O.customTrack) drawTrack(true); // 音符轨道 HUD：3D 下作为覆盖层，2D 回退下即主舞台
+      if (O.hudDraw) O.hudDraw(ctx, S, now()); // 关卡自绘轨道/按钮/提示
       drawCombo();
       drawJudgeFlash();
       drawBanner();
@@ -559,7 +566,7 @@ function makeRhythm(opts) {
       drawHint();                         // 前 30 秒踩点提示（画在判定圈上），之后自动淡出
       drawLoading();                      // 3D 模型未加载完时的"训练中…"
     } else {
-      if (!stage3D()) drawTrack(false);
+      if (!stage3D() && !O.customTrack) drawTrack(false);
       drawOverlay();
     }
     drawBack();
@@ -593,7 +600,12 @@ function makeRhythm(opts) {
       ctx.fillStyle = '#c8e08a';
       ctx.font = `bold ${Math.max(18, Math.round(H * 0.045))}px sans-serif`;
       ctx.fillText(O.title, W / 2, H * 0.075);
-      drawBpmRow();
+      if (O.idleHint) {
+        ctx.fillStyle = 'rgba(224,236,200,.85)';
+        ctx.font = `${Math.max(11, Math.round(H * 0.026))}px sans-serif`;
+        ctx.fillText(O.idleHint, W / 2, H * 0.145);
+      }
+      if (!O.hideBpm) drawBpmRow();
       drawStartBtn();
       return;
     }
@@ -612,7 +624,7 @@ function makeRhythm(opts) {
     });
 
     if (S.phase === 'finished' && S.result) drawResult();
-    drawBpmRow();
+    if (!O.hideBpm) drawBpmRow();
     drawStartBtn();
   }
 

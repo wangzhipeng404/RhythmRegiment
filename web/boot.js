@@ -13,14 +13,7 @@
     '../js/core/stage3d.js',
     '../js/core/rhythm.js',
     '../js/levels/index.js',
-    '../js/levels/qibuzou.js',
-    '../js/levels/zhengbu.js',
-    '../js/levels/paobu.js',
-    '../js/levels/liding.js',
-    '../js/levels/zhuan.js',
-    '../js/levels/baoshu.js',
-    '../js/levels/juntiquan.js',
-    '../js/levels/lage.js',
+    '../js/levels/march.js',
     '../js/scenes/menu.js',
   ];
 
