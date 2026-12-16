@@ -1,4 +1,3 @@
 tools/shots/
-tools/.chrome-verify/
-tools/.chrome-snap/
+tools/.chrome-*/
 node_modules/

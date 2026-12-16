@@ -40,11 +40,11 @@
 | 15 | 屈伸菌2 | 那个的饵食2 | 打拍子2 | 候鸟2 | REMIX 15 |
 | 16 | REMIX 16 | REMIX 17 | REMIX 18 | REMIX 19 | REMIX 20 |
 
-`index.js` 中每行结构为 `[组, 关, id, 中文名, 英文名, 玩法一句话]`，派生出 `{world, stage, id, name, en, desc, index, remix, impl}`。`index = (world-1)*5 + stage`（1-based，用于解锁）。`remix = (stage === 5)`。
+`index.js` 中每行结构为 `[组, 关, id, 中文名, 英文名, 玩法一句话]`，派生出 `{world, stage, id, name, en, desc, index, remix, impl}`。`index = (world-1)*5 + stage`（1-based，用于解锁）。`remix = (stage === 5) || id 以 remix 开头`（含第 16 组的 remix16~20）。
 
 ### 1.3 实现进度
 
-第 1 组 5 关（`hoop / umbrella / frisbee / dino / remix1`）已完成并可玩，作为手感样张。第 2~16 组按 §12 流程逐组落地，**每一关的玩法、谱面、画面、音频、要做与验收见 §11**；选关界面对已解锁但尚未挂接实现的关卡显示"制作中"，对未解锁关卡显示锁。
+**80 关全部完成并可玩**：30 个基础关 + 30 个「2」变奏关 + 20 个 REMIX，均已通过 `tools/verify.js` 自动验收（全「完美演出」、0 MISS、0 报错）。菜单 `drawIcon` 覆盖全部 30 个基础关图标，变奏关复用原版图标并叠加紫色「2」角标，REMIX 统一画紫色五角星。选关界面保留"制作中/未解锁"兜底显示，当前无关卡命中。
 
 ---
 
@@ -59,7 +59,7 @@
 | 目检截图 | `node tools/snap.js <id>[:play] ...` | 产出 `tools/shots/fix-*.png` |
 | 线上验收 | `RR_URL=https://wangzhipeng404.github.io/RhythmRegiment/web/index.html node tools/verify.js hoop` | 同一套 harness 打线上 |
 
-`tools/verify.js` 与 `tools/snap.js` 依赖本机 Chrome（默认路径 `C:/Program Files/Google/Chrome/Application/chrome.exe`，可用环境变量 `CHROME_PATH` 覆盖），通过 CDP 驱动 headless Chrome，**真实鼠标点击**右下角"开始"按钮，再按 cue 时刻自动演奏。截图与 Chrome profile 落在 `tools/shots/`、`tools/.chrome-*/`（已 gitignore）。
+`tools/verify.js` 与 `tools/snap.js` 依赖本机 Chrome（默认路径 `C:/Program Files/Google/Chrome/Application/chrome.exe`，可用环境变量 `CHROME_PATH` 覆盖），通过 CDP 驱动 headless Chrome，**真实鼠标点击**右下角"开始"按钮，再按 cue 时刻自动演奏。截图与 Chrome profile 落在 `tools/shots/`、`tools/.chrome-*/`（已 gitignore）。`verify.js` 支持并发与留档环境变量：`RR_PORT`（CDP 端口，默认 9333）、`RR_PROFILE`（profile 目录，默认 `.chrome-verify`）、`RR_TAG`（截图文件名后缀）、`RR_LOG`（最终 JSON 另存路径），分块并行验收 80 关时使用（如 `RR_PORT=9341 RR_PROFILE=.chrome-vA RR_TAG=-A RR_LOG=... node tools/verify.js ...`）。
 
 竖屏打开浏览器会显示横屏引导遮罩，旋转后自动启动；桌面横屏直接启动。
 
@@ -78,11 +78,9 @@
 │   ├── core/rh.js           // cue 内核 makeRH
 │   ├── core/remix.js        // REMIX 内核 makeRemix
 │   ├── games/index.js       // 80 关登记表 + getLevel/levelsOfWorld
-│   ├── games/hoop.js        // KitHoop（跳圈圈）
-│   ├── games/umbrella.js    // KitUmbrella（雨伞）
-│   ├── games/frisbee.js     // KitFrisbee（飞盘）
-│   ├── games/dino.js        // KitDino（那个的饵食）
-│   ├── games/remix1.js      // REMIX 1 = makeRemix({kits:[KitHoop,KitUmbrella,KitFrisbee,KitDino]})
+│   ├── games/<基础关>.js     // 30 个基础关 kit：hoop / umbrella / frisbee / dino / frogrocket / stuntbike / hurdle / pinchlab / kitchen / sneezymoon / crabs / rollmarch / cheek / dialogue / recycle / dancer / bugcatch / thunder / softcatch / wiper / shoot / scrub / thea / samurai / grabstick / petrope / guardian / beatkeep / flexgerm / migratory
+│   ├── games/<基础关>2.js    // 30 个「2」变奏关，复用原版 kit 并覆盖差异
+│   ├── games/remix1.js … remix20.js // 20 个 REMIX（makeRemix；remix16~20 用 bars:4）
 │   └── scenes/menu.js       // 选关主菜单（16 组号 + 5 卡片）
 ├── web/
 │   ├── index.html           // 横屏引导 + 动态加载 boot.js
@@ -174,7 +172,7 @@ base → save → art → rh → remix → games/index → 各 game kit → 各 
 | `hint` | true | 预留 |
 | 钩子 | null | 见 §5.3 |
 
-待落地字段：`beatRange:[from,to]` —— 只保留该拍区间内的 cue 并整体平移到 0 拍起，`song`/`drums` 同步截取，供 REMIX 的 4 小节片段轮换使用（规格见 §11.0）。
+已实现字段：`beatRange:[from,to]` —— 只保留该拍区间内的 cue 并整体平移到 0 拍起，`song`/`drums` 同步截取，超出区间的 hold `dur` 会截断；供 REMIX 的 4 小节片段轮换使用（见 §6、§11.0）。
 
 ### 5.2 状态对象 `S`
 
@@ -242,19 +240,24 @@ lv.impl = makeRemix({
   id: 'remixN', title: 'REMIX N',
   subtitle: ['甲 → 乙 → 丙 → 丁', '四段连演，段间两拍换气，连击跨段延续'],
   kits: [KitA, KitB, KitC, KitD],
+  // 可选片段轮换参数：
+  // bars: 4       每段只取该 kit 的 bars 小节（16 拍）片段
+  // loops: n      逐周轮换全部 kit，第 w 周取第 w 个片段
+  // speedUpLastLoop: true  最后一整周 bpm × 1.12
+  // speedRamp: 0.01        逐段抬速（第 k 段 bpm × (1 + speedRamp × k)，k 从 0 起）
 });
 ```
 
 - 每个 kit 被 `makeRH(Object.assign({}, kit, {id, noSave:true, readyBeats:2, countLead:0, title, subtitle}))` 包成分段；**kit 本身零修改**，单关与 REMIX 复用同一份美术/逻辑/谱面。
-- `segTitles` 取自各 kit 的 `title`，换气倒计时期间在顶部画紫色胶囊"第 k/4 段 · 关名"。
+- 片段轮换通过给每个 kit 加 `beatRange:[l*len,(l+1)*len]`（`len = bars*4`）实现；`speedRamp` 按段序号线性抬速。
+- `segTitles` 取自各 kit 的 `title`，换气倒计时期间在顶部画紫色胶囊"第 k/n 段 · 关名"（`n = objs.length`）。
 - 段间：上一段收尾（`noSave` 短留白）→ `advance()` 累加 stats/score、带走 `combo` 与 `maxCombo` → 下一段 `start()`（2 拍换气）。
 - 整段结束 `finish()`：用同一评级公式重算总评级，写入**末段** `S.stats/_score/maxCombo/result/gain`，并只调一次 `Save.recordResult`；末段 `drawResult` 直接渲染总结果。
 - 对外 `S` 是 getter 代理：`phase/cues/hold/stats/runtime/result/bpm/beatSec/combo`。**`hold` 必须暴露**（自动演奏与任何读 `S.hold` 的逻辑依赖它）。
 - `cur` 在结束后会越界，内部统一用 `curObj()` 夹到末段；`update/onInput/onHoldEnd/render` 都走它。
 - 返回 `{ S, objs, onEnter, onInput, onHoldEnd, update, render }`，与单关对象同形，菜单/主循环/harness 无差别对待。
 
-REMIX 16~20 为全游戏总混演：REMIX 16 = 7 段、17 = 5 段、18 = 8 段、19 = 18 段、20 = 全部 30 个基础关原版；逐条收录关单与段长要求见 §11.16。
-段数超过 4 的 REMIX 需要「4 小节片段轮换」能力，改造项见 §11.0（`makeRH` 的 `beatRange`、`makeRemix` 的 `bars`/`loops`/`speedUpLastLoop`），落地这些 REMIX 前先做该改造。
+REMIX 16~20 为全游戏总混演（已全部落地，见 §11.16）：REMIX 16 = 7 段、17 = 5 段、18 = 8 段、19 = 18 段、20 = 全部 30 个基础关原版逐段抬速（`speedRamp:0.01`），均使用 `bars:4` 片段轮换；REMIX 8 = 24 个基础关片段轮换；REMIX 10 = 4 关 × `loops:3` + `speedUpLastLoop`。REMIX 1~7、9、11~15 保持整关串接（4 段 × 整关）。
 
 ---
 
@@ -467,12 +470,12 @@ opt: {body, head, mood, armL, armR, legL, legR, lean, headR}
 
 **变奏（「2」关）通用做法**：新建 `<id>2.js`，`Object.assign({}, KitXxx, { bpm, pattern, song, drums, perfectWin, goodWin, missReach, title, subtitle })` 复用原版 draw 与造型函数；只覆盖差异点（见各条）。判定窗口整体收紧一档。
 
-**REMIX 通用做法与片段轮换改造**：
-- `makeRemix({id,title,subtitle,kits})` 已支持任意段数、段间 2 拍换气、连击跨段、一次结算（§6）。
-- 【确认】原作 REMIX 多为**每 4 小节轮换一段、循环数周**（リミックス10 实测 4 小节轮换 ×3 周 + 附加段，第 3 周加速），而非整关串接。
-- **要做**：给 `makeRH` 增加片段截取能力（`opts.beatRange:[from,to]`，buildCues 时只保留区间内 cue 并整体平移；song/drums 同步截取），给 `makeRemix` 增加 `bars:4` / `loops:n` / `speedUpLastLoop:true`；段标题 pill 显示「第 k/n 段 · 关名」。
+**REMIX 通用做法（片段轮换改造已落地）**：
+- `makeRemix({id,title,subtitle,kits})` 支持任意段数、段间 2 拍换气、连击跨段、一次结算（§6）。
+- 原作 REMIX 多为**每 4 小节轮换一段、循环数周**（リミックス10 实测 4 小节轮换 ×3 周 + 附加段，第 3 周加速），而非整关串接。
+- 已实现：`makeRH` 支持 `opts.beatRange:[from,to]` 片段截取（pattern 平移、song/drums 同步截取、超界 hold 截断）；`makeRemix` 支持 `bars:4` / `loops:n` / `speedUpLastLoop:true` / `speedRamp`；段标题 pill 显示「第 k/n 段 · 关名」。
+- 当前落地情况：REMIX 8（24 个基础关，`bars:4`）、REMIX 10（4 关 × `loops:3` + `speedUpLastLoop`）、REMIX 16~20（全部 `bars:4`，REMIX 20 另加 `speedRamp:0.01`）；REMIX 1~7、9、11~15 保持整关串接（4 段 × 整关），与原作的片段轮换差异登记于 §11.17。
 - 时长控制：REMIX 8（24 段）/19（18 段）/20（30 段）必须用 4 小节片段，否则单关时长超过 10 分钟。
-- 落地顺序：先 remix2~7、9~15（4 段），再 remix8/16/17/18，最后 remix19/20。
 
 ---
 
@@ -490,10 +493,9 @@ opt: {body, head, mood, armL, armR, legL, legR, lean, headR}
 - 画面：伞杆在头右侧 `x+0.24ps`（不糊脸），开伞半径 `0.50ps`，收伞为窄锥；雨滴 + 遮蔽判定 `shelters`；失误被淋湿。
 - 验收：8 段 hold 全 PERFECT（按下与松手都判）；收伞不挡脸。
 
-#### 1-3 飞盘 Disc Dog · id `frisbee`【已落地，与原作有差异】
+#### 1-3 飞盘 Disc Dog · id `frisbee`【已落地】
 - 玩法【确认】：你是狗，主人扔盘后**第 7 拍**跳起接住（Game8「7のタイミングで跳ぼう」/ Gamereactor「seven beats after a frisbee is thrown」）；狗、小狗、主人按拍点头帮你稳拍。
-- 实现参数：`bpm 112`，`PRE_BEATS 2`，cue 拍 `[2,6,10,14,18,22,26,30,33,35,37,39]`；窗口 0.085/0.17/0.28。
-- **要做（对齐原作）**：`PRE_BEATS` 改 7，盘每 8 拍一盘（`[7,15,23,31,39,…]`），飞行轨迹拉长为 7 拍抛物线；后半段可加密到每 4 拍。详见 §11.17 差异登记。
+- 实现参数：`bpm 112`，`PRE_BEATS 7`，每 8 拍一盘，cue 拍 `[7,15,23,31,39]`；窗口 0.085/0.17/0.28；飞行轨迹为 7 拍抛物线；`frisbee2` 同步并带 `blindRanges` 遮挡段。
 - 画面：狗在 `W*0.28`、主人在 `W*0.80`；盘为旋转椭圆 + 高光；树在 `[0.07,0.52,0.70]` 避开角色。
 
 #### 1-4 那个的饵食 Feeding the Beast · id `dino`【已落地】
@@ -504,8 +506,8 @@ opt: {body, head, mood, armL, armR, legL, legR, lean, headR}
 
 #### 1-5 REMIX 1 · id `remix1`【已落地】
 - 收录【确认】：本组 4 关（轮くぐり→パラソル→フライングディスク→アレのエサ）。
-- 实现：`makeRemix({kits:[KitHoop,KitUmbrella,KitFrisbee,KitDino]})`；段间 2 拍换气；连击跨段；53 PERFECT / 0 MISS。
-- **要做**：按 §11.0 片段轮换改造后改为 4 小节片段轮换（与原作一致），保留整段模式作对照。
+- 实现：`makeRemix({kits:[KitHoop,KitUmbrella,KitFrisbee,KitDino]})`；段间 2 拍换气；连击跨段；整段 46 个 cue 全 PERFECT / 0 MISS。
+- 备注：当前保留整关串接的 4 段模式（未加 `bars:4` 片段轮换），与原作的差异登记于 §11.17。
 
 ---
 
@@ -831,8 +833,8 @@ opt: {body, head, mood, armL, armR, legL, legR, lean, headR}
 #### 10-5 REMIX 10 · id `remix10`
 - 收录【确认】：デッキブラシ２→ハードル２→雷２→PETとなわとび。
 - 结构【确认·玩家攻略】：**4 小节轮换 ×3 周 + 附加段**，第 3 周加速。
-- 要做：`makeRemix({kits:[KitScrub2,KitHurdle2,KitThunder2,KitPetrope], bars:4, loops:3, speedUpLastLoop:true})`（依赖 §11.0 改造）。
-- 验收：3 周 + 附加段一次结算、第 3 周 bpm 抬升后仍全 PERFECT。
+- 实现：`makeRemix({kits:[KitScrub2,KitHurdle2,KitThunder2,KitPetrope], bars:4, loops:3, speedUpLastLoop:true})`——3 周共 12 段，最后一周 bpm × 1.12。
+- 验收：3 周一次结算、最后一周 bpm 抬升后仍全 PERFECT。
 
 ---
 
@@ -995,33 +997,32 @@ opt: {body, head, mood, armL, armR, legL, legR, lean, headR}
 
 #### 16-1 REMIX 16 · id `remix16`
 - 收录【确认】7 段：`umbrella2, cheek2, dialogue2, hoop2, crabs2, shoot2, thea2`。
-- 要做：`makeRemix({kits:[…7 个], bars:4})`；加载序在全部所用 kit 之后。
-- 【需确认】段序（Game8 収録表按倒序列出，落地按官方视频定，§17）。
+- 实现：`makeRemix({kits:[…7 个], bars:4})`；加载序在全部所用 kit 之后。段序按上列收录顺序落地（与原作段序差异见 §17）。
 
 #### 16-2 REMIX 17 · id `remix17`
 - 收录【确认】5 段：`thunder2, samurai2, grabstick2, recycle2, beatkeep2`。
-- 要做：`makeRemix({kits:[…5 个], bars:4})`。
+- 实现：`makeRemix({kits:[…5 个], bars:4})`。
 
 #### 16-3 REMIX 18 · id `remix18`
 - 收录【确认】8 段：`rollmarch2, softcatch2, hurdle2, frisbee2, shoot2, wiper2, kitchen2, flexgerm2`。
-- 【需确认】另一来源（ステージ一覧）多列 `stuntbike`（カーアクション）共 9 段；落地前核实（§17）。
-- 要做：`makeRemix({kits:[…], bars:4})`。
+- 备注：另一来源（ステージ一覧）多列 `stuntbike`（カーアクション）共 9 段；当前按 8 段收录落地（§17）。
+- 实现：`makeRemix({kits:[…8 个], bars:4})`。
 
 #### 16-4 REMIX 19 · id `remix19`
 - 收录【确认】18 段：`umbrella2, cheek2, dialogue2, frogrocket2, sneezymoon2, bugcatch2, dancer2, hoop2, scrub2, shoot2, grabstick2, thea2, petrope2, recycle2, pinchlab2, kitchen2, guardian2, dino2`。
-- 要做：必须 4 小节片段轮换；`loops` 与加速按官方视频（§17）。
+- 实现：`makeRemix({kits:[…18 个], bars:4})`（一轮 18 段，4 小节片段轮换；`loops` 与加速待官方视频确认，§17）。
 
 #### 16-5 REMIX 20 · id `remix20`
 - 收录【确认】**全部 30 个基础关（原版）**：第 1~6 组 24 个 + `grabstick, petrope, guardian, beatkeep, flexgerm, migratory`。
-- 要做：30 段 × 4 小节片段；作为全线终章，曲速逐段抬升、连击跨段、一次结算。
+- 实现：`makeRemix({kits:[…30 个], bars:4, speedRamp:0.01})`——30 段 × 4 小节片段，曲速逐段 +1%，连击跨段、一次结算。
 - 验收：30 段整段自动演奏全 PERFECT、`maxCombo` 跨段、结算写入 `remix20`。
 
 ---
 
 ### 11.17 与原作差异登记（落地时逐项对齐）
 
-1. **飞盘飞行拍数**：原作 7 拍（Game8 + Gamereactor 双来源确认），当前实现 2 拍。要做：`PRE_BEATS=7`、盘每 8 拍一盘、轨迹拉长；`frisbee2` 同步。
-2. **REMIX 段长**：原作多为 4 小节轮换 ×数周，当前 `makeRemix` 为整关串接。要做：§11.0 的 `beatRange`/`bars`/`loops` 改造。
+1. **飞盘飞行拍数**：原作 7 拍（Game8 + Gamereactor 双来源确认），本项目已对齐：`PRE_BEATS=7`、每 8 拍一盘 `[7,15,23,31,39]`、轨迹拉长 7 拍；`frisbee2` 同步并增加遮挡段。
+2. **REMIX 段长**：`makeRemix` 已支持 `beatRange`/`bars`/`loops`/`speedUpLastLoop`/`speedRamp` 片段轮换（§6、§11.0）。当前 REMIX 8、10、16~20 使用片段轮换；REMIX 1~7、9、11~15 仍为 4 段整关串接（其余原作 REMIX 的轮换周数与加速待官方视频确认）。
 3. **评级名与门槛**：原作 オモテ = Keep Trying / Good / Really Good / Amazing（奖牌），另有随机出现的 Perfect 机会；ウラ = Try Again / Ok / Just Ok / Superb；日文 = ファイト！/ いい感じ / 最高。本项目三档 = 再练一次 / 合格通过 / 完美演出。对应：再练一次=ファイト！，合格通过=いい感じ/Good/Ok（解锁下一关），完美演出=最高/Amazing/Superb（奖牌）。原作「最高」允许 2~3 次失误，本项目完美演出要求 0 失误 + ≥80% perfect，是更严的自定义标准，需在菜单/结算文案里说明。
 4. **判定窗口与 BPM**：原作未公开数值，本项目三档窗口与各关 bpm 为自定，落地后按手感微调。
 5. **单键化**：原作 A + 方向键（部分关长按），本项目单触点 tap/hold/dont + tag（§11.0 映射表）。
@@ -1045,7 +1046,7 @@ opt: {body, head, mood, armL, armR, legL, legR, lean, headR}
 ### 12.2 新增变奏 / REMIX
 
 - 变奏：按 §11 对应「2」关条目的差异覆盖原 kit（通用做法见 §11.0）；文件名 `<id>2.js`，导出 `KitXxx2` 并挂 `getLevel('<id>2').impl`。
-- REMIX：`js/games/remixN.js` 一行 `makeRemix({kits:[…]})`，收录关单见 §11 各组 REMIX 条目；加载序放在所用 kit 之后。
+- REMIX：`js/games/remixN.js` 一行 `makeRemix({kits:[…]})`，收录关单见 §11 各组 REMIX 条目；加载序放在所用 kit 之后。长 REMIX 加 `bars:4`（片段轮换），循环多周加 `loops`/`speedUpLastLoop`，逐段抬速加 `speedRamp`（§6）。
 - 验证时 REMIX 用 `node tools/verify.js remixN`：harness 读 `S` 代理（含 `hold`），跨段自动演奏应整段全 PERFECT。
 
 ### 12.3 回退
@@ -1118,6 +1119,7 @@ opt: {body, head, mood, armL, armR, legL, legR, lean, headR}
   - IGN Stage List（オモテ 1~8 组关单与一句话简介）：https://www.ign.com/wikis/rhythm-heaven-groove/Stage_List
   - IGN Flipside Stage List（ウラ 第 9 组关单 + ウラ评级名；该页仍在补完）：https://www.ign.com/wikis/rhythm-heaven-groove/Flipside_Stage_List
 - 考证结论已并入 §11；来源之间冲突或缺失的部分在 §11 就地标【需确认】并汇总到 §17。
+- 官方文本交叉核对（2026-12-16，仅作文字参考，未拷贝任何文件/素材进仓库）：比对了本体提取目录中官方简体中文文本表（`mesg/CN/CNzh/game_inst.msbt`、`game_name.msbt`、`reading_text_*.msbt`）——其中各关操作说明与现实现的机制一致（如轻轻接住=好布丁接住+激光消灭坏东西、与PET跳绳2=双跳后节拍反转、哈啾月亮2=曲子时快时慢、雨伞2=全员齐拍+快节奏、屈伸菌=快慢人声与慢模式呼吸空拍、候鸟=跟随头鸟动作等）；官方中文译名将 REMIX 记为「混奏 1~20」、「洗地刷」记为「弟地刷」、「哈湫月亮」记为「哈啾月亮」，本作保留现有译名（避免改动 80 关文案与存档 key）。REMIX 段序/轮换周数等结构化数据不在文本表中，§17 第 6、7 项仍待确认。
 
 ---
 
@@ -1137,4 +1139,4 @@ opt: {body, head, mood, armL, armR, legL, legR, lean, headR}
 | 7 | REMIX 16 / 17 / 19 / 20 的**段序**（収録表按倒序列出）与 `loops` 周数、末周加速幅度 | `remix16` `remix17` `remix19` `remix20`（§11.16） | 按 §11.16 列出的顺序、4 小节片段轮换 |
 | 8 | 飞盘飞行拍数与出盘间隔的官方节拍对齐（原作 7 拍飞行已双来源确认，间隔为推断） | `frisbee` / `frisbee2`（§11.17-1） | `PRE_BEATS=7`、每 8 拍一盘 |
 | 9 | 原作通关奖励在本项目的对应形态：REMIX 6 →「深海」、REMIX 8 →「ウラ / バー / スコアアタック / ドラムレッスン」、REMIX 14 →「キャラクター紹介」 | `remix6` `remix8` `remix14`（§11.6、§11.8、§11.14） | 沿用现有「通关解锁下一关」链路，奖励入口形态待定 |
-| 10 | 额外模式玩法资料**待提供**：キッサ店 / リズムおもちゃ / ビートスペル / ドラムレッスン / スコアアタック / ナイトモード / みんなで遊ぶ | 全线附加内容（§11.17-7） | 资料到位后按 §11.0 通用约定补写逐关规格 |
+| 10 | 额外模式玩法资料**待提供**：キッサ店 / リズムおもちゃ / ビートスペル / ドラムレッスン / スコアアタック / ナイトモード / みんなで遊ぶ（官方中文名参考：秘密 / 咖啡店 / 酒吧 / 打鼓课程 / 节奏玩具 / BeatSpell / 深海 / 角色介绍 / 高分挑战 / 更换成员 / 登录名字 / 大家的玩具；另有双人小游戏 动物快递 / 节奏除毛 / 怪物网球 / 忍者们 / 细菌博士 / 排球？ / 炸弹天使 / 点心 / 摔角手竞赛 / 节奏对对碰 各 3 关） | 全线附加内容（§11.17-7） | 资料到位后按 §11.0 通用约定补写逐关规格 |

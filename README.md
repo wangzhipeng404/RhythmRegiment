@@ -29,7 +29,7 @@
 | 15 | 屈伸菌2 | 那个的饵食2 | 打拍子2 | 候鸟2 | REMIX 15 |
 | 16 | REMIX 16 | REMIX 17 | REMIX 18 | REMIX 19 | REMIX 20 |
 
-**实现进度**：第 1 组 5 关已完成并可玩（含 REMIX 1 四段连演）；其余关卡在选关界面显示"制作中"，按组批量补齐。
+**实现进度**：80 关全部完成并可玩（30 个基础关 + 30 个「2」变奏关 + 20 个 REMIX），已通过全量自动验收。
 
 ### 第 1 组玩法
 
@@ -37,7 +37,7 @@
 |---|---|
 | 跳圈圈 | 一排小人轮流喊 ぱ・ぴ・ぷ・ぺ，轮到你喊 ぽ 的那一拍点按跳起钻圈；判定严，靠听不靠看 |
 | 雨伞 | 拍点上**按住**＝开伞、拍点上**松手**＝收伞，两个时机都要准；旁边三人提前一拍做给你看 |
-| 飞盘 | 你是狗：主人扔盘后飞盘在空中飞两拍，到拍点点按跳起接住；后半段变密 |
+| 飞盘 | 你是狗：主人扔盘后飞盘在空中飞七拍（每 8 拍一盘），到拍点点按跳起接住；后半段变密 |
 | 那个的饵食 | 长颈龙吃花；配人声流行曲，拍点带反拍，花到嘴边的那一刻点按 |
 | REMIX 1 | 上面四关连演，段间只换两拍气口，连击跨段延续，整段结束统一结算 |
 
@@ -62,11 +62,9 @@
 │   │   └── remix.js                   // REMIX 内核 makeRemix：多 kit 连演/跨段连击/统一结算
 │   ├── games
 │   │   ├── index.js                   // 80 关登记表（16 组 × 5 关）
-│   │   ├── hoop.js      跳圈圈（KitHoop）
-│   │   ├── umbrella.js  雨伞（KitUmbrella）
-│   │   ├── frisbee.js   飞盘（KitFrisbee）
-│   │   ├── dino.js      那个的饵食（KitDino）
-│   │   └── remix1.js    REMIX 1
+│   │   ├── <基础关>.js                 // 30 个基础关：hoop / umbrella / frisbee / dino / frogrocket / stuntbike / hurdle / pinchlab / kitchen / sneezymoon / crabs / rollmarch / cheek / dialogue / recycle / dancer / bugcatch / thunder / softcatch / wiper / shoot / scrub / thea / samurai / grabstick / petrope / guardian / beatkeep / flexgerm / migratory
+│   │   ├── <基础关>2.js                // 30 个「2」变奏关，复用原版 kit 并改谱面/判定/表现
+│   │   └── remix1.js … remix20.js     // 20 个 REMIX（makeRemix 连演；remix16~20 为 4 小节片段轮换混演）
 │   └── scenes
 │       └── menu.js                    // 选关主菜单（组导航 + 卡片）
 ├── web                                // 浏览器兼容层 + 一键启动

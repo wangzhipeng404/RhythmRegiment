@@ -2,6 +2,8 @@
 // 用法：node tools/verify.js [levelId ...]   （缺省 = 全部已实现关卡）
 // 前置：node tools/serve.js 已在 8124 端口运行；本机装有 Chrome。
 // 产出：tools/shots/{menu,idle-*,result-*}.png + stdout JSON（rows/save/errors）。
+// 可选环境变量：RR_URL / CHROME_PATH / RR_PORT（CDP 端口，默认 9333）/ RR_PROFILE（Chrome profile 目录名）/
+//   RR_TAG（截图文件名后缀，并发跑不同分组时避免互相覆盖）/ RR_LOG（把最终 JSON 另存到文件）。
 const { spawn } = require('child_process');
 const fs = require('fs');
 const path = require('path');
@@ -9,7 +11,9 @@ const OUT = path.resolve(__dirname, 'shots');
 fs.mkdirSync(OUT, { recursive: true });
 const CHROME = process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const URL0 = process.env.RR_URL || 'http://127.0.0.1:8124/web/index.html';
-const PORT = 9333;
+const PORT = +(process.env.RR_PORT || 9333);
+const PROFILE = process.env.RR_PROFILE || '.chrome-verify';
+const TAG = process.env.RR_TAG || '';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 async function getWsUrl() {
@@ -48,7 +52,7 @@ class CDP {
   }
   async shot(name) {
     const r = await this.send('Page.captureScreenshot', { format: 'png' });
-    fs.writeFileSync(path.join(OUT, name + '.png'), Buffer.from(r.data, 'base64'));
+    fs.writeFileSync(path.join(OUT, name + TAG + '.png'), Buffer.from(r.data, 'base64'));
   }
   async clickLogical(gx, gy) {
     const pt = await this.eval(`(() => ({ x: ${gx} / W * window.innerWidth, y: ${gy} / H * window.innerHeight }))()`);
@@ -79,7 +83,7 @@ globalThis.__auto = setInterval(() => {
   const chrome = spawn(CHROME, [
     '--headless=new', `--remote-debugging-port=${PORT}`, '--window-size=960,540',
     '--no-first-run', '--no-default-browser-check', '--mute-audio', '--hide-scrollbars',
-    `--user-data-dir=${path.resolve(__dirname, '.chrome-verify')}`, URL0,
+    `--user-data-dir=${path.resolve(__dirname, PROFILE)}`, URL0,
   ], { stdio: 'ignore' });
   const wsUrl = await getWsUrl();
   const ws = new WebSocket(wsUrl);
@@ -110,7 +114,7 @@ globalThis.__auto = setInterval(() => {
     if (phase !== 'playing') { rows.push({ id, error: 'start click failed, phase=' + phase }); continue; }
     await cdp.eval(AUTO);
     let result = null;
-    for (let i = 0; i < 400; i++) {
+    for (let i = 0; i < 2400; i++) {
       await sleep(250);
       const st = await cdp.eval(`(() => { const S = Scene.levelObj.S; return { phase: S.phase, result: S.result }; })()`);
       if (st.phase === 'finished') { result = st.result; break; }
@@ -129,7 +133,9 @@ globalThis.__auto = setInterval(() => {
   await sleep(400);
   await cdp.shot('menu-world2');
   const worldAfterChip = await cdp.eval(`Scene.menu.world`);
-  console.log(JSON.stringify({ rows, save, worldAfterChip, errors: cdp.errors }, null, 2));
+  const outJson = JSON.stringify({ rows, save, worldAfterChip, errors: cdp.errors }, null, 2);
+  if (process.env.RR_LOG) fs.writeFileSync(process.env.RR_LOG, outJson);
+  console.log(outJson);
   ws.close();
   chrome.kill();
   process.exit(0);
