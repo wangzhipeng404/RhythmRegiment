@@ -76,7 +76,7 @@ function makeWav(freq, durSec, vol, type, freq2) {
   v.setUint32(40, dataSize, true);
 
   const fadeSamples = Math.min(100, Math.floor(n * 0.2));
-  const decay = (type === 'noise' || type === 'sweep');
+  const decay = (type === 'noise' || type === 'sweep' || type === 'click');
   let phase = 0;
   let seed = 1234567;
   const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
@@ -104,6 +104,12 @@ function makeWav(freq, durSec, vol, type, freq2) {
         s = Math.sin(phase);
         break;
       }
+      case 'click': {
+        // 节拍器：短促的"哒"，两个泛音 + 指数衰减
+        const e = Math.exp(-t * 105);
+        s = (Math.sin(2 * Math.PI * freq * t) + 0.45 * Math.sin(2 * Math.PI * freq * 2.02 * t)) * e;
+        break;
+      }
       default:
         s = Math.sin(2 * Math.PI * freq * t) >= 0 ? 1 : -1;
     }
@@ -118,8 +124,8 @@ function makeWav(freq, durSec, vol, type, freq2) {
 }
 
 const SFX_DEFS = {
-  tick:    { freq: 1000, dur: 0.05, vol: 0.22, type: 'square' },   // 预备节拍倒计时
-  tickGo:  { freq: 1500, dur: 0.12, vol: 0.26, type: 'square' },   // 开始那一记
+  tick:    { freq: 950,  dur: 0.05, vol: 0.24, type: 'click' },    // 预备节拍倒计时
+  tickGo:  { freq: 1500, dur: 0.08, vol: 0.30, type: 'click' },    // 开始那一记
   whoosh:  { freq: 300,  freq2: 900,  dur: 0.18, vol: 0.20, type: 'sweep' },   // 物件飞来
   zip:     { freq: 1200, dur: 0.06, vol: 0.22, type: 'square' },   // 命中/拍手/夹住
   ding:    { freq: 1568, dur: 0.25, vol: 0.25, type: 'triangle' }, // PERFECT
