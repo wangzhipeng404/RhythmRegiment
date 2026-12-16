@@ -18,6 +18,7 @@ const PAL = {
   belt: '#2b2b33',
 };
 const INK = PAL.ink;
+globalThis.INK = INK;
 
 // ---- 颜色小工具 ----
 const _NAMED = { white: [255, 255, 255], black: [0, 0, 0], red: [232, 80, 58], yellow: [255, 207, 63], green: [92, 184, 92], blue: [74, 144, 217], transparent: null };
