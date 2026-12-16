@@ -6,6 +6,7 @@
 - 资源：全部程序绘制扁平角色 + 程序合成 WAV 旋律/鼓点/音效，**不含任何任天堂或第三方版权素材**
 - 结构：16 组 × 5 关 = 80 关；每组 = 4 个小游戏 + 1 个 REMIX；第 16 组为 REMIX 16~20
 - 30 个基础小游戏各出现两次（原版 + 「2」变奏版：新编曲、更严判定或新增节奏型）
+- 开发文档：[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) —— 接手开发必读（内核契约 / kit 规范 / 80 关机制蓝皮书 / 验证与部署流程）
 
 ## 关卡表（80 关）
 
@@ -69,6 +70,8 @@
 │   └── scenes
 │       └── menu.js                    // 选关主菜单（组导航 + 卡片）
 ├── web                                // 浏览器兼容层 + 一键启动
+├── tools                              // 本地服务 / 自动验收 / 目检截图（开发期工具）
+├── docs/DEVELOPMENT.md                // 开发文档
 ├── game.js                            // 入口：按序加载各模块 + 主循环
 ├── game.json
 ├── project.config.json
@@ -84,6 +87,17 @@
 ### 浏览器
 
 双击 `web/start.bat`（或直接打开 `web/index.html`），即可在浏览器中游玩，玩法与存档完全一致。竖屏打开会提示旋转手机，横屏后自动开始。
+
+### 开发期验证
+
+```bash
+node tools/serve.js                 # 起本地服务 http://127.0.0.1:8124/web/index.html
+node tools/verify.js                # headless 自动演奏全部已实现关卡，核对结算与报错
+node tools/verify.js hoop remix1    # 只跑指定关
+node tools/snap.js umbrella:play    # 目检截图 → tools/shots/
+```
+
+详见 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) §2、§13。
 
 ## Web 版说明
 
