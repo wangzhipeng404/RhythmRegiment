@@ -1,16 +1,16 @@
 // ============================================================
-//  存档：军衔 / 解锁 / 每关最佳成绩（wx.setStorageSync 本地持久化）
+//  存档：段位 / 解锁 / 每关最佳成绩（wx.setStorageSync 本地持久化）
 // ============================================================
 
-const SAVE_KEY = 'rhythm_regiment_v1';
+const SAVE_KEY = 'rh_collection_v1';
 
 const RANKS = [
-  { name: '新兵', min: 0 },
-  { name: '列兵', min: 120 },
-  { name: '下士', min: 300 },
-  { name: '班长', min: 560 },
-  { name: '连长', min: 900 },
-  { name: '标兵', min: 1320 },
+  { name: '新手', min: 0 },
+  { name: '学徒', min: 120 },
+  { name: '熟手', min: 300 },
+  { name: '高手', min: 560 },
+  { name: '大师', min: 900 },
+  { name: '节奏之星', min: 1320 },
 ];
 
 const Save = {

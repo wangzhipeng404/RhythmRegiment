@@ -5,22 +5,19 @@
 
 (function () {
   const FILES = [
-    'lib/three.min.js',
-    'lib/GLTFLoader.js',
     '../js/common/base.js',
     '../js/common/save.js',
-    '../js/core/soldier.js',
-    '../js/core/stage3d.js',
-    '../js/core/rhythm.js',
-    '../js/levels/index.js',
-    '../js/levels/qibuzou.js',
-    '../js/levels/zhengbu.js',
-    '../js/levels/paobu.js',
-    '../js/levels/liding.js',
-    '../js/levels/zhuan.js',
-    '../js/levels/baoshu.js',
-    '../js/levels/juntiquan.js',
-    '../js/levels/lage.js',
+    '../js/core/art.js',
+    '../js/core/rh.js',
+    '../js/games/index.js',
+    '../js/games/karate.js',
+    '../js/games/clappy.js',
+    '../js/games/spirits.js',
+    '../js/games/tweezers.js',
+    '../js/games/glee.js',
+    '../js/games/fillbots.js',
+    '../js/games/lockstep.js',
+    '../js/games/munchy.js',
     '../js/scenes/menu.js',
   ];
 
@@ -48,7 +45,7 @@
         }
       }
       requestAnimationFrame(loop);
-      console.log('[军训节奏] 加载完成');
+      console.log('[节奏乐园] 加载完成');
       return;
     }
     const s = document.createElement('script');

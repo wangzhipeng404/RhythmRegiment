@@ -49,7 +49,7 @@ const FS = wx.getFileSystemManager();
 const CACHE_DIR = `${wx.env.USER_DATA_PATH}/sfx_cache`;
 try { FS.mkdirSync(CACHE_DIR, true); } catch (e) {}
 
-function makeWav(freq, durSec, vol, type) {
+function makeWav(freq, durSec, vol, type, freq2) {
   const sampleRate = 22050;
   const n = Math.max(1, Math.round(sampleRate * durSec));
   const bytesPerSample = 2;
@@ -76,6 +76,10 @@ function makeWav(freq, durSec, vol, type) {
   v.setUint32(40, dataSize, true);
 
   const fadeSamples = Math.min(100, Math.floor(n * 0.2));
+  const decay = (type === 'noise' || type === 'sweep');
+  let phase = 0;
+  let seed = 1234567;
+  const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
   for (let i = 0; i < n; i++) {
     const t = i / sampleRate;
     let s;
@@ -90,11 +94,23 @@ function makeWav(freq, durSec, vol, type) {
         s = 2 * p - 1;
         break;
       }
+      case 'noise': {
+        s = rnd() * 2 - 1;
+        break;
+      }
+      case 'sweep': {
+        const f = freq + ((freq2 || freq) - freq) * (t / durSec);
+        phase += 2 * Math.PI * f / sampleRate;
+        s = Math.sin(phase);
+        break;
+      }
       default:
         s = Math.sin(2 * Math.PI * freq * t) >= 0 ? 1 : -1;
     }
     let env = 1;
-    if (i < fadeSamples) env = i / fadeSamples;
+    if (decay) {
+      env = Math.min(1, i / (sampleRate * 0.004)) * Math.exp(-4 * t / durSec);
+    } else if (i < fadeSamples) env = i / fadeSamples;
     else if (i > n - fadeSamples) env = (n - i) / fadeSamples;
     v.setInt16(44 + i * 2, Math.round(s * env * vol * 32767), true);
   }
@@ -102,32 +118,21 @@ function makeWav(freq, durSec, vol, type) {
 }
 
 const SFX_DEFS = {
-  // file：真实采样口令（一二三四），读不到自动回退下方合成参数
-  shout1:  { file: 'images/sfx/shout1.wav', freq: 880,  dur: 0.13, vol: 0.24, type: 'sawtooth' },
-  shout2:  { file: 'images/sfx/shout2.wav', freq: 660,  dur: 0.11, vol: 0.16, type: 'sawtooth' },
-  shout3:  { file: 'images/sfx/shout3.wav', freq: 990,  dur: 0.12, vol: 0.20, type: 'sawtooth' },
-  shout4:  { file: 'images/sfx/shout4.wav', freq: 550,  dur: 0.11, vol: 0.16, type: 'sawtooth' },
-  tick:    { freq: 1000, dur: 0.05, vol: 0.22, type: 'square' },      // 预备节拍倒计时
-  tickGo:  { freq: 1500, dur: 0.12, vol: 0.26, type: 'square' },      // 开始那一记
-  speedup: { freq: 1320, dur: 0.14, vol: 0.18, type: 'triangle' },
+  tick:    { freq: 1000, dur: 0.05, vol: 0.22, type: 'square' },   // 预备节拍倒计时
+  tickGo:  { freq: 1500, dur: 0.12, vol: 0.26, type: 'square' },   // 开始那一记
+  whoosh:  { freq: 300,  freq2: 900,  dur: 0.18, vol: 0.20, type: 'sweep' },   // 物件飞来
+  zip:     { freq: 1200, dur: 0.06, vol: 0.22, type: 'square' },   // 命中/拍手/夹住
+  ding:    { freq: 1568, dur: 0.25, vol: 0.25, type: 'triangle' }, // PERFECT
+  flag:    { freq: 220,  dur: 0.25, vol: 0.25, type: 'sawtooth' }, // 失误
+  pop:     { freq: 700,  dur: 0.05, vol: 0.20, type: 'square' },   // cue 出现
+  gun:     { freq: 0,    dur: 0.12, vol: 0.30, type: 'noise' },    // 打幽灵
+  stomp:   { freq: 150,  freq2: 60,   dur: 0.10, vol: 0.30, type: 'sweep' },   // 踏步
+  whistle: { freq: 1800, freq2: 2400, dur: 0.30, vol: 0.20, type: 'sweep' },   // 立定口令
+  sing:    { freq: 660,  dur: 0.30, vol: 0.20, type: 'triangle' }, // 张嘴唱/嚼
 };
 
 const SFX = {};
 let audioInited = false;
-
-// 读取打包内的真实采样音频；成功返回 true，失败回退程序合成
-function tryLoadSample(name, ia) {
-  const d = SFX_DEFS[name];
-  if (!d.file) return false;
-  try {
-    const buf = FS.readFileSync(d.file, 'arraybuffer');
-    if (!buf || buf.byteLength < 64) return false;
-    const path = `${CACHE_DIR}/${name}.wav`;
-    FS.writeFileSync(path, buf);
-    ia.src = path;
-    return true;
-  } catch (e) { return false; }
-}
 
 function initAudio() {
   if (audioInited) return;
@@ -139,11 +144,8 @@ function initAudio() {
     const ia = wx.createInnerAudioContext();
     ia.volume = 1;
     ia.onError(err => console.log('[SFX error]', name, err));
-    // 优先用真实采样口令，读不到则程序合成兜底
-    if (!tryLoadSample(name, ia)) {
-      try { FS.writeFileSync(path, makeWav(d.freq, d.dur, d.vol, d.type)); } catch (e) { return; }
-    }
-    if (!ia.src) ia.src = path;
+    try { FS.writeFileSync(path, makeWav(d.freq, d.dur, d.vol, d.type, d.freq2)); } catch (e) { return; }
+    ia.src = path;
     SFX[name] = ia;
   });
 }

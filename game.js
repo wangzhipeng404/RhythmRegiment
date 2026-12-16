@@ -1,26 +1,26 @@
 // ============================================================
-//  军训节奏 · 游戏集合 —— 入口
+//  节奏乐园 · 小游戏合集 —— 入口
 //  加载顺序决定模块可用顺序：
-//    base → save → 共享(士兵/节奏核心) → 科目表 → 各关卡 → 菜单
+//    base → save → 美术/cue 内核 → 关卡表 → 各小游戏 → 菜单
 // ============================================================
 
 require('./js/common/base.js');        // canvas / 时间 / 音频 / 场景 / 输入
-require('./js/common/save.js');        // 军衔 / 存档
-require('./js/core/soldier.js');       // 士兵绘制原语
-require('./js/core/rhythm.js');        // 节奏核心 makeRhythm
-require('./js/levels/index.js');       // LEVELS 登记表
+require('./js/common/save.js');        // 段位 / 解锁 / 存档
+require('./js/core/art.js');           // 原创扁平美术原语
+require('./js/core/rh.js');            // cue 内核 makeRH
+require('./js/games/index.js');        // LEVELS 登记表
 
-// 各科目（依赖 rhythm/soldier，故在其后加载；每个文件自行注册到 LEVELS）
-require('./js/levels/qibuzou.js');
-require('./js/levels/zhengbu.js');
-require('./js/levels/paobu.js');
-require('./js/levels/liding.js');
-require('./js/levels/zhuan.js');
-require('./js/levels/baoshu.js');
-require('./js/levels/juntiquan.js');
-require('./js/levels/lage.js');
+// 各小游戏（依赖 art/rh，故在其后加载；每个文件自行注册到 LEVELS）
+require('./js/games/karate.js');
+require('./js/games/clappy.js');
+require('./js/games/spirits.js');
+require('./js/games/tweezers.js');
+require('./js/games/glee.js');
+require('./js/games/fillbots.js');
+require('./js/games/lockstep.js');
+require('./js/games/munchy.js');
 
-require('./js/scenes/menu.js');        // 主菜单：训练场
+require('./js/scenes/menu.js');        // 选关主菜单
 
 Save.load();
 setAudioMuted(Save.data.muted);

@@ -7,7 +7,6 @@
 (function () {
   const canvas = document.createElement('canvas');
   document.body.appendChild(canvas);
-  // 主画布 = 2D UI 层，置顶（z-index:1）；3D 舞台画布在其后(z-index:0)作场景层
   canvas.style.cssText = 'position:fixed;inset:0;display:block;width:100vw;height:100vh;touch-action:none;z-index:1;';
 
   function resize() {
@@ -18,43 +17,39 @@
   resize();
   window.addEventListener('resize', resize);
 
-  const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-
-  // 预加载真实采样口令（浏览器无法同步读文件，这里异步预缓存）
-  const sfxCache = {};
-  ['shout1', 'shout2', 'shout3', 'shout4'].forEach(n => {
-    fetch('../images/sfx/' + n + '.wav')
-      .then(r => r.ok ? r.arrayBuffer() : null)
-      .then(b => { if (b) sfxCache[n] = b; })
-      .catch(() => {});
-  });
+  // base.js 用 writeFileSync 写程序合成的 WAV，这里转成 blob URL 供播放
+  const audioPool = {};
 
   function makeAudio() {
     const audio = new Audio();
     audio.preload = 'auto';
-    return {
-      src: '',
+    const inst = {
+      _url: '',
       volume: 1,
-      _url: null,
       play() {
         if (this._url) {
-          this.currentTime = 0;
-          this.play().catch(() => {});
+          audio.src = this._url;
+          audio.currentTime = 0;
+          audio.volume = this.volume;
+          audio.play().catch(() => {});
         }
       },
-      stop() { try { this.pause(); this.currentTime = 0; } catch (e) {} },
+      stop() { try { audio.pause(); audio.currentTime = 0; } catch (e) {} },
       onError() {},
-      set src(val) {
-        if (val && val.startsWith('blob:')) {
-          this._url = val;
-          audio.src = val;
+    };
+    Object.defineProperty(inst, 'src', {
+      set(val) {
+        if (typeof val === 'string') {
+          const name = val.split('/').pop();
+          this._url = audioPool[name] || '';
+        } else {
+          this._url = val || '';
         }
       },
-      get src() { return this._url || ''; },
-    };
+      get() { return this._url; },
+    });
+    return inst;
   }
-
-  const audioPool = {};
 
   globalThis.wx = {
     getWindowInfo() {
@@ -71,7 +66,6 @@
       return {
         mkdirSync() {},
         writeFileSync(path, buf) {
-          // path 形如 "browser/sfx_cache/shout1.wav"
           const name = path.split('/').pop();
           const blob = new Blob([buf], { type: 'audio/wav' });
           audioPool[name] = URL.createObjectURL(blob);
@@ -80,7 +74,6 @@
     },
     createImage() {
       const im = new Image();
-      // 用原生 src setter 赋值，避免触发自定义 setter 造成递归
       const nativeSet = Object.getOwnPropertyDescriptor(Image.prototype, 'src');
       let _val = '';
       Object.defineProperty(im, 'src', {
@@ -134,76 +127,5 @@
     onTouchCancel(h) {
       canvas.addEventListener('touchcancel', () => h());
     },
-  };
-
-  // 重写 base.js 的 audio 初始化：
-  // 它用 writeFileSync 写 WAV 到文件系统，再用 createInnerAudioContext 播放文件路径。
-  // 浏览器端 writeFileSync 已生成 blob URL，这里 patch makeWav 后的播放路径
-  // 但更简单的做法：patch FS.writeFileSync 已存 blob url，
-  // 然后 patch InnerAudioContext 让 src 赋值为 blob url。
-
-  // base.js 写: ia.src = path;  其中 path = `${CACHE_DIR}/${name}.wav`
-  // 我们让 makeAudio 的 src setter 在收到这种路径时，去 audioPool 找对应 blob url
-  const origMakeAudio = makeAudio;
-  // 无需额外 patch，因为 FS.writeFileSync 已经存入 audioPool，
-  // 但 base.js 的 ia.src = path 赋的是字符串路径。
-  // 我们拦截：重写 makeAudio 的 src setter
-  // 简单做法：在 writeFileSync 时把 name→url 存好，src setter 匹配 name
-
-  // 重新生成 audio shim 更干净
-  const audioInstances = [];
-
-  function makeAudio2() {
-    const audio = new Audio();
-    audio.preload = 'auto';
-    const inst = {
-      _audio: audio,
-      _url: '',
-      volume: 1,
-      src: '',
-      play() {
-        if (this._url) {
-          audio.src = this._url;
-          audio.currentTime = 0;
-          audio.volume = this.volume;
-          audio.play().catch(() => {});
-        }
-      },
-      stop() { try { audio.pause(); audio.currentTime = 0; } catch (e) {} },
-      onError() {},
-    };
-    Object.defineProperty(inst, 'src', {
-      set(val) {
-        if (typeof val === 'string') {
-          const name = val.split('/').pop();
-          this._url = audioPool[name] || '';
-        } else {
-          this._url = val || '';
-        }
-      },
-      get() { return this._url; },
-    });
-    audioInstances.push(inst);
-    return inst;
-  }
-
-  // 替换 wx.createInnerAudioContext
-  globalThis.wx.createInnerAudioContext = makeAudio2;
-  globalThis.wx.getFileSystemManager = function () {
-    return {
-      mkdirSync() {},
-      // base.js 用它读打包内采样音频；浏览器端返回预缓存的 ArrayBuffer
-      readFileSync(path, enc) {
-        const name = path.split('/').pop().replace(/\.[^.]+$/, '');
-        const b = sfxCache[name];
-        if (!b) throw new Error('not found: ' + path);
-        return b;
-      },
-      writeFileSync(path, buf) {
-        const name = path.split('/').pop();
-        const blob = new Blob([buf], { type: 'audio/wav' });
-        audioPool[name] = URL.createObjectURL(blob);
-      },
-    };
   };
 })();
