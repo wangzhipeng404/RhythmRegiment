@@ -76,7 +76,7 @@ function makeWav(freq, durSec, vol, type, freq2) {
   v.setUint32(40, dataSize, true);
 
   const fadeSamples = Math.min(100, Math.floor(n * 0.2));
-  const decay = (type === 'noise' || type === 'sweep' || type === 'click');
+  const decay = (type === 'noise' || type === 'sweep' || type === 'click' || type === 'note');
   let phase = 0;
   let seed = 1234567;
   const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
@@ -110,6 +110,13 @@ function makeWav(freq, durSec, vol, type, freq2) {
         s = (Math.sin(2 * Math.PI * freq * t) + 0.45 * Math.sin(2 * Math.PI * freq * 2.02 * t)) * e;
         break;
       }
+      case 'note': {
+        // 旋律音：三角波基音 + 八度泛音，快起音、指数衰减（原创合成音色）
+        const p = (t * freq) % 1;
+        const tri = 1 - 4 * Math.abs(p - 0.5);
+        s = (tri + 0.28 * Math.sin(2 * Math.PI * freq * 2 * t)) * Math.exp(-t * 3);
+        break;
+      }
       default:
         s = Math.sin(2 * Math.PI * freq * t) >= 0 ? 1 : -1;
     }
@@ -135,7 +142,24 @@ const SFX_DEFS = {
   stomp:   { freq: 150,  freq2: 60,   dur: 0.10, vol: 0.30, type: 'sweep' },   // 踏步
   whistle: { freq: 1800, freq2: 2400, dur: 0.30, vol: 0.20, type: 'sweep' },   // 立定口令
   sing:    { freq: 660,  dur: 0.30, vol: 0.20, type: 'triangle' }, // 张嘴唱/嚼
+  kick:    { freq: 140,  freq2: 45,   dur: 0.13, vol: 0.30, type: 'sweep' },    // 底鼓
+  hat:     { freq: 0,    dur: 0.03, vol: 0.07, type: 'noise' },    // 踩镲
+  chomp:   { freq: 0,    dur: 0.09, vol: 0.24, type: 'noise' },    // 咬/吃
+  bark:    { freq: 520,  freq2: 240,  dur: 0.11, vol: 0.22, type: 'sweep' },    // 狗叫
+  splash:  { freq: 0,    dur: 0.22, vol: 0.16, type: 'noise' },    // 淋雨/水花
+  pa:      { freq: 300,  dur: 0.09, vol: 0.17, type: 'square' },   // 跳圈圈 ぱ
+  pi:      { freq: 370,  dur: 0.09, vol: 0.17, type: 'square' },   // ぴ
+  pu:      { freq: 440,  dur: 0.09, vol: 0.17, type: 'square' },   // ぷ
+  pe:      { freq: 520,  dur: 0.09, vol: 0.17, type: 'square' },   // ぺ
+  po:      { freq: 660,  dur: 0.14, vol: 0.22, type: 'triangle' }, // ぽ（玩家）
 };
+
+// 旋律音阶（C4 起 13 个音，供关卡 song 使用）
+const NOTE_FREQS = [261.63, 293.66, 329.63, 349.23, 392.00, 440.00, 493.88,
+                    523.25, 587.33, 659.25, 698.46, 783.99, 880.00];
+NOTE_FREQS.forEach((f, i) => {
+  SFX_DEFS['n' + i] = { freq: f, dur: 0.60, vol: 0.20, type: 'note' };
+});
 
 const SFX = {};
 let audioInited = false;

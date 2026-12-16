@@ -1,30 +1,52 @@
-# 节奏乐园 · 小游戏合集
+# 奇迹之星 · 节奏乐园
 
-节奏天国（奇迹之星）式的单键节奏小游戏合集：**没有滚动音符条**，完全靠"画面 cue + 声音 cue"的时机做 点按 / 按住松手 / 忍住别点 三种操作。8 个小游戏共用一个 cue 内核（PERFECT/GOOD/MISS 判定 + 连击倍率 + 三档评级 + 程序合成音效），配合段位养成与本地存档。
+按《节奏天国 奇迹之星》（Rhythm Heaven Groove，Switch 2026）单人模式的**真实 80 关结构**复刻的单键节奏小游戏合集：**没有滚动音符条**，完全靠"画面 cue + 声音 cue"的时机做 点按 / 按住松手 / 忍住别点 三种操作。所有小游戏共用一个 cue 内核（PERFECT/GOOD/MISS 判定 + 连击倍率 + 三档评级 + 程序合成旋律与音效），配合段位养成与本地存档。
 
 - 平台：微信小游戏（横屏）+ 浏览器（同一套逻辑）
-- 资源：全部程序绘制扁平角色 + 程序合成 WAV 音效，**不含任何第三方版权素材**
+- 资源：全部程序绘制扁平角色 + 程序合成 WAV 旋律/鼓点/音效，**不含任何任天堂或第三方版权素材**
+- 结构：16 组 × 5 关 = 80 关；每组 = 4 个小游戏 + 1 个 REMIX；第 16 组为 REMIX 16~20
+- 30 个基础小游戏各出现两次（原版 + 「2」变奏版：新编曲、更严判定或新增节奏型）
 
-## 小游戏一览（8 关）
+## 关卡表（80 关）
 
-| # | 小游戏 | 原型 | 核心玩法 |
-|---|---|---|---|
-| 1 | 空手道 | Karate Man | 物件飞到拳前的一瞬间点按出拳，三连击要快而稳 |
-| 2 | 拍手三人组 | Clappy Trio | 前两人拍完轮到你才拍；三连拍连拍三下；空组忍住 |
-| 3 | 打幽灵 | Sneaky Spirits | 紫幽灵探头才打；举白旗的友好幽灵忍住别打 |
-| 4 | 拔毛 | Rhythm Tweezers | 毛长出来时按住夹住，到下一个拍点松手拔掉 |
-| 5 | 合唱 | Glee Club | 轮到你时按住张嘴唱，唱满两拍在拍点松手收尾 |
-| 6 | 加油机器人 | Fillbots | 按住给机器人充能，能量条满时在拍点松手 |
-| 7 | 反拍踏步 | Lockstep | 在后半拍踏步；喊"立定"时千万别踩 |
-| 8 | 贪吃小和尚 | Munchy Monk | 点心飞来点按接住；喊"嚼"时按住嚼满一拍松手 |
+| 组 | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|
+| 1 | 跳圈圈 Hoop Trundling | 雨伞 Brolly Good Show | 飞盘 Disc Dog | 那个的饵食 Feeding the Beast | REMIX 1 |
+| 2 | 呱呱火箭 Ribbit Rocket | 飞车特技 Stop N Go N Stop | 跨栏 Hop N Slide | 捏捏研究室 Pop, Don't Drop | REMIX 2 |
+| 3 | 食材准备 Slice N Dice Kitchen | 哈湫月亮 Sneezy Moon | 三只螃蟹 Crab Snacks | 滚滚行进 Hop, Stop N Roll | REMIX 3 |
+| 4 | 苹果肌 Fruit Flex | 对话 Alien Alphabet | 回收 Can Do | 舞者 Backup Spotlight | REMIX 4 |
+| 5 | 捕虫 Flutter Speed | 雷云 Lightning Bolting | 轻轻接住 Yum-Bot Simulator | 雨刷 Wiper Boss | REMIX 5 |
+| 6 | 射门练习 Soccer Dreams | 洗地刷 Sweeper Star | THE A A for Effort | 武士 Spirit Slasher | REMIX 6 |
+| 7 | 飞车特技2 | 苹果肌2 | 滚滚行进2 | 雨伞2 | REMIX 7 |
+| 8 | 轻轻接住2 | 哈湫月亮2 | 呱呱火箭2 | 对话2 | REMIX 8 |
+| 9 | 跳圈圈2 | 舞者2 | 捕虫2 | 抓住木棍 Quick Hands | REMIX 9 |
+| 10 | 洗地刷2 | 跨栏2 | 雷云2 | 与PET跳绳 Soda Hop | REMIX 10 |
+| 11 | 射门练习2 | 飞盘2 | 三只螃蟹2 | 守护者 Space Sentry | REMIX 11 |
+| 12 | 抓抓木棍2 | 武士2 | 雨刷2 | 打拍子 High-Five Fever | REMIX 12 |
+| 13 | 回收2 | 与PET跳绳2 | THE A2 | 屈伸菌 Germ Aerobics | REMIX 13 |
+| 14 | 守护者2 | 食材准备2 | 捏捏研究室2 | 候鸟 Synchro Wings | REMIX 14 |
+| 15 | 屈伸菌2 | 那个的饵食2 | 打拍子2 | 候鸟2 | REMIX 15 |
+| 16 | REMIX 16 | REMIX 17 | REMIX 18 | REMIX 19 | REMIX 20 |
+
+**实现进度**：第 1 组 5 关已完成并可玩（含 REMIX 1 四段连演）；其余关卡在选关界面显示"制作中"，按组批量补齐。
+
+### 第 1 组玩法
+
+| 关 | 核心玩法 |
+|---|---|
+| 跳圈圈 | 一排小人轮流喊 ぱ・ぴ・ぷ・ぺ，轮到你喊 ぽ 的那一拍点按跳起钻圈；判定严，靠听不靠看 |
+| 雨伞 | 拍点上**按住**＝开伞、拍点上**松手**＝收伞，两个时机都要准；旁边三人提前一拍做给你看 |
+| 飞盘 | 你是狗：主人扔盘后飞盘在空中飞两拍，到拍点点按跳起接住；后半段变密 |
+| 那个的饵食 | 长颈龙吃花；配人声流行曲，拍点带反拍，花到嘴边的那一刻点按 |
+| REMIX 1 | 上面四关连演，段间只换两拍气口，连击跨段延续，整段结束统一结算 |
 
 ## 养成系统
 
-- **段位**：新手 → 学徒 → 熟手 → 高手 → 大师 → 节奏之星（按累计节奏点晋升）
+- **段位**：新手 → 学徒 → 熟手 → 高手 → 大师 → 节奏之星（按累计节奏点晋升，阈值按 80 关规模设定）
 - **节奏点**：每关按 PERFECT/GOOD/连击结算；通过一关解锁下一关
 - **评级**：完美演出（零 MISS 且八成 PERFECT）/ 合格通过 / 再练一次
-- **存档**：段位 / 解锁进度 / 各关最高分与最佳连击，本地持久化（`wx.setStorageSync`）
-- **主菜单**：8 张原创图标卡片 + 星级最佳成绩 + 段位进度条 + 音效开关
+- **存档**：段位 / 解锁进度 / 当前组 / 各关最高分与最佳连击，本地持久化（`wx.setStorageSync`）
+- **主菜单**：16 个组号导航 + 当前组 5 张原创图标卡片 + 星级最佳成绩 + 段位进度条 + 音效开关
 
 ## 目录结构
 
@@ -35,19 +57,17 @@
 │   │   └── save.js                    // 段位 / 存档 / 解锁
 │   ├── core
 │   │   ├── art.js                     // 原创扁平美术原语（小人/脸/肢体/背景/星）
-│   │   └── rh.js                      // cue 内核 makeRH：pattern 判定/连击/计分/结算 UI
+│   │   ├── rh.js                      // cue 内核 makeRH：pattern 判定/连击/计分/旋律鼓点/结算 UI
+│   │   └── remix.js                   // REMIX 内核 makeRemix：多 kit 连演/跨段连击/统一结算
 │   ├── games
-│   │   ├── index.js                   // 8 关登记表
-│   │   ├── karate.js   空手道
-│   │   ├── clappy.js   拍手三人组
-│   │   ├── spirits.js  打幽灵
-│   │   ├── tweezers.js 拔毛
-│   │   ├── glee.js     合唱
-│   │   ├── fillbots.js 加油机器人
-│   │   ├── lockstep.js 反拍踏步
-│   │   └── munchy.js   贪吃小和尚
+│   │   ├── index.js                   // 80 关登记表（16 组 × 5 关）
+│   │   ├── hoop.js      跳圈圈（KitHoop）
+│   │   ├── umbrella.js  雨伞（KitUmbrella）
+│   │   ├── frisbee.js   飞盘（KitFrisbee）
+│   │   ├── dino.js      那个的饵食（KitDino）
+│   │   └── remix1.js    REMIX 1
 │   └── scenes
-│       └── menu.js                    // 选关主菜单
+│       └── menu.js                    // 选关主菜单（组导航 + 卡片）
 ├── web                                // 浏览器兼容层 + 一键启动
 ├── game.js                            // 入口：按序加载各模块 + 主循环
 ├── game.json
@@ -75,7 +95,9 @@
 
 ## 玩法内核说明
 
-- 每关只向 `makeRH()` 提供一份 `pattern`（`{beat, kind: tap|hold|dont, dur, pre}`）+ 场景绘制 + 音效钩子；判定、连击倍率、倒计时、结算与返回按钮全部由内核统一处理。
+- 每个小游戏是一份 **kit**（`pattern` + `song` 旋律 + `drums` 鼓点 + 场景绘制 + 音效钩子）。单关由 `makeRH(kit)` 消费；REMIX 由 `makeRemix({kits:[…]})` 把同一批 kit 连成不间断混演，因此 20 个 REMIX 不需要重复写美术与逻辑。
+- `pattern` 元素：`{beat, kind: tap|hold|dont, dur, pre, tag}`；`beat` 可为小数表示反拍。
 - `hold` 为两段判定：按下记一次精度、松手记一次精度，松太早或按住不放都算 MISS。
 - `dont` 在窗口内没点即 PERFECT，点了算失误。
-- 全部角色与场景为程序绘制的原创扁平造型，音效为程序合成，无第三方素材。
+- `song`/`drums` 为原创合成伴奏：旋律用三角波加谐波包络，鼓点用扫频/噪声，节奏 cue 由声音承载。
+- 全部角色与场景为程序绘制的原创扁平造型，无第三方素材。

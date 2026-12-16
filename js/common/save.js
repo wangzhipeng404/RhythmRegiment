@@ -2,22 +2,24 @@
 //  存档：段位 / 解锁 / 每关最佳成绩（wx.setStorageSync 本地持久化）
 // ============================================================
 
-const SAVE_KEY = 'rh_collection_v1';
+const SAVE_KEY = 'rh_groove_v1';
 
+// 80 关规模下的段位阈值
 const RANKS = [
   { name: '新手', min: 0 },
-  { name: '学徒', min: 120 },
-  { name: '熟手', min: 300 },
-  { name: '高手', min: 560 },
-  { name: '大师', min: 900 },
-  { name: '节奏之星', min: 1320 },
+  { name: '学徒', min: 400 },
+  { name: '熟手', min: 1200 },
+  { name: '高手', min: 2400 },
+  { name: '大师', min: 4000 },
+  { name: '节奏之星', min: 6000 },
 ];
 
 const Save = {
   data: {
-    unlocked: 1,                 // 已解锁到的关卡序号（1-based）
+    unlocked: 1,                 // 已解锁到的关卡序号（1-based，共 80）
     best: {},                    // { levelId: { score, maxCombo, rating } }
     rankPoints: 0,
+    world: 1,                    // 选关界面当前组
     muted: false,
   },
   loaded: false,
@@ -30,6 +32,7 @@ const Save = {
       this.data.best = d.best || {};
       if (!(this.data.unlocked >= 1)) this.data.unlocked = 1;
       this.data.rankPoints = d.rankPoints || 0;
+      this.data.world = Math.min(Math.max(1, d.world || 1), WORLD_COUNT);
       this.data.muted = !!d.muted;
     }
     this.loaded = true;
@@ -68,7 +71,7 @@ const Save = {
     return levelIndex <= this.data.unlocked;
   },
 
-  // 结算：返回本关获得的军功点
+  // 结算：返回本关获得的节奏点
   recordResult(levelId, levelIndex, res) {
     const d = this.data;
     const prev = d.best[levelId] || null;

@@ -8,17 +8,16 @@ require('./js/common/base.js');        // canvas / 时间 / 音频 / 场景 / �
 require('./js/common/save.js');        // 段位 / 解锁 / 存档
 require('./js/core/art.js');           // 原创扁平美术原语
 require('./js/core/rh.js');            // cue 内核 makeRH
-require('./js/games/index.js');        // LEVELS 登记表
+require('./js/core/remix.js');         // REMIX 连演内核 makeRemix
+require('./js/games/index.js');        // LEVELS 登记表（80 关）
 
 // 各小游戏（依赖 art/rh，故在其后加载；每个文件自行注册到 LEVELS）
-require('./js/games/karate.js');
-require('./js/games/clappy.js');
-require('./js/games/spirits.js');
-require('./js/games/tweezers.js');
-require('./js/games/glee.js');
-require('./js/games/fillbots.js');
-require('./js/games/lockstep.js');
-require('./js/games/munchy.js');
+// 第 1 组
+require('./js/games/hoop.js');
+require('./js/games/umbrella.js');
+require('./js/games/frisbee.js');
+require('./js/games/dino.js');
+require('./js/games/remix1.js');
 
 require('./js/scenes/menu.js');        // 选关主菜单
 

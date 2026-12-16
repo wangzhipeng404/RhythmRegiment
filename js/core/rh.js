@@ -22,7 +22,11 @@ function makeRH(opts) {
     perfectWin: 0.09, goodWin: 0.18, missReach: 0.30,
     lead: 0.9,
     pattern: [],
+    song: [],          // [{ b:拍, n:音阶序号 0~12 }] 原创合成旋律
+    drums: null,       // [{ b:小节内拍, s:'kick'|'hat' }] 每 4 拍循环
     readyBeats: 4,
+    countLead: 0.6,
+    noSave: false,     // REMIX 分段用：分段不单独存档
     draw: null, onCue: null, onHit: null, onMiss: null, onWrong: null, onUpdate: null,
     score: { perfect: 30, good: 12 },
     comboMults: [{ combo: 8, mult: 1.5 }, { combo: 16, mult: 2 }, { combo: 24, mult: 3 }],
@@ -34,6 +38,7 @@ function makeRH(opts) {
     bpm: O.bpm, beatSec: 60 / O.bpm,
     playStart: 0, countStart: 0,
     cues: [],
+    songEv: [], drumEv: [],
     stats: { perfect: 0, good: 0, miss: 0 },
     combo: 0, maxCombo: 0, comboMult: 1, _score: 0,
     _prevP: 0, _prevG: 0,
@@ -55,6 +60,14 @@ function makeRH(opts) {
       endT: S.playStart + (p.beat + (p.dur || 0)) * beatSec(),
       judged: false, fired: false, pressGrade: null, wrong: false,
     }));
+    const endBeat = O.pattern.reduce((m, p) => Math.max(m, p.beat + (p.dur || 0)), 0) + 4;
+    S.songEv = (O.song || []).map(n => ({ t: S.playStart + n.b * beatSec(), n: n.n, fired: false }));
+    S.drumEv = [];
+    if (O.drums) {
+      for (let bar = 0; bar * 4 < endBeat; bar++) {
+        for (const d of O.drums) S.drumEv.push({ t: S.playStart + (bar * 4 + d.b) * beatSec(), s: d.s, fired: false });
+      }
+    }
   }
 
   function judgeTotal() {
@@ -69,7 +82,7 @@ function makeRH(opts) {
     S._prevP = 0; S._prevG = 0;
     S.hold = null; S.banner = null; S.judgeFlash = null; S.result = null; S.gain = 0;
     S.finishTimer = -1;
-    S.countStart = now() + 0.6;
+    S.countStart = now() + O.countLead;
     S.playStart = S.countStart + O.readyBeats * beatSec();
     S.elapsedStart = S.playStart;
     buildCues();
@@ -99,6 +112,9 @@ function makeRH(opts) {
   function update(dt) {
     if (S.phase !== 'playing') { if (O.onUpdate) O.onUpdate(dt, now(), S); return; }
     const t = now();
+    // 旋律 / 鼓点（原创合成伴奏）
+    for (const e of S.songEv) if (!e.fired && t >= e.t) { e.fired = true; playSfx('n' + e.n); }
+    for (const e of S.drumEv) if (!e.fired && t >= e.t) { e.fired = true; playSfx(e.s); }
     // cue 触发（起势/发射）
     for (const c of S.cues) {
       if (!c.fired && t >= c.t - c.pre) { c.fired = true; if (O.onCue) O.onCue(c, t, S); }
@@ -124,10 +140,11 @@ function makeRH(opts) {
     if (O.onUpdate) O.onUpdate(dt, t, S);
     if (S.judgeFlash) { S.judgeFlash.t += dt; if (S.judgeFlash.t > 0.7) S.judgeFlash = null; }
     if (S.banner) { S.banner.t += dt; if (S.banner.t > S.banner.dur) S.banner = null; }
-    // 收尾
+    // 收尾（REMIX 分段缩短留白，让段间几乎不断）
     const lastEnd = S.cues.reduce((m, c) => Math.max(m, c.kind === 'hold' ? c.endT : c.t), 0);
+    const tail = O.noSave ? 0.15 : 0.6, hold = O.noSave ? 0.1 : 0.8;
     if (S.finishTimer >= 0) { if (t >= S.finishTimer) finish(); }
-    else if (S.cues.every(c => c.judged) && t > lastEnd + 0.6) S.finishTimer = t + 0.8;
+    else if (S.cues.every(c => c.judged) && t > lastEnd + tail) S.finishTimer = t + hold;
   }
 
   function finish() {
@@ -141,7 +158,7 @@ function makeRH(opts) {
     else { rating = '再练一次'; color = '#ff5555'; pass = false; }
     S.result = { score, perfect: p, good: g, miss: m, maxCombo: S.maxCombo, rating, color, pass };
     const lv = getLevel(O.id);
-    if (lv) S.gain = Save.recordResult(lv.id, lv.index, S.result);
+    if (lv && !O.noSave) S.gain = Save.recordResult(lv.id, lv.index, S.result);
     if (O.onFinish) O.onFinish(S, S.result);
   }
 
@@ -354,8 +371,8 @@ function makeRH(opts) {
   }
 
   return {
-    S, O,
-    onEnter() { S.phase = 'idle'; S.result = null; S.cues = []; S.runtime = {}; S.hold = null; if (O.onStart) O.onStart(S); if (O.onEnter) O.onEnter(S); },
+    S, O, btnBack, btnStart,
+    onEnter() { S.phase = 'idle'; S.result = null; S.cues = []; S.songEv = []; S.drumEv = []; S.runtime = {}; S.hold = null; if (O.onStart) O.onStart(S); if (O.onEnter) O.onEnter(S); },
     onInput, onHoldEnd, update, render: draw,
     start,
   };
