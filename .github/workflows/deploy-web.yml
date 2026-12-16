@@ -28,9 +28,8 @@ jobs:
           cp index.html site/index.html
           # 浏览器版
           cp -r web/. site/web/
-          # 共用逻辑与素材（web/index.html 通过 ../ 相对引用）
+          # 共用逻辑（web/index.html 通过 ../ 相对引用；美术与音效全部程序生成，无素材目录）
           cp -r js site/js
-          cp -r images site/images
 
           # 防浏览器缓存：给所有 JS 引用追加 ?v=<提交号>，
           # 每次部署带新 query，浏览器自动拉取最新文件，无需手动强刷
