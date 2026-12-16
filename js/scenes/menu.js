@@ -76,14 +76,51 @@ const Menu = {
     }
   },
 
+  drawBackdrop(t) {
+    // 暖色天空 + 舞台感
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#ffe9b0'); g.addColorStop(0.45, '#ffc178'); g.addColorStop(1, '#ff927a');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    // 右上角放射光
+    ctx.save();
+    ctx.globalAlpha = 0.16;
+    Art.rays(W * 0.86, H * 0.08, H * 0.08, H * 0.9, 14, '#fff7d0', t * 0.05);
+    ctx.restore();
+    // 节奏波点弧线
+    ctx.save();
+    const arcCols = ['#9b6bd9', '#4a90d9', '#5cb85c', '#e8503a'];
+    for (let k = 0; k < 4; k++) {
+      const cx = W * 0.92, cy = H * 0.02, rad = H * (0.34 + k * 0.15);
+      const n = 26;
+      for (let i = 0; i <= n; i++) {
+        const ang = Math.PI * (0.56 + k * 0.07) + i * 0.036 + Math.sin(t * 0.4 + k) * 0.002;
+        const px = cx + Math.cos(ang) * rad, py = cy + Math.sin(ang) * rad;
+        if (py < H * 0.30) {
+          ctx.fillStyle = arcCols[k];
+          ctx.globalAlpha = 0.30;
+          ctx.beginPath(); ctx.arc(px, py, 3 + (i % 3) * 1.1, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+    }
+    ctx.restore();
+    // 飘动音符
+    const notes = [[0.07, 0.30], [0.22, 0.20], [0.40, 0.06], [0.58, 0.19], [0.72, 0.31], [0.93, 0.32]];
+    for (let i = 0; i < notes.length; i++) {
+      const nx = W * notes[i][0], ny = H * (notes[i][1] + Math.sin(t * 0.9 + i * 1.4) * 0.012);
+      ctx.save();
+      ctx.translate(nx, ny); ctx.rotate(Math.sin(t * 0.6 + i) * 0.22);
+      ctx.fillStyle = i % 2 ? 'rgba(255,255,255,.55)' : 'rgba(120,60,120,.30)';
+      ctx.beginPath(); ctx.ellipse(0, 0, 7, 5, -0.35, 0, Math.PI * 2); ctx.fill();
+      ctx.fillRect(5.5, -17, 2.6, 17);
+      ctx.beginPath(); ctx.moveTo(8, -17); ctx.quadraticCurveTo(17, -12, 14, -5); ctx.quadraticCurveTo(15, -11, 8, -12); ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+  },
+
   render() {
     ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
     ctx.clearRect(0, 0, W, H);
-    Art.backdrop('#fff3d6', '#ffd9a0', null);
-    for (let i = 0; i < 14; i++) {
-      const x = (i * 137) % W, y = (i * 89) % Math.round(H * 0.22);
-      Art.circle(x, y, 6 + (i % 3) * 4, 'rgba(255,255,255,.35)');
-    }
+    this.drawBackdrop(nowSec());
     this.drawTitle();
     this.drawRank();
     this.drawChips();
@@ -94,41 +131,45 @@ const Menu = {
   },
 
   drawTitle() {
-    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-    const x = W * 0.05, y = H * 0.13;
-    ctx.font = `bold ${Math.max(24, Math.round(H * 0.068))}px sans-serif`;
-    ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(120,70,20,.22)';
-    ctx.strokeText('奇迹之星 · 节奏乐园', x, y);
-    ctx.fillStyle = '#e8503a'; ctx.fillText('奇迹之星 · 节奏乐园', x, y);
-    ctx.font = `${Math.max(10, Math.round(H * 0.025))}px sans-serif`;
-    ctx.fillStyle = 'rgba(90,60,20,.75)';
-    ctx.fillText('按《节奏天国 奇迹之星》80 关结构复刻 · 美术与音乐全部原创', x, y + Math.max(14, H * 0.035));
+    const x = W * 0.05, y = H * 0.115;
+    const size = Math.max(26, Math.round(H * 0.07));
+    const tg = ctx.createLinearGradient(0, y - size * 0.5, 0, y + size * 0.5);
+    tg.addColorStop(0, '#fffbe8'); tg.addColorStop(0.55, '#ffe680'); tg.addColorStop(1, '#ffb13d');
+    Art.text('奇迹之星 · 节奏乐园', x, y, size, tg, { align: 'left', lw: Math.round(size * 0.20), stroke: INK });
+    // 副标题胶囊
+    const sfs = Math.max(10, Math.round(H * 0.022));
+    const stxt = 'RHYTHM PARADISE · 80 关原创节奏合集';
+    ctx.font = '800 ' + sfs + 'px "PingFang SC","Microsoft YaHei",sans-serif';
+    const sw = ctx.measureText(stxt).width + 26, sh = Math.max(20, H * 0.044);
+    const sx = x + 2, sy = y + size * 0.42;
+    ctx.fillStyle = 'rgba(35,33,43,.78)';
+    roundRect(sx, sy, sw, sh, sh / 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1.5; roundRect(sx, sy, sw, sh, sh / 2); ctx.stroke();
+    ctx.fillStyle = '#ffe9a8'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.fillText(stxt, sx + 13, sy + sh / 2 + 1);
   },
 
   drawRank() {
     const info = Save.rankInfo();
-    const bw = W * 0.30, bh = Math.max(30, H * 0.075);
-    const x = W * 0.62, y = H * 0.055;
-    ctx.fillStyle = 'rgba(255,255,255,.75)';
-    roundRect(x, y, bw, bh, 10); ctx.fill();
-    ctx.strokeStyle = 'rgba(232,80,58,.4)'; ctx.lineWidth = 1.5;
-    roundRect(x, y, bw, bh, 10); ctx.stroke();
+    const bw = W * 0.285, bh = Math.max(44, H * 0.095);
+    const x = W * 0.615, y = H * 0.045;
+    Art.panel(x, y, bw, bh, 14, 'rgba(255,252,244,.90)', INK);
     ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
-    ctx.fillStyle = '#e8503a';
-    ctx.font = `bold ${Math.max(13, Math.round(H * 0.032))}px sans-serif`;
-    ctx.fillText('★ ' + info.cur.name, x + 12, y + bh / 2 - 7);
-    ctx.fillStyle = 'rgba(90,60,20,.85)';
-    ctx.font = `${Math.max(10, Math.round(H * 0.022))}px sans-serif`;
-    ctx.fillText(`节奏点 ${Save.data.rankPoints}`, x + 12, y + bh / 2 + 10);
-    const px = x + bw * 0.44, pw = bw * 0.52, ph = 6, py = y + bh / 2 - ph / 2;
-    ctx.fillStyle = 'rgba(90,60,20,.15)';
+    ctx.fillStyle = '#b8862a'; ctx.font = '900 ' + Math.max(13, Math.round(H * 0.030)) + 'px "PingFang SC","Microsoft YaHei",sans-serif';
+    ctx.fillText('★ ' + info.cur.name, x + 14, y + bh * 0.34);
+    ctx.fillStyle = 'rgba(90,60,20,.85)'; ctx.font = '700 ' + Math.max(9, Math.round(H * 0.020)) + 'px "PingFang SC","Microsoft YaHei",sans-serif';
+    ctx.fillText('节奏点 ' + Save.data.rankPoints, x + 14, y + bh * 0.72);
+    const px = x + bw * 0.46, pw = bw * 0.50, ph = 7, py = y + bh * 0.42;
+    ctx.fillStyle = 'rgba(90,60,20,.16)';
     roundRect(px, py, pw, ph, ph / 2); ctx.fill();
-    ctx.fillStyle = '#5cb85c';
+    const pg = ctx.createLinearGradient(px, 0, px + pw, 0);
+    pg.addColorStop(0, '#8fd14f'); pg.addColorStop(1, '#3f9e3f');
+    ctx.fillStyle = pg;
     roundRect(px, py, Math.max(ph, pw * Math.max(0, Math.min(1, info.pct))), ph, ph / 2); ctx.fill();
-    ctx.fillStyle = 'rgba(90,60,20,.7)';
-    ctx.font = `${Math.max(9, Math.round(H * 0.018))}px sans-serif`;
+    ctx.fillStyle = 'rgba(90,60,20,.72)';
+    ctx.font = '600 ' + Math.max(8, Math.round(H * 0.017)) + 'px "PingFang SC","Microsoft YaHei",sans-serif';
     ctx.textAlign = 'right';
-    ctx.fillText(info.next ? `距${info.next.name} ${Math.round(info.pct * 100)}%` : '已达最高段位', x + bw - 10, y + bh / 2 + 12);
+    ctx.fillText(info.next ? '距' + info.next.name + ' ' + Math.round(info.pct * 100) + '%' : '已达最高段位', x + bw - 12, py + ph + Math.max(8, H * 0.018));
     ctx.textAlign = 'left';
   },
 
@@ -138,22 +179,36 @@ const Menu = {
       const on = c.world === this.world;
       const stages = levelsOfWorld(c.world);
       const done = stages.filter(s => { const b = Save.bestOf(s.id); return b && b.rating && b.rating !== '再练一次'; }).length;
-      ctx.fillStyle = on ? '#e8503a' : (done === stages.length ? 'rgba(92,184,92,.85)' : 'rgba(255,255,255,.8)');
+      const full = done === stages.length;
+      // 底部厚边
+      ctx.fillStyle = INK;
+      roundRect(c.x - 1, c.y - 1, c.w + 2, c.h + 4, 9); ctx.fill();
+      const g = ctx.createLinearGradient(0, c.y, 0, c.y + c.h);
+      if (on) { g.addColorStop(0, '#ff7a4d'); g.addColorStop(1, '#e8503a'); }
+      else if (full) { g.addColorStop(0, '#8fd65f'); g.addColorStop(1, '#5cb85c'); }
+      else { g.addColorStop(0, '#fffdf6'); g.addColorStop(1, '#ffe9c4'); }
+      ctx.fillStyle = g;
       roundRect(c.x, c.y, c.w, c.h, 8); ctx.fill();
-      ctx.fillStyle = on ? '#fff' : '#5a3c14';
-      ctx.font = `bold ${Math.max(11, Math.round(c.h * 0.46))}px sans-serif`;
+      if (!on && !full) {
+        ctx.strokeStyle = 'rgba(35,33,43,.65)'; ctx.lineWidth = 1.8;
+        roundRect(c.x, c.y, c.w, c.h, 8); ctx.stroke();
+      }
+      ctx.fillStyle = on ? '#fff' : '#4a3416';
+      ctx.font = '900 ' + Math.max(12, Math.round(c.h * 0.48)) + 'px "PingFang SC","Microsoft YaHei",sans-serif';
       ctx.fillText(String(c.world), c.x + c.w / 2, c.y + c.h / 2 + 1);
     }
   },
 
   drawWorldLabel() {
     ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#5a3c14';
-    ctx.font = `bold ${Math.max(14, Math.round(H * 0.036))}px sans-serif`;
-    ctx.fillText(`第 ${this.world} 组`, W * 0.05, H * 0.325);
-    ctx.fillStyle = 'rgba(90,60,20,.6)';
-    ctx.font = `${Math.max(10, Math.round(H * 0.024))}px sans-serif`;
-    ctx.fillText(this.world === 16 ? 'REMIX 16~20 · 前面所有节奏型的总混演' : '4 个小游戏 + 1 个 REMIX', W * 0.05 + Math.max(70, W * 0.085), H * 0.325);
+    const y = H * 0.322;
+    ctx.fillStyle = '#e8503a';
+    roundRect(W * 0.05, y - Math.max(8, H * 0.018), 6, Math.max(16, H * 0.036), 3); ctx.fill();
+    const fs = Math.max(15, Math.round(H * 0.038));
+    Art.text('第 ' + this.world + ' 组', W * 0.05 + 14, y, fs, '#fff8e6', { align: 'left', lw: Math.round(fs * 0.20), stroke: INK });
+    ctx.font = '700 ' + Math.max(10, Math.round(H * 0.022)) + 'px "PingFang SC","Microsoft YaHei",sans-serif';
+    ctx.fillStyle = 'rgba(45,30,10,.72)';
+    ctx.fillText(this.world === 16 ? 'REMIX 16~20 · 前面所有节奏型的总混演' : '4 个小游戏 + 1 个 REMIX', W * 0.05 + fs * 2.6 + 26, y + 1);
   },
 
   drawCard(c) {
@@ -161,54 +216,87 @@ const Menu = {
     const ready = c.unlocked && !!lv.impl;
     const locked = !c.unlocked;
     ctx.save();
-    ctx.fillStyle = ready ? 'rgba(255,255,255,.94)' : 'rgba(120,100,80,.22)';
-    roundRect(r.x, r.y, r.w, r.h, 14); ctx.fill();
+    // 投影
+    ctx.fillStyle = 'rgba(60,30,20,.28)';
+    roundRect(r.x + 2, r.y + 5, r.w, r.h, 16); ctx.fill();
+    // 卡片底色
+    const cg = ctx.createLinearGradient(0, r.y, 0, r.y + r.h);
     if (ready) {
-      ctx.strokeStyle = lv.remix ? 'rgba(155,107,217,.7)' : 'rgba(232,80,58,.5)';
-      ctx.lineWidth = 2;
-      roundRect(r.x, r.y, r.w, r.h, 14); ctx.stroke();
+      if (lv.remix) { cg.addColorStop(0, '#fff7ff'); cg.addColorStop(1, '#eadcff'); }
+      else { cg.addColorStop(0, '#fffdf8'); cg.addColorStop(1, '#ffedcd'); }
+    } else { cg.addColorStop(0, 'rgba(230,216,200,.85)'); cg.addColorStop(1, 'rgba(196,176,156,.85)'); }
+    ctx.fillStyle = cg;
+    roundRect(r.x, r.y, r.w, r.h, 14); ctx.fill();
+    // 描边
+    ctx.strokeStyle = ready ? INK : 'rgba(70,56,40,.55)';
+    ctx.lineWidth = ready ? 2.6 : 2;
+    roundRect(r.x, r.y, r.w, r.h, 14); ctx.stroke();
+    if (ready) {
+      // 顶部色条
+      ctx.save();
+      roundRect(r.x, r.y, r.w, r.h, 14); ctx.clip();
+      ctx.fillStyle = lv.remix ? '#9b6bd9' : '#ffb63f';
+      ctx.fillRect(r.x, r.y, r.w, Math.max(5, H * 0.012));
+      // 高光斜带
+      ctx.fillStyle = 'rgba(255,255,255,.18)';
+      ctx.beginPath();
+      ctx.moveTo(r.x - 20, r.y + r.h * 0.10); ctx.lineTo(r.x + r.w * 0.55, r.y); ctx.lineTo(r.x + r.w * 0.30, r.y); ctx.lineTo(r.x - 20, r.y + r.h * 0.22); ctx.closePath(); ctx.fill();
+      ctx.restore();
     }
+    // 图标底盘
     const cx = r.x + r.w / 2;
-    const s = Math.min(r.w, r.h) * 0.30;
-    ctx.globalAlpha = ready ? 1 : 0.4;
-    this.drawIcon(lv, cx, r.y + r.h * 0.30, s);
+    const s = Math.min(r.w, r.h) * 0.31;
+    const iconY = r.y + r.h * 0.29;
+    ctx.globalAlpha = ready ? 1 : 0.45;
+    Art.circle(cx, iconY, s * 0.98, ready ? (lv.remix ? 'rgba(155,107,217,.16)' : 'rgba(255,190,80,.22)') : 'rgba(120,100,80,.18)');
+    this.drawIcon(lv, cx, iconY, s);
     ctx.globalAlpha = 1;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     // 编号
-    ctx.fillStyle = ready ? '#e8503a' : 'rgba(90,70,50,.55)';
-    ctx.font = `bold ${Math.max(11, Math.round(H * 0.026))}px sans-serif`;
-    ctx.fillText(`${lv.world}-${lv.stage}`, cx, r.y + r.h * 0.50);
+    ctx.font = '900 ' + Math.max(12, Math.round(H * 0.027)) + 'px "PingFang SC","Microsoft YaHei",sans-serif';
+    ctx.fillStyle = ready ? (lv.remix ? '#7a4fc0' : '#e8503a') : 'rgba(70,56,40,.6)';
+    ctx.fillText(lv.world + '-' + lv.stage, cx, r.y + r.h * 0.505);
     // 名称
-    ctx.fillStyle = ready ? '#5a3c14' : 'rgba(90,70,50,.6)';
-    ctx.font = `bold ${Math.max(12, Math.round(H * 0.030))}px sans-serif`;
+    ctx.fillStyle = ready ? '#3a2a12' : 'rgba(60,48,36,.7)';
+    ctx.font = '900 ' + Math.max(13, Math.round(H * 0.031)) + 'px "PingFang SC","Microsoft YaHei",sans-serif';
     ctx.fillText(lv.name, cx, r.y + r.h * 0.60);
     if (lv.en) {
-      ctx.fillStyle = 'rgba(90,60,20,.5)';
-      ctx.font = `${Math.max(8, Math.round(H * 0.018))}px sans-serif`;
-      ctx.fillText(lv.en, cx, r.y + r.h * 0.67);
+      ctx.fillStyle = 'rgba(80,56,24,.58)';
+      ctx.font = '600 ' + Math.max(8, Math.round(H * 0.018)) + 'px "PingFang SC","Microsoft YaHei",sans-serif';
+      ctx.fillText(lv.en, cx, r.y + r.h * 0.665);
     }
     if (ready) {
-      const stars = c.best ? (c.best.rating === '完美演出' ? 3 : c.best.rating === '合格通过' ? 2 : 1) : 0;
+      const stars = c.best ? (c.best.rating === '完美演出' ? 3 : c.best.rating === '合格通过' ? 2 : 0) : 0;
       for (let i = 0; i < 3; i++) {
-        Art.star(cx + (i - 1) * s * 0.5, r.y + r.h * 0.80, s * 0.20, i < stars ? '#ffcf3f' : 'rgba(90,60,20,.15)');
+        Art.star(cx + (i - 1) * s * 0.52, r.y + r.h * 0.79, s * 0.21, i < stars ? '#ffcf3f' : 'rgba(90,60,20,.15)');
       }
       if (c.best && c.best.score > 0) {
-        ctx.fillStyle = 'rgba(90,60,20,.6)';
-        ctx.font = `${Math.max(9, Math.round(H * 0.02))}px sans-serif`;
-        ctx.textAlign = 'right';
-        ctx.fillText(String(c.best.score), r.x + r.w - 8, r.y + 12);
+        const txt = '最高 ' + c.best.score;
+        ctx.font = '800 ' + Math.max(8, Math.round(H * 0.018)) + 'px "PingFang SC","Microsoft YaHei",sans-serif';
+        const bw = ctx.measureText(txt).width + 14, bh = Math.max(16, H * 0.034);
+        ctx.fillStyle = 'rgba(35,33,43,.72)';
+        roundRect(r.x + r.w - bw - 7, r.y + r.h * 0.035, bw, bh, bh / 2); ctx.fill();
+        ctx.fillStyle = '#ffe066'; ctx.textAlign = 'center';
+        ctx.fillText(txt, r.x + r.w - 7 - bw / 2, r.y + r.h * 0.035 + bh / 2 + 1);
         ctx.textAlign = 'center';
       }
+      if (lv.remix) {
+        ctx.fillStyle = '#9b6bd9';
+        ctx.font = '900 ' + Math.max(8, Math.round(H * 0.02)) + 'px "PingFang SC","Microsoft YaHei",sans-serif';
+        ctx.fillText('REMIX', cx, r.y + r.h * 0.92);
+      }
     } else {
-      ctx.fillStyle = 'rgba(90,70,50,.7)';
-      ctx.font = `${Math.max(10, Math.round(H * 0.024))}px sans-serif`;
-      ctx.fillText(locked ? '未解锁' : '制作中', cx, r.y + r.h * 0.80);
+      ctx.fillStyle = 'rgba(70,56,40,.75)';
+      ctx.font = '800 ' + Math.max(10, Math.round(H * 0.024)) + 'px "PingFang SC","Microsoft YaHei",sans-serif';
+      ctx.fillText(locked ? '未解锁' : '制作中', cx, r.y + r.h * 0.78);
       if (locked) {
-        const ly = r.y + r.h * 0.90;
-        ctx.strokeStyle = 'rgba(90,70,50,.6)'; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.arc(cx, ly - s * 0.12, s * 0.14, Math.PI, 0); ctx.stroke();
-        ctx.fillStyle = 'rgba(90,70,50,.6)';
-        roundRect(cx - s * 0.2, ly - s * 0.12, s * 0.4, s * 0.3, 3); ctx.fill();
+        const ly = r.y + r.h * 0.88;
+        ctx.strokeStyle = 'rgba(70,56,40,.7)'; ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.arc(cx, ly - s * 0.10, s * 0.15, Math.PI, 0); ctx.stroke();
+        ctx.fillStyle = 'rgba(70,56,40,.72)';
+        roundRect(cx - s * 0.22, ly - s * 0.10, s * 0.44, s * 0.32, 4); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,.5)';
+        ctx.beginPath(); ctx.arc(cx, ly + s * 0.03, s * 0.055, 0, Math.PI * 2); ctx.fill();
       }
     }
     ctx.restore();
@@ -493,36 +581,48 @@ const Menu = {
     const m = this.muteRect();
     const r = Math.min(m.w, m.h) / 2;
     const cx = m.x + m.w / 2, cy = m.y + m.h / 2;
+    ctx.fillStyle = 'rgba(60,30,20,.28)';
+    ctx.beginPath(); ctx.arc(cx + 1, cy + 3, r, 0, Math.PI * 2); ctx.fill();
     ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.fill();
-    ctx.strokeStyle = 'rgba(232,80,58,.4)'; ctx.lineWidth = 1.5; ctx.stroke();
+    const mg = ctx.createLinearGradient(0, cy - r, 0, cy + r);
+    mg.addColorStop(0, '#fffdf6'); mg.addColorStop(1, '#ffe9c4');
+    ctx.fillStyle = mg; ctx.fill();
+    ctx.strokeStyle = INK; ctx.lineWidth = 2.4; ctx.stroke();
     ctx.save();
     ctx.translate(cx, cy);
-    ctx.fillStyle = '#5a3c14';
+    ctx.fillStyle = '#3a2a12';
     ctx.beginPath();
-    ctx.moveTo(-r * 0.35, -r * 0.18);
-    ctx.lineTo(-r * 0.1, -r * 0.18);
-    ctx.lineTo(r * 0.28, -r * 0.42);
-    ctx.lineTo(r * 0.28, r * 0.42);
-    ctx.lineTo(-r * 0.1, r * 0.18);
-    ctx.lineTo(-r * 0.35, r * 0.18);
+    ctx.moveTo(-r * 0.36, -r * 0.18);
+    ctx.lineTo(-r * 0.12, -r * 0.18);
+    ctx.lineTo(r * 0.26, -r * 0.42);
+    ctx.lineTo(r * 0.26, r * 0.42);
+    ctx.lineTo(-r * 0.12, r * 0.18);
+    ctx.lineTo(-r * 0.36, r * 0.18);
     ctx.closePath(); ctx.fill();
     if (!Save.data.muted) {
-      ctx.strokeStyle = '#5a3c14'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(r * 0.28, 0, r * 0.42, -0.7, 0.7); ctx.stroke();
+      ctx.strokeStyle = '#3a2a12'; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(r * 0.24, 0, r * 0.42, -0.7, 0.7); ctx.stroke();
     } else {
-      ctx.strokeStyle = '#e8503a'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.moveTo(-r * 0.6, -r * 0.6); ctx.lineTo(r * 0.6, r * 0.6); ctx.stroke();
+      ctx.strokeStyle = '#e8503a'; ctx.lineWidth = 3.2; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(-r * 0.56, -r * 0.56); ctx.lineTo(r * 0.56, r * 0.56); ctx.stroke();
     }
     ctx.restore();
   },
 
   drawFoot() {
     const cleared = LEVELS.filter(l => { const b = Save.bestOf(l.id); return b && b.rating && b.rating !== '再练一次'; }).length;
-    ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-    ctx.fillStyle = 'rgba(90,60,20,.55)';
-    ctx.font = `${Math.max(10, Math.round(H * 0.022))}px sans-serif`;
-    ctx.fillText(`已通关 ${cleared} / ${LEVELS.length} · 通过一关解锁下一关 · 点上方数字切换组`, W / 2, H - H * 0.02);
+    const txt = '已通关 ' + cleared + ' / ' + LEVELS.length + ' · 通过一关解锁下一关 · 点上方数字切换组';
+    const fs = Math.max(10, Math.round(H * 0.022));
+    ctx.font = '700 ' + fs + 'px "PingFang SC","Microsoft YaHei",sans-serif';
+    const tw = ctx.measureText(txt).width + 30, th = Math.max(20, H * 0.044);
+    const tx = W / 2 - tw / 2, ty = H - th - Math.max(4, H * 0.012);
+    ctx.fillStyle = 'rgba(35,28,46,.62)';
+    roundRect(tx, ty, tw, th, th / 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.28)'; ctx.lineWidth = 1.5;
+    roundRect(tx, ty, tw, th, th / 2); ctx.stroke();
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#fff6e0';
+    ctx.fillText(txt, W / 2, ty + th / 2 + 1);
   },
 };
 

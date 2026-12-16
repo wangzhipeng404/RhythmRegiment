@@ -163,7 +163,8 @@ base → save → art → rh → remix → games/index → 各 game kit → 各 
 | `lead` | 0.9 | cue 默认提前量（秒），可被 pattern 的 `pre` 覆盖 |
 | `pattern` | `[]` | `{beat, kind:'tap'\|'hold'\|'dont', dur?, pre?, tag?}`；`beat` 可为小数（反拍） |
 | `song` | `[]` | `{b:拍, n:音阶序号 0~12}` 原创旋律，到点 `playSfx('n'+n)` |
-| `drums` | `null` | `{b:小节内拍, s:'kick'\|'hat'}`，每 4 拍循环铺到曲尾 |
+| `drums` | `null` | `{b:小节内拍, s:'kick'\|'hat'\|'snare'\|'shaker'}`，每 4 拍循环铺到曲尾 |
+| `accomp` | true | 有 `song` 时自动叠加 C–G–Am–F 和弦/贝斯/军鼓/沙锤伴奏；设 `false` 关闭 |
 | `readyBeats` | 4 | 开始后预备拍数（倒计时 4→3→2→GO!） |
 | `countLead` | 0.6 | 点开始到倒计时起点的秒数 |
 | `noSave` | false | true 时结算不写存档（REMIX 分段用） |
@@ -229,7 +230,7 @@ total = cues 中 kind !== 'rest' 的数量
 ### 5.6 返回对象
 
 `{ S, O, btnBack, btnStart, onEnter, onInput, onHoldEnd, update, render, start }`。
-`btnBack` 左上"‹ 选关"；`btnStart = globalThis.btnGo`。非 playing 阶段 `onInput` 走 UI：命中 back 回菜单、命中 start 开局/重开。core 自绘倒计时、HUD（SCORE/COMBO）、闪字、横幅、idle 标题层、结算层、back 按钮——**kit 只画场景**。
+`btnBack` 左上"‹ 选关"；`btnStart = globalThis.btnGo`。非 playing 阶段 `onInput` 走 UI：命中 back 回菜单、命中 start 开局/重开。**演奏期操作按钮**：左右下角各有一个与开始按钮同尺寸的按钮（`padL/padR`，左=镜像、右=原 `btnGo` 位置；含 10px 容错命中区），按关卡 pattern 自动标注——纯 tap 关两侧均为「点按」，含 hold 关为「按住」，tap+hold 混合关左「按住」（蓝色）右「点按」（橙色）；按下下沉 + 扩散圈，长按显示「按住中」与进度条，跟拍轻闪；倒计时与开演后 1.8s 在中间显示操作提示胶囊（点按/按住/忍住别点 · 也可点击屏幕任意处）。整屏任意位置点击依然有效，`S._padSide/_padDown/_padFlash/_padFlashSide` 仅作按钮视觉反馈，不影响判定。core 自绘全套卡通 UI——顶部暗幕 + 关卡徽章 + 脉动描边标题 + 玻璃说明卡 + 发光开始按钮（idle）、放射光环大数字倒计时、右上玻璃计分板 + 连击胶囊（连击提升时弹跳变金）、放大弹跳的判定闪字、金色缎带横幅、底部操作按钮与提示、旋转光芒 + 倾斜评级横幅 + 三星 + 数据面板 + 重试按钮（结算）——**kit 只画场景**。
 
 ---
 
@@ -335,26 +336,34 @@ const KitXxx = (function () {
 
 ### 8.2 API
 
+视觉基调：**粗墨线卡通**（ink `#23212b`）——所有实体形状带深色描边 + 顶部高光/底部暗面，人物为圆头圆身、点眼 + 腮红 + 鞋，靠近官方宣传图那种明快扁平卡通感（全部程序原创绘制）。
+
 | 调用 | 说明 |
 |---|---|
-| `Art.circle(x,y,r,fill)` | 实心圆 |
+| `Art.circle(x,y,r,fill)` | 实心圆；纯色且 `r>=9` 时自动叠顶部高光/底部暗面并加墨线描边 |
+| `Art.ball(x,y,r,fill,opt)` | 径向渐变球体 + 墨线 + 高光点 |
 | `Art.ring(x,y,r,color,w)` | 描边圆 |
 | `Art.rect(x,y,w,h,fill)` | 矩形 |
-| `Art.rrect(x,y,w,h,r,fill)` | 圆角矩形（内部用 `roundRect` + fill） |
-| `Art.limb(x,y,a,len,w,color)` | 圆头线段：从 (x,y) 沿**标准数学弧度** a 画 len 长 w 粗；0=向右，屏幕向下为正角 |
-| `Art.face(x,y,r,mood,ink)` | 脸：`happy/flat/ouch/sing` |
-| `Art.person(x,y,s,opt)` | 扁平小人，**(x,y)=脚底中心，s=全身高**；返回 `{hipY,shY,headCY,headR}` |
-| `Art.backdrop(c1,c2,groundY,ground)` | 竖向渐变天空 + 地面条；`groundY=null` 只画渐变 |
-| `Art.star(x,y,r,fill)` | 五角星（评级/装饰） |
+| `Art.rrect(x,y,w,h,r,fill)` | 圆角矩形；纯色且短边 `>=16` 时自动叠高光并加墨线描边 |
+| `Art.limb(x,y,a,len,w,color)` | 圆头线段：从 (x,y) 沿**标准数学弧度** a 画 len 长 w 粗；`w>=7` 且纯色时先画更粗的墨线底描边 |
+| `Art.face(x,y,r,mood,ink,opt)` | 脸：`happy/flat/ouch/sing`；点眼 + 眼神高光 + 腮红 + 眉 + 嘴；`opt.look` 控制瞳孔水平朝向；`ouch` 为 X 眼 + 汗滴 |
+| `Art.person(x,y,s,opt)` | 卡通小人（默认带地影/腿/鞋/躯干/腰带/手臂+手/颈/耳/头/可选头发）；**(x,y)=脚底中心，s=全身高**；返回 `{hipY,shY,headCY,headR}` |
+| `Art.backdrop(c1,c2,groundY,ground)` | 分层风景背景：天空渐变 + 光晕 + 星/日/云 + 两重远山 + 地面纹理（草/木/砖按颜色判定）+ 暗角；`groundY=null` 只画天空 |
+| `Art.star(x,y,r,fill)` | 五角星（评级/装饰）；纯色 `r>=10` 加墨线 |
+| `Art.rays(x,y,r1,r2,n,color,rot)` | 旋转放射光芒（结算/倒计时/菜单） |
+| `Art.panel(x,y,w,h,r,fill,stroke)` | 圆角面板（玻璃卡片/胶囊/横幅），fill 可为渐变对象 |
+| `Art.sparkle(x,y,r,color)` | 四角星闪光 |
+| `Art.text(str,x,y,size,fill,opt)` | 描边立体字；`opt:{stroke,lw,shadow,shadowColor,align,baseline}`，fill 可为渐变对象 |
+| `Art.mix / Art.shade / Art.lum` | 颜色混合 / 明暗调整 / 亮度计算 |
 
 ### 8.3 person 比例与角度约定
 
 ```
 hipY = y - 0.42s   shY = y - 0.72s   headCY = y - 0.86s   headR = 0.16s（opt.headR 可改）
-腿：从 hipY 沿 legL/legR 画 0.42s 长 0.10s 粗
-躯干：rrect(x-0.14s, shY, 0.28s, hipY-shY+0.05s)
-臂：从 (x±0.12s, shY+0.04s) 沿 armL/armR 画 0.32s 长 0.09s 粗
-opt: {body, head, mood, armL, armR, legL, legR, lean, headR}
+腿：从 hipY 沿 legL/legR 画 0.42s 长 0.10s 粗 + 鞋（颜色自动取躯干暗色）
+躯干：rrect(x-0.145s, shY, 0.29s, hipY-shY+0.055s)（opt.belt 可加腰带横条）
+臂：从肩部沿 armL/armR 画 0.32s 长 0.09s 粗 + 肤色圆手
+opt: {body, head, mood, armL, armR, legL, legR, lean, headR, hair, hairSide, look, belt}
 ```
 
 角度速查：垂下 ≈ 1.3~1.9；平举 ≈ 0 或 π；上举 ≈ -1.4；**举臂持物（手握竖直杆）≈ -1.1**（手落点约 `x+0.265s, y-0.965s`，伞杆/网杆对齐这里）；跳跃劈叉腿 ≈ 1.0 / 2.1。`lean` 为整体旋转（受击后仰用负值）。
@@ -373,7 +382,7 @@ opt: {body, head, mood, armL, armR, legL, legR, lean, headR}
 
 ### 9.1 `makeWav(freq, durSec, vol, type, freq2)`
 
-22050Hz 单声道 16bit WAV，返回 `ArrayBuffer`。类型：
+32000Hz 单声道 16bit WAV，返回 `ArrayBuffer`。类型：
 
 | type | 波形 | 包络 |
 |---|---|---|
@@ -383,15 +392,22 @@ opt: {body, head, mood, armL, armR, legL, legR, lean, headR}
 | `noise` | 白噪（固定种子 LCG） | 4ms 起音 + `exp(-4t/dur)` |
 | `sweep` | 正弦扫频 `freq→freq2` | 同 noise |
 | `click` | 基音+2.02 倍泛音，`exp(-105t)` | 同 noise |
-| `note` | 三角基音 + 0.28×八度正弦，`exp(-3t)` | 同 noise |
-
-`note` 的实际听感时长由内部 `exp(-3t)` 与外层 `exp(-4t/dur)` 共同决定：`dur 0.60` 时约响 0.3s。**改 `dur` 会同时改外层包络**，调旋律音色时两者一起看。
+| `note` | 方波/三角混合拨弦：0.60 三角 + 0.20 锯齿 + 0.16 八度 + 0.08 低八度，轻颤音 `exp(-3.4t)` | 自带 |
+| `pluck` | 同 `note`，衰减更快 `exp(-4.2t)` | 自带 |
+| `bass` | 正弦 + 三角 + 二倍频 + `tanh` 饱和 | 自带（起音 8ms / `exp(-2.8t)`） |
+| `chord` / `chordm` | 大三 / 小三和弦 + 八度，慢 LFO | 自带（起音 0.10s，尾 0.30s 释放） |
+| `kick` | 下扫正弦（`48 + freq·e^-30t`）+ 噪声击点 | 自带 |
+| `hat` | 一阶高通噪声 + 极快衰减 | 自带 |
+| `snare` | 噪声 + 190Hz 鼓腔 | 自带 |
+| `shaker` | 高通噪声 | 自带 |
 
 ### 9.2 现有音效名（`SFX_DEFS`）
 
-`tick tickGo whoosh zip ding flag pop gun stomp whistle sing kick hat chomp bark splash pa pi pu pe po`，外加旋律音 `n0~n12`。
+`tick tickGo whoosh zip ding flag pop gun stomp whistle sing kick hat snare shaker chomp bark splash pa pi pu pe po`，另有动作/提示音（`boing horn dink hop step jump sli ding2 goo bub popS popL throwV chop sneezeL sneezeS bounce dig boss flex alien1~3 beep crush call meep flit net charge thunder beep2 yum nasty ...`）、旋律音 `n0~n12`、和弦伴奏 `bass0~3`（C2/G2/A2/F2）与 `pad0~3`（C3/G3/Am3/F3）。
 
-语义约定：`tick/tickGo` 倒计时；`whoosh` 物件飞来/起势；`zip` 命中/收伞；`ding` PERFECT 追加；`flag` 失误；`kick/hat` 鼓；`pa pi pu pe po` 跳圈圈口号；`chomp/bark/splash` 动作音。
+语义约定：`tick/tickGo` 倒计时；`whoosh` 物件飞来/起势；`zip` 命中/收伞；`ding` PERFECT 追加；`flag` 失误；`kick/hat/snare/shaker` 鼓组；`bass*/pad*` 自动伴奏；`pa pi pu pe po` 跳圈圈口号；`chomp/bark/splash` 动作音。
+
+**自动伴奏**：`makeRH` 在 `buildCues` 里对有 `song` 且未设 `accomp:false` 的关卡自动铺底——按小节循环 C–G–Am–F 进行，`pad`+`bass`（每小节 1、3 拍与 3.5 拍）+ `snare`（2、4 拍）+ `shaker`（八分反拍）；仅落在 `beatRange` 内，供 REMIX 片段轮换正确截取。
 
 ### 9.3 旋律音阶 `n0~n12`（C4 起）
 
@@ -420,14 +436,15 @@ opt: {body, head, mood, armL, armR, legL, legR, lean, headR}
 ### 10.2 `js/scenes/menu.js`
 
 - `Menu = {world, cards, chips}`；`onEnter` 读 `Save.data.world` 并 `rebuild()`。
-- `chips`：16 个组号按钮（`y = H*0.235`）；当前组红底、全组通关绿底、其余白底。点击 `setWorld(w)` 会 persist。
+- `chips`：16 个组号按钮（`y = H*0.235`）；当前组橙色渐变、全组通关绿色渐变、其余米色，均带墨线描边。
 - `cards`：当前组 5 张（`cardRect(stage)`：左右 margin `W*0.05`、顶 `H*0.36`、高 `H*0.55`）。
-  - `ready = unlocked && lv.impl` → 白卡 + 图标 + 编号 + 中文名 + 英文名 + 三星（按 best.rating：完美 3 / 合格 2 / 其余 1）+ 右上角最高分。
+  - `ready = unlocked && lv.impl` → 米色渐变卡 + 顶部色条 + 图标圆底 + 编号 + 中文名 + 英文名 + 三星（按 best.rating：完美 3 / 合格 2 / 其余 1）+ 右上角最高分胶囊；REMIX 卡为紫色调。
   - 未解锁 → 灰卡 + "未解锁" + 锁形。
   - 已解锁但无 impl → 灰卡 + "制作中"。
+- 菜单背景：暖色渐变 + 旋转放射光 + 彩色点弧 + 漂浮音符（`nowSec()` 驱动漂移/倾斜）。
 - 点击卡片仅当 `ready` 才 `Scene.set('level', id)`。
 - `drawIcon(lv,x,y,s)`：switch id 画原创小图标；新关加 case，未加走默认 ♪ / REMIX 星形。
-- 顶部标题"奇迹之星 · 节奏乐园" + 副标题；右上段位条 + 喇叭静音；底部"已通关 x / 80 · 通过一关解锁下一关 · 点上方数字切换组"。
+- 顶部左对齐渐变大标题"奇迹之星 · 节奏乐园" + 深色胶囊副标题；右上段位卡（段位/节奏点/绿色进度条）；底部深色胶囊"已通关 x / 80 · 通过一关解锁下一关 · 点上方数字切换组"。
 
 ---
 
@@ -1109,6 +1126,7 @@ opt: {body, head, mood, armL, armR, legL, legR, lean, headR}
 ## 16. 素材与合规
 
 - 角色、场景、图标、旋律、鼓点、音效全部程序原创生成；仓库内无第三方图片/音频素材。
+- 视觉与听感升级（2026-12-16）同样为纯程序原创：粗墨线卡通原语（`Art.ball/rays/panel/sparkle/text` + 高光描边版 `circle/rrect/limb`）、分层风景 `backdrop`、卡通脸与小人、渐变描边 UI（菜单/待机/倒计时/HUD/闪字/横幅/结算）、波形合成旋律 + 自动和弦/贝斯/鼓组伴奏；未引入任何外部图片或音频文件，未拷贝官方素材。
 - 关卡名称与玩法机制参考原作公开攻略；**美术与音乐一律原创**，不提取、不临摹任天堂素材。
 - 军装风格元素一律采用通用军装：素帽无帽徽，画面保持无国旗/军徽/领章肩章/旗帜文字等国家或军队标志（项目既有素材约束）。
 - 攻略来源（机制考证用，§11 逐关规格的依据）：

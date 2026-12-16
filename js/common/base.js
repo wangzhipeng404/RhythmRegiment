@@ -50,7 +50,7 @@ const CACHE_DIR = `${wx.env.USER_DATA_PATH}/sfx_cache`;
 try { FS.mkdirSync(CACHE_DIR, true); } catch (e) {}
 
 function makeWav(freq, durSec, vol, type, freq2) {
-  const sampleRate = 22050;
+  const sampleRate = 32000;
   const n = Math.max(1, Math.round(sampleRate * durSec));
   const bytesPerSample = 2;
   const dataSize = n * bytesPerSample;
@@ -76,13 +76,16 @@ function makeWav(freq, durSec, vol, type, freq2) {
   v.setUint32(40, dataSize, true);
 
   const fadeSamples = Math.min(100, Math.floor(n * 0.2));
-  const decay = (type === 'noise' || type === 'sweep' || type === 'click' || type === 'note');
+  const decay = (type === 'noise' || type === 'sweep' || type === 'click' || type === 'note' || type === 'pluck' || type === 'hat' || type === 'snare');
   let phase = 0;
+  let prevNz = 0;
   let seed = 1234567;
   const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
   for (let i = 0; i < n; i++) {
     const t = i / sampleRate;
-    let s;
+    let s = 0;
+    let env = 1;
+    let customEnv = false;
     switch (type) {
       case 'triangle': {
         const p = (t * freq) % 1;
@@ -110,22 +113,95 @@ function makeWav(freq, durSec, vol, type, freq2) {
         s = (Math.sin(2 * Math.PI * freq * t) + 0.45 * Math.sin(2 * Math.PI * freq * 2.02 * t)) * e;
         break;
       }
-      case 'note': {
-        // 旋律音：三角波基音 + 八度泛音，快起音、指数衰减（原创合成音色）
+      case 'note':
+      case 'pluck': {
+        // 主旋律拨弦音色：三角波主体 + 锯齿泛音 + 八度/低八度垫底 + 轻微颤音
+        const vib = 1 + 0.0035 * Math.sin(2 * Math.PI * 5.6 * t) * Math.min(1, t * 5);
+        const f = freq * vib;
+        const p = (t * f) % 1;
+        const tri = 1 - 4 * Math.abs(p - 0.5);
+        const saw = 2 * p - 1;
+        const oct = Math.sin(2 * Math.PI * f * 2 * t);
+        const sub = Math.sin(2 * Math.PI * f * 0.5 * t);
+        s = 0.60 * tri + 0.20 * saw + 0.16 * oct + 0.08 * sub;
+        const tail = Math.min(1, Math.max(0, (durSec - t) / Math.max(0.001, durSec * 0.3)));
+        env = Math.min(1, t / 0.006) * Math.exp(-t * (type === 'note' ? 3.4 : 4.2)) * (0.55 + 0.45 * tail);
+        customEnv = true;
+        break;
+      }
+      case 'bass': {
+        // 圆润合成贝斯：基音 + 三角波 + 轻微饱和
         const p = (t * freq) % 1;
         const tri = 1 - 4 * Math.abs(p - 0.5);
-        s = (tri + 0.28 * Math.sin(2 * Math.PI * freq * 2 * t)) * Math.exp(-t * 3);
+        let val = 0.72 * Math.sin(2 * Math.PI * freq * t) + 0.42 * tri + 0.10 * Math.sin(2 * Math.PI * freq * 2 * t);
+        val = Math.tanh(val * 1.35) / 1.05;
+        s = val;
+        env = Math.min(1, t / 0.008) * Math.exp(-t * 2.8) * Math.min(1, (durSec - t) / 0.05);
+        customEnv = true;
+        break;
+      }
+      case 'chord':
+      case 'chordm': {
+        // 柔和合成铺底和弦：大三/小三和弦 + 八度
+        const third = type === 'chordm' ? 3 : 4;
+        const parts = [[1, 0.50], [Math.pow(2, third / 12), 0.32], [Math.pow(2, 7 / 12), 0.32], [2, 0.20]];
+        let val = 0;
+        const lfo = 0.12 * Math.sin(2 * Math.PI * 4.2 * t);
+        for (let k = 0; k < parts.length; k++) {
+          val += parts[k][1] * Math.sin(2 * Math.PI * freq * parts[k][0] * t + lfo);
+        }
+        s = val * 0.8;
+        env = Math.min(1, t / 0.10) * Math.min(1, Math.max(0, (durSec - t) / 0.30)) * (0.72 + 0.28 * Math.exp(-t * 1.2));
+        customEnv = true;
+        break;
+      }
+      case 'kick': {
+        // 底鼓：快速下扫基频 + 起音噪声打击
+        const f = 48 + (freq || 150) * Math.exp(-t * 30);
+        phase += 2 * Math.PI * f / sampleRate;
+        const click = Math.exp(-t * 240) * 0.35 * (rnd() * 2 - 1);
+        s = Math.sin(phase) * Math.exp(-t * 13) + click;
+        env = Math.min(1, t / 0.0015) * Math.min(1, (durSec - t) / 0.02);
+        customEnv = true;
+        break;
+      }
+      case 'hat': {
+        // 踩镲：高通噪声 + 极快衰减
+        const nz = rnd() * 2 - 1;
+        const hp = nz - prevNz; prevNz = nz;
+        const f = (freq || 0) > 0 ? Math.sin(2 * Math.PI * freq * t) * 0.4 : 0;
+        s = hp * 0.55 + f;
+        env = Math.min(1, t / 0.001) * Math.exp(-t * 95);
+        customEnv = true;
+        break;
+      }
+      case 'snare': {
+        // 军鼓：噪声 + 鼓腔基频
+        const nz = rnd() * 2 - 1;
+        const hp = nz - prevNz * 0.6; prevNz = nz;
+        s = hp * 0.68 + Math.sin(2 * Math.PI * (freq || 190) * t) * 0.42 * Math.exp(-t * 26);
+        env = Math.min(1, t / 0.002) * Math.exp(-t * 24);
+        customEnv = true;
+        break;
+      }
+      case 'shaker': {
+        const nz = rnd() * 2 - 1;
+        const hp = nz - prevNz; prevNz = nz;
+        s = hp * 0.5;
+        env = Math.min(1, t / 0.004) * Math.exp(-t * 70);
+        customEnv = true;
         break;
       }
       default:
         s = Math.sin(2 * Math.PI * freq * t) >= 0 ? 1 : -1;
     }
-    let env = 1;
-    if (decay) {
-      env = Math.min(1, i / (sampleRate * 0.004)) * Math.exp(-4 * t / durSec);
-    } else if (i < fadeSamples) env = i / fadeSamples;
-    else if (i > n - fadeSamples) env = (n - i) / fadeSamples;
-    v.setInt16(44 + i * 2, Math.round(s * env * vol * 32767), true);
+    if (!customEnv) {
+      if (decay) env = Math.min(1, i / (sampleRate * 0.004)) * Math.exp(-4 * t / durSec);
+      else if (i < fadeSamples) env = i / fadeSamples;
+      else if (i > n - fadeSamples) env = (n - i) / fadeSamples;
+    }
+    const val = Math.max(-1, Math.min(1, s * env * vol));
+    v.setInt16(44 + i * 2, Math.round(val * 32767), true);
   }
   return buf;
 }
@@ -142,8 +218,10 @@ const SFX_DEFS = {
   stomp:   { freq: 150,  freq2: 60,   dur: 0.10, vol: 0.30, type: 'sweep' },   // 踏步
   whistle: { freq: 1800, freq2: 2400, dur: 0.30, vol: 0.20, type: 'sweep' },   // 立定口令
   sing:    { freq: 660,  dur: 0.30, vol: 0.20, type: 'triangle' }, // 张嘴唱/嚼
-  kick:    { freq: 140,  freq2: 45,   dur: 0.13, vol: 0.30, type: 'sweep' },    // 底鼓
-  hat:     { freq: 0,    dur: 0.03, vol: 0.07, type: 'noise' },    // 踩镲
+  kick:    { freq: 150,  dur: 0.16, vol: 0.28, type: 'kick' },     // 底鼓
+  hat:     { freq: 0,    dur: 0.045, vol: 0.085, type: 'hat' },    // 踩镲
+  snare:   { freq: 190,  dur: 0.16, vol: 0.11, type: 'snare' },    // 军鼓
+  shaker:  { freq: 0,    dur: 0.045, vol: 0.045, type: 'shaker' }, // 沙锤
   chomp:   { freq: 0,    dur: 0.09, vol: 0.24, type: 'noise' },    // 咬/吃
   bark:    { freq: 520,  freq2: 240,  dur: 0.11, vol: 0.22, type: 'sweep' },    // 狗叫
   splash:  { freq: 0,    dur: 0.22, vol: 0.16, type: 'noise' },    // 淋雨/水花
@@ -222,7 +300,14 @@ const SFX_DEFS = {
 const NOTE_FREQS = [261.63, 293.66, 329.63, 349.23, 392.00, 440.00, 493.88,
                     523.25, 587.33, 659.25, 698.46, 783.99, 880.00];
 NOTE_FREQS.forEach((f, i) => {
-  SFX_DEFS['n' + i] = { freq: f, dur: 0.60, vol: 0.20, type: 'note' };
+  SFX_DEFS['n' + i] = { freq: f, dur: 0.55, vol: 0.17, type: 'pluck' };
+});
+// 自动伴奏：贝斯（C-G-Am-F 根音）与大三/小三铺底和弦
+[65.41, 98.00, 110.00, 87.31].forEach((f, i) => {
+  SFX_DEFS['bass' + i] = { freq: f, dur: 0.50, vol: 0.13, type: 'bass' };
+});
+[[130.81, 'chord'], [98.00, 'chord'], [110.00, 'chordm'], [87.31, 'chord']].forEach((it, i) => {
+  SFX_DEFS['pad' + i] = { freq: it[0], dur: 2.10, vol: 0.075, type: it[1] };
 });
 
 const SFX = {};
