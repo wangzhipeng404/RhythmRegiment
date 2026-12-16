@@ -92,7 +92,7 @@ globalThis.__auto = setInterval(() => {
   await cdp.send('Runtime.enable');
   await cdp.send('Page.enable');
 
-  for (let i = 0; i < 60; i++) {
+  for (let i = 0; i < 300; i++) {
     const ok = await cdp.eval(`!!(globalThis.Scene && globalThis.Scene.menu && globalThis.LEVELS)`).catch(() => false);
     if (ok) break;
     await sleep(300);

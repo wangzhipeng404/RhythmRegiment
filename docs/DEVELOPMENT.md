@@ -59,7 +59,7 @@
 | 目检截图 | `node tools/snap.js <id>[:play] ...` | 产出 `tools/shots/fix-*.png` |
 | 线上验收 | `RR_URL=https://wangzhipeng404.github.io/RhythmRegiment/web/index.html node tools/verify.js hoop` | 同一套 harness 打线上 |
 
-`tools/verify.js` 与 `tools/snap.js` 依赖本机 Chrome（默认路径 `C:/Program Files/Google/Chrome/Application/chrome.exe`，可用环境变量 `CHROME_PATH` 覆盖），通过 CDP 驱动 headless Chrome，**真实鼠标点击**右下角"开始"按钮，再按 cue 时刻自动演奏。截图与 Chrome profile 落在 `tools/shots/`、`tools/.chrome-*/`（已 gitignore）。`verify.js` 支持并发与留档环境变量：`RR_PORT`（CDP 端口，默认 9333）、`RR_PROFILE`（profile 目录，默认 `.chrome-verify`）、`RR_TAG`（截图文件名后缀）、`RR_LOG`（最终 JSON 另存路径），分块并行验收 80 关时使用（如 `RR_PORT=9341 RR_PROFILE=.chrome-vA RR_TAG=-A RR_LOG=... node tools/verify.js ...`）。
+`tools/verify.js` 与 `tools/snap.js` 依赖本机 Chrome（默认路径 `C:/Program Files/Google/Chrome/Application/chrome.exe`，可用环境变量 `CHROME_PATH` 覆盖），通过 CDP 驱动 headless Chrome，**真实鼠标点击**右下角"开始"按钮，再按 cue 时刻自动演奏。截图与 Chrome profile 落在 `tools/shots/`、`tools/.chrome-*/`（已 gitignore）。`verify.js` 支持并发与留档环境变量：`RR_PORT`（CDP 端口，默认 9333）、`RR_PROFILE`（profile 目录，默认 `.chrome-verify`）、`RR_TAG`（截图文件名后缀）、`RR_LOG`（最终 JSON 另存路径），分块并行验收 80 关时使用（如 `RR_PORT=9341 RR_PROFILE=.chrome-vA RR_TAG=-A RR_LOG=... node tools/verify.js ...`）；脚本启动等待最长 90 秒，兼容线上（GitHub Pages）逐脚本加载较慢的情况。
 
 竖屏打开浏览器会显示横屏引导遮罩，旋转后自动启动；桌面横屏直接启动。
 
