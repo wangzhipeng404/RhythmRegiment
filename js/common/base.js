@@ -152,6 +152,70 @@ const SFX_DEFS = {
   pu:      { freq: 440,  dur: 0.09, vol: 0.17, type: 'square' },   // ぷ
   pe:      { freq: 520,  dur: 0.09, vol: 0.17, type: 'square' },   // ぺ
   po:      { freq: 660,  dur: 0.14, vol: 0.22, type: 'triangle' }, // ぽ（玩家）
+  // ---- 第 2 组起新增动作 / 提示音 ----
+  boing:   { freq: 200,  freq2: 620,  dur: 0.12, vol: 0.22, type: 'sweep' },    // 弹射
+  horn:    { freq: 420,  dur: 0.15, vol: 0.20, type: 'square' },               // 喇叭
+  dink:    { freq: 1200, dur: 0.06, vol: 0.22, type: 'click' },                // 倒数 dink
+  hop:     { freq: 440,  dur: 0.07, vol: 0.20, type: 'note' },                 // hop
+  step:    { freq: 523,  dur: 0.07, vol: 0.20, type: 'note' },                 // step
+  jump:    { freq: 659,  dur: 0.10, vol: 0.24, type: 'note' },                 // JUMP
+  sli:     { freq: 330,  dur: 0.07, vol: 0.20, type: 'note' },                 // sli
+  ding2:   { freq: 440,  dur: 0.07, vol: 0.20, type: 'note' },                 // ding（滑铲口令）
+  goo:     { freq: 587,  dur: 0.12, vol: 0.24, type: 'note' },                 // GOO
+  bub:     { freq: 300,  freq2: 520,  dur: 0.09, vol: 0.18, type: 'sweep' },   // 气泡膨胀
+  popS:    { freq: 900,  dur: 0.05, vol: 0.22, type: 'square' },               // 小 pop
+  popL:    { freq: 0,    dur: 0.12, vol: 0.22, type: 'noise' },                // 长 pop
+  throwV:  { freq: 250,  freq2: 700,  dur: 0.14, vol: 0.18, type: 'sweep' },   // 抛菜
+  chop:    { freq: 700,  dur: 0.06, vol: 0.24, type: 'noise' },                // 切菜
+  sneezeL: { freq: 800,  freq2: 200,  dur: 0.50, vol: 0.24, type: 'sweep' },   // 长喷嚏
+  sneezeS: { freq: 900,  freq2: 300,  dur: 0.18, vol: 0.22, type: 'sweep' },   // 短喷嚏
+  bounce:  { freq: 380,  dur: 0.08, vol: 0.20, type: 'triangle' },             // 弹跳
+  dig:     { freq: 0,    dur: 0.10, vol: 0.18, type: 'noise' },                // 埋沙
+  boss:    { freq: 520,  dur: 0.16, vol: 0.22, type: 'square' },               // 头猫信号
+  flex:    { freq: 260,  dur: 0.09, vol: 0.20, type: 'sawtooth' },             // 绷肌肉
+  alien1:  { freq: 300,  freq2: 600,  dur: 0.16, vol: 0.20, type: 'sweep' },   // 外星呼叫
+  alien2:  { freq: 420,  freq2: 820,  dur: 0.16, vol: 0.20, type: 'sweep' },
+  alien3:  { freq: 520,  freq2: 980,  dur: 0.16, vol: 0.20, type: 'sweep' },
+  beep:    { freq: 880,  dur: 0.06, vol: 0.22, type: 'square' },               // 压罐 beep
+  crush:   { freq: 180,  freq2: 60,   dur: 0.20, vol: 0.26, type: 'noise' },   // 压扁
+  call:    { freq: 620,  dur: 0.14, vol: 0.20, type: 'square' },               // 舞者挂声
+  meep:    { freq: 1400, dur: 0.04, vol: 0.20, type: 'square' },               // 虫鸣
+  flit:    { freq: 500,  freq2: 1100, dur: 0.09, vol: 0.18, type: 'sweep' },   // 振翅
+  net:     { freq: 0,    dur: 0.08, vol: 0.22, type: 'noise' },                // 挥网
+  charge:  { freq: 200,  freq2: 1200, dur: 0.22, vol: 0.20, type: 'sweep' },   // 蓄雷
+  thunder: { freq: 0,    dur: 0.25, vol: 0.28, type: 'noise' },                // 雷击
+  beep2:   { freq: 1046, dur: 0.05, vol: 0.20, type: 'square' },               // 机器人 beep
+  yum:     { freq: 392,  freq2: 660,  dur: 0.16, vol: 0.20, type: 'triangle' },// 好布丁
+  nasty:   { freq: 440,  freq2: 180,  dur: 0.16, vol: 0.20, type: 'sawtooth' },// 坏家伙
+  laser:   { freq: 1800, freq2: 200,  dur: 0.20, vol: 0.22, type: 'sweep' },   // 激光
+  indicator: { freq: 1000, dur: 0.05, vol: 0.20, type: 'click' },              // 指示灯
+  wiper:   { freq: 0,    dur: 0.12, vol: 0.16, type: 'noise' },                // 雨刷扫过
+  chest:   { freq: 220,  dur: 0.09, vol: 0.22, type: 'triangle' },             // 停胸
+  head:    { freq: 330,  dur: 0.09, vol: 0.22, type: 'square' },               // 头球
+  go:      { freq: 440,  dur: 0.14, vol: 0.22, type: 'square' },               // GO / 停一拍
+  spin:    { freq: 300,  freq2: 900,  dur: 0.18, vol: 0.20, type: 'sweep' },   // SPIN
+  ghost:   { freq: 180,  freq2: 420,  dur: 0.22, vol: 0.18, type: 'sweep' },   // 幽灵飘入
+  slash:   { freq: 900,  freq2: 1600, dur: 0.07, vol: 0.24, type: 'noise' },   // 斩击
+  throwS:  { freq: 320,  freq2: 760,  dur: 0.10, vol: 0.18, type: 'sweep' },   // 抛棍
+  catchS:  { freq: 1000, dur: 0.06, vol: 0.22, type: 'click' },                // 接棍
+  clack:   { freq: 800,  dur: 0.05, vol: 0.22, type: 'click' },                // 木棍相碰
+  chain:   { freq: 1040, dur: 0.04, vol: 0.20, type: 'click' },                // 连续抓挂声
+  rope:    { freq: 0,    dur: 0.03, vol: 0.14, type: 'noise' },                // 跳绳
+  double:  { freq: 560,  dur: 0.09, vol: 0.20, type: 'square' },               // 双跳
+  oy:      { freq: 420,  dur: 0.14, vol: 0.20, type: 'square' },               // オイ
+  ay:      { freq: 660,  dur: 0.12, vol: 0.22, type: 'square' },               // エイ
+  boomerang: { freq: 320, freq2: 780, dur: 0.20, vol: 0.18, type: 'sweep' },   // 回旋镖
+  boom:    { freq: 0,    dur: 0.20, vol: 0.26, type: 'noise' },                // 爆裂
+  clap:    { freq: 0,    dur: 0.05, vol: 0.22, type: 'noise' },                // 击掌
+  call123: { freq: 523,  dur: 0.10, vol: 0.20, type: 'square' },               // 1,2,3 呼叫
+  call321: { freq: 392,  dur: 0.10, vol: 0.20, type: 'square' },               // 3,2,1 呼叫
+  stop:    { freq: 150,  dur: 0.12, vol: 0.22, type: 'square' },               // 停拍令
+  germFast:{ freq: 660,  dur: 0.09, vol: 0.20, type: 'square' },               // 快模式
+  germSlow:{ freq: 330,  dur: 0.24, vol: 0.20, type: 'square' },               // 慢模式
+  breath:  { freq: 0,    dur: 0.15, vol: 0.10, type: 'noise' },                // 呼吸
+  flapF:   { freq: 0,    dur: 0.04, vol: 0.16, type: 'noise' },                // 快振翅
+  flapS:   { freq: 0,    dur: 0.12, vol: 0.16, type: 'noise' },                // 慢振翅
+  lead:    { freq: 520,  dur: 0.16, vol: 0.20, type: 'triangle' },             // 头鸟呼叫
 };
 
 // 旋律音阶（C4 起 13 个音，供关卡 song 使用）

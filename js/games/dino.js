@@ -119,9 +119,16 @@ const KitDino = (function () {
         const k = (c.t - t) / c.pre;
         if (k > 1 || k < 0) continue;
         const p = 1 - k;
+        const hi = c.tag === 'high';
         const x = SX() + (mx - SX()) * p;
-        const y = SY() + (my - SY()) * p - Math.sin(p * Math.PI) * H * 0.07;
-        flower(x, y, H * 0.035, PETAL[Math.floor(c.beat) % PETAL.length], p * 5);
+        const y = SY() + (my - SY()) * p - Math.sin(p * Math.PI) * H * (hi ? 0.20 : 0.07);
+        const fr = H * (hi ? 0.040 : 0.035);
+        flower(x, y, fr, PETAL[Math.floor(c.beat) % PETAL.length], p * 5);
+        if (hi) {
+          ctx.globalAlpha = 0.55;
+          Art.ring(x, y, fr * 1.55, '#ffffff', 3);
+          ctx.globalAlpha = 1;
+        }
       }
       // 花瓣爆开
       for (const f of r.bits) {

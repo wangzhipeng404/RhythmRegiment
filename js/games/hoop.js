@@ -40,7 +40,7 @@ const KitHoop = (function () {
       if (bi !== r.lastBi) {
         r.lastBi = bi;
         const syl = bi % CYCLE;
-        if (syl < 4) playSfx(SFX_SYL[syl]);
+        if (syl < 4 && !(st.O && st.O.muteNpc)) playSfx(SFX_SYL[syl]);
       }
     },
 
@@ -67,12 +67,25 @@ const KitHoop = (function () {
       const phase = c ? (t - (c.t - (CYCLE - 1) * st.beatSec)) / st.beatSec : -1;
       const ps = H * 0.34;
 
-      // 四个 NPC：圈滚到谁面前谁跳
+      // 四个 NPC：圈滚到谁面前谁跳（hoop2 的同伴是肥皂泡，不喊口号）
       for (let i = 0; i < 4; i++) {
         const x = px + (i + 1) * sp;
         const at = 3 - i;                       // 该 NPC 被圈经过的 phase
         let h = 0;
         if (phase >= at && phase <= at + 1) h = Math.sin((phase - at) * Math.PI) * H * 0.10;
+        if (st.O && st.O.bubbles) {
+          const r0 = ps * 0.34;
+          const by = gy - ps * 0.52 - h;
+          ctx.save();
+          Art.circle(x, by, r0, 'rgba(180,225,255,.30)');
+          ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.arc(x, by, r0, 0, Math.PI * 2); ctx.stroke();
+          ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(x, by, r0 * 0.68, -2.4, -1.5); ctx.stroke();
+          Art.circle(x - r0 * 0.3, by - r0 * 0.25, r0 * 0.14, 'rgba(255,255,255,.85)');
+          ctx.restore();
+          continue;
+        }
         const speaking = phase >= at && phase < at + 0.6;
         Art.person(x, gy - h, ps, {
           body: NPC_COL[i], mood: speaking ? 'sing' : 'happy',

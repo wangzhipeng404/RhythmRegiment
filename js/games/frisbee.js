@@ -1,11 +1,12 @@
 //  1-3 飞盘 Frisbee
-//  你是一只狗。主人把飞盘扔出去，飞盘在空中飞两拍，
+//  你是一只狗。主人把飞盘扔出去，飞盘在空中飞七拍，
 //  到拍点时点击跳起接住；扔盘声就是起算的 cue。
 const KitFrisbee = (function () {
-  const BPM = 112, PRE_BEATS = 2;
+  const BPM = 112, PRE_BEATS = 7;
   const PRE = PRE_BEATS * 60 / BPM;
   const P = [];
-  [2, 6, 10, 14, 18, 22, 26, 30, 33, 35, 37, 39].forEach(b => P.push({ beat: b, kind: 'tap', pre: PRE }));
+  // 每 8 拍扔一盘（第 0 拍扔出），第 7 拍接住
+  [7, 15, 23, 31, 39].forEach(b => P.push({ beat: b, kind: 'tap', pre: PRE }));
 
   const SONG = [];
   for (let bar = 0; bar < 10; bar++) {
@@ -58,10 +59,19 @@ const KitFrisbee = (function () {
 
   return {
     id: 'frisbee', bpm: BPM, pattern: P, song: SONG, drums: DRUMS,
-    title: '飞盘', subtitle: ['你是狗：主人扔出飞盘后飞两拍', '到拍点点击跳起接住，后半段会变密'],
+    title: '飞盘', subtitle: ['你是狗：主人扔出飞盘后飞七拍', '数好拍点跳起接住，每 8 拍扔来一盘'],
     perfectWin: 0.085, goodWin: 0.17, missReach: 0.28,
 
-    onStart(st) { st.runtime = { jumpT: -9, ouch: 0, hold: 0, throwArm: 0, bits: [] }; },
+    onStart(st) {
+      const rng = st.O && st.O.beatRange;
+      const shift = rng ? rng[0] : 0;
+      const br = (st.O && st.O.blindRanges) || [];
+      st.runtime = {
+        jumpT: -9, ouch: 0, hold: 0, throwArm: 0, bits: [],
+        blind: false,
+        blindRanges: br.map(x => [x[0] - shift, x[1] - shift]),
+      };
+    },
 
     onCue(c, t, st) { st.runtime.throwArm = 0.35; playSfx('whoosh'); },
 
@@ -78,6 +88,12 @@ const KitFrisbee = (function () {
       if (r.ouch > 0) r.ouch -= dt;
       if (r.hold > 0) r.hold -= dt;
       if (r.throwArm > 0) r.throwArm -= dt;
+      if (st.phase === 'playing' && r.blindRanges && r.blindRanges.length) {
+        const bp = (t - st.playStart) / st.beatSec;
+        r.blind = r.blindRanges.some(x => bp >= x[0] && bp < x[1]);
+      } else {
+        r.blind = false;
+      }
       r.bits = r.bits.filter(f => t - f.t < 0.4);
     },
 
@@ -112,22 +128,32 @@ const KitFrisbee = (function () {
         Art.ring(MX(), MY() - jh, s * 0.16, '#b8382a', 3);
       }
 
-      // 飞行中的飞盘
-      for (const c of st.cues) {
-        if (!c.fired || c.judged) continue;
-        const k = (c.t - t) / c.pre;
-        if (k > 1 || k < 0) continue;
-        const p = 1 - k;
-        const x = SX() + (MX() - SX()) * p;
-        const y = SY() + (MY() - SY()) * p - Math.sin(p * Math.PI) * H * 0.16;
-        ctx.save();
-        ctx.translate(x, y); ctx.rotate(Math.sin(p * Math.PI * 2) * 0.35);
-        ctx.beginPath(); ctx.ellipse(0, 0, s * 0.26, s * 0.09, 0, 0, Math.PI * 2);
-        ctx.fillStyle = PAL.red; ctx.fill();
-        ctx.strokeStyle = '#b8382a'; ctx.lineWidth = 2; ctx.stroke();
-        ctx.beginPath(); ctx.ellipse(0, -s * 0.02, s * 0.16, s * 0.045, 0, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fill();
-        ctx.restore();
+      // 飞行中的飞盘（盲段隐藏，靠数拍）
+      if (!r.blind) {
+        for (const c of st.cues) {
+          if (!c.fired || c.judged) continue;
+          const k = (c.t - t) / c.pre;
+          if (k > 1 || k < 0) continue;
+          const p = 1 - k;
+          const x = SX() + (MX() - SX()) * p;
+          const y = SY() + (MY() - SY()) * p - Math.sin(p * Math.PI) * H * 0.16;
+          ctx.save();
+          ctx.translate(x, y); ctx.rotate(Math.sin(p * Math.PI * 2) * 0.35);
+          ctx.beginPath(); ctx.ellipse(0, 0, s * 0.26, s * 0.09, 0, 0, Math.PI * 2);
+          ctx.fillStyle = PAL.red; ctx.fill();
+          ctx.strokeStyle = '#b8382a'; ctx.lineWidth = 2; ctx.stroke();
+          ctx.beginPath(); ctx.ellipse(0, -s * 0.02, s * 0.16, s * 0.045, 0, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fill();
+          ctx.restore();
+        }
+      } else {
+        ctx.fillStyle = 'rgba(30,40,60,.75)';
+        ctx.font = `bold ${Math.round(H * 0.045)}px sans-serif`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('看不见盘！靠数拍接住', W * 0.5, H * 0.12);
+        // 模糊的云团遮住飞行路线
+        Art.circle(W * 0.48, H * 0.40, H * 0.11, 'rgba(190,205,220,.55)');
+        Art.circle(W * 0.57, H * 0.44, H * 0.09, 'rgba(190,205,220,.45)');
       }
       // 接住的光点
       for (const f of r.bits) {

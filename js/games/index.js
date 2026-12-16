@@ -10,7 +10,7 @@
 const STAGE_TABLE = [
   [1, 1, 'hoop',      '跳圈圈',     'Hoop Trundling',   '听 ぱ・ぴ・ぷ・ぺ，在最后的 ぽ 跳起钻圈'],
   [1, 2, 'umbrella',  '雨伞',       'Brolly Good Show', '拍点上开伞、拍点上收伞，两个时机都要准'],
-  [1, 3, 'frisbee',   '飞盘',       'Disc Dog',         '你是狗：飞盘空中飞两拍，到拍点跳起接住'],
+  [1, 3, 'frisbee',   '飞盘',       'Disc Dog',         '你是狗：飞盘空中飞七拍，到拍点跳起接住'],
   [1, 4, 'dino',      '那个的饵食', 'Feeding the Beast', '长颈龙吃花，人声曲子带反拍，别被正拍骗了'],
   [1, 5, 'remix1',    'REMIX 1',    'Remix 1',          '第 1 组四关连演，中途不停顿'],
 
@@ -54,7 +54,7 @@ const STAGE_TABLE = [
   [8, 2, 'sneezymoon2','哈湫月亮2','Sneezy Moon 2',      '变奏版：连续喷嚏段'],
   [8, 3, 'frogrocket2','呱呱火箭2','Ribbit Rocket 2',    '变奏版：落蛙更密'],
   [8, 4, 'dialogue2', '对话2',     'Alien Alphabet 2',   '变奏版：新增一种应答模式'],
-  [8, 5, 'remix8',    'REMIX 8',   'Remix 8',            '第 8 组四关连演'],
+  [8, 5, 'remix8',    'REMIX 8',   'Remix 8',            '正面 24 个基础关大混演，每段 4 小节轮换'],
 
   [9, 1, 'hoop2',     '跳圈圈2',   'Hoop Trundling 2',   '变奏版：口号更快，圈更密'],
   [9, 2, 'dancer2',   '舞者2',     'Backup Spotlight 2', '变奏版：加定格 pose'],
@@ -98,17 +98,17 @@ const STAGE_TABLE = [
   [15, 4, 'migratory2','候鸟2',    'Synchro Wings 2',    '变奏版：快速振翅改轻点'],
   [15, 5, 'remix15',  'REMIX 15',  'Remix 15',           '第 15 组四关连演'],
 
-  [16, 1, 'remix16',  'REMIX 16',  'Remix 16',           '前面所有节奏型的总混演 1'],
-  [16, 2, 'remix17',  'REMIX 17',  'Remix 17',           '前面所有节奏型的总混演 2'],
-  [16, 3, 'remix18',  'REMIX 18',  'Remix 18',           '前面所有节奏型的总混演 3'],
-  [16, 4, 'remix19',  'REMIX 19',  'Remix 19',           '前面所有节奏型的总混演 4'],
-  [16, 5, 'remix20',  'REMIX 20',  'Remix 20',           '前面所有节奏型的总混演 5'],
+  [16, 1, 'remix16',  'REMIX 16',  'Remix 16',           '7 段变奏混演：雨伞2、苹果肌2、对话2、跳圈圈2、三只螃蟹2、射门练习2、THE A2'],
+  [16, 2, 'remix17',  'REMIX 17',  'Remix 17',           '5 段变奏混演：雷云2、武士2、抓抓木棍2、回收2、打拍子2'],
+  [16, 3, 'remix18',  'REMIX 18',  'Remix 18',           '8 段变奏混演：滚滚行进2、轻轻接住2、跨栏2、飞盘2、射门练习2、雨刷2、食材准备2、屈伸菌2'],
+  [16, 4, 'remix19',  'REMIX 19',  'Remix 19',           '18 段变奏关卡轮换混演，每段 4 小节'],
+  [16, 5, 'remix20',  'REMIX 20',  'Remix 20',           '全部 30 个基础关原版总混演，曲速逐段抬升'],
 ];
 
 const LEVELS = STAGE_TABLE.map(row => ({
   world: row[0], stage: row[1], id: row[2], name: row[3], en: row[4], desc: row[5],
   index: (row[0] - 1) * 5 + row[1],
-  remix: row[1] === 5,
+  remix: row[1] === 5 || row[2].startsWith('remix'),
   impl: null,
 }));
 

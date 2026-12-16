@@ -47,25 +47,45 @@ function makeRH(opts) {
     runtime: {},
     finishTimer: -1,
     elapsedStart: 0,
+    O,
   };
 
   function now() { return nowSec(); }
   function beatSec() { return 60 / S.bpm; }
 
   function buildCues() {
-    S.cues = O.pattern.map(p => ({
-      beat: p.beat, kind: p.kind, dur: p.dur || 0, tag: p.tag || null,
-      pre: (p.pre != null ? p.pre : O.lead),
+    const rng = O.beatRange;                 // 片段截取 [from, to)：只保留区间内事件并平移到 0 拍
+    const shift = rng ? rng[0] : 0;
+    const inRange = b => !rng || (b >= rng[0] - 1e-6 && b < rng[1] - 1e-6);
+    const pat = (O.pattern || []).filter(p => inRange(p.beat)).map(p => {
+      let d = p.dur || 0;
+      if (rng && p.beat + d > rng[1]) d = Math.max(0, rng[1] - p.beat);
+      return { beat: p.beat - shift, kind: p.kind, dur: d, tag: p.tag || null, pre: (p.pre != null ? p.pre : O.lead) };
+    });
+    S.cues = pat.map(p => ({
+      beat: p.beat, kind: p.kind, dur: p.dur, tag: p.tag,
+      pre: p.pre,
       t: S.playStart + p.beat * beatSec(),
-      endT: S.playStart + (p.beat + (p.dur || 0)) * beatSec(),
+      endT: S.playStart + (p.beat + p.dur) * beatSec(),
       judged: false, fired: false, pressGrade: null, wrong: false,
     }));
-    const endBeat = O.pattern.reduce((m, p) => Math.max(m, p.beat + (p.dur || 0)), 0) + 4;
-    S.songEv = (O.song || []).map(n => ({ t: S.playStart + n.b * beatSec(), n: n.n, fired: false }));
+    const endBeat = pat.reduce((m, p) => Math.max(m, p.beat + p.dur), 0) + 4;
+    S.songEv = (O.song || []).filter(n => inRange(n.b)).map(n => ({ t: S.playStart + (n.b - shift) * beatSec(), n: n.n, fired: false }));
     S.drumEv = [];
     if (O.drums) {
-      for (let bar = 0; bar * 4 < endBeat; bar++) {
-        for (const d of O.drums) S.drumEv.push({ t: S.playStart + (bar * 4 + d.b) * beatSec(), s: d.s, fired: false });
+      if (rng) {
+        const firstBar = Math.floor(rng[0] / 4), lastBar = Math.ceil(rng[1] / 4);
+        for (let bar = firstBar; bar <= lastBar; bar++) {
+          for (const d of O.drums) {
+            const ab = bar * 4 + d.b;
+            if (!inRange(ab)) continue;
+            S.drumEv.push({ t: S.playStart + (ab - shift) * beatSec(), s: d.s, fired: false });
+          }
+        }
+      } else {
+        for (let bar = 0; bar * 4 < endBeat; bar++) {
+          for (const d of O.drums) S.drumEv.push({ t: S.playStart + (bar * 4 + d.b) * beatSec(), s: d.s, fired: false });
+        }
       }
     }
   }

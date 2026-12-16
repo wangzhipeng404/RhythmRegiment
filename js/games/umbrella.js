@@ -83,11 +83,16 @@ const KitUmbrella = (function () {
       Art.backdrop('#8fa6bd', '#5d7288', gy, '#4a5a6a');
       const r = st.runtime;
       const open = !!(st.hold && st.hold.cue);
+      const curCue = st.phase === 'playing'
+        ? st.cues.find(c => !c.judged && t >= c.t - st.beatSec * 1.2 && t <= c.endT + st.beatSec * 0.2)
+        : null;
+      const unison = !!(curCue && curCue.tag === 'unison');
       // 雨（开着的伞面会挡雨）
       const psN = ps * 0.92;
+      const npcOpen = unison && open ? true : r.npcOpen;
       const shelters = [];
       if (open) shelters.push({ cx: ux + ps * 0.10, r: ps * 0.50, top: gy - ps * 1.30 });
-      if (r.npcOpen) NPCX.forEach(f => shelters.push({ cx: W * f + psN * 0.10, r: psN * 0.50, top: gy - psN * 1.30 }));
+      if (npcOpen) NPCX.forEach(f => shelters.push({ cx: W * f + psN * 0.10, r: psN * 0.50, top: gy - psN * 1.30 }));
       ctx.strokeStyle = 'rgba(200,225,245,.55)'; ctx.lineWidth = 2;
       for (let i = 0; i < 46; i++) {
         const x = (i * 97) % W;
@@ -99,10 +104,10 @@ const KitUmbrella = (function () {
       NPCX.forEach((f, i) => {
         const x = W * f;
         Art.person(x, gy, ps * 0.92, {
-          body: CANOPY[i + 1], mood: r.npcOpen ? 'happy' : 'flat',
+          body: CANOPY[i + 1], mood: npcOpen ? 'happy' : 'flat',
           armL: 1.9, armR: -1.1,
         });
-        umbrella(x, gy, ps * 0.92, r.npcOpen, CANOPY[i + 1], false);
+        umbrella(x, gy, ps * 0.92, npcOpen, CANOPY[i + 1], false);
         if (r.ouch > 0) {
           ctx.fillStyle = 'rgba(40,40,50,.75)';
           ctx.font = `bold ${Math.round(H * 0.035)}px sans-serif`;
@@ -122,13 +127,20 @@ const KitUmbrella = (function () {
       ctx.fillText(open ? '开伞中' : '你', ux - ps * 0.55, gy - ps * 0.95);
       // 开/收提示
       if (st.phase === 'playing') {
-        const c = st.cues.find(c => !c.judged && t >= c.t - st.beatSec * 1.2 && t <= c.endT + st.beatSec * 0.2);
+        const c = curCue;
         if (c) {
           const nearOpen = Math.abs(t - c.t) < st.beatSec * 0.9;
-          const txt = open ? '到拍点松手收伞' : (nearOpen ? '按住开伞！' : '准备…');
-          ctx.fillStyle = 'rgba(255,255,255,.85)';
-          ctx.font = `${Math.round(H * 0.032)}px sans-serif`;
+          let txt = open ? '到拍点松手收伞' : (nearOpen ? '按住开伞！' : '准备…');
+          if (unison && open) txt = '齐奏！到拍点一起收伞';
+          ctx.fillStyle = unison ? '#ffe066' : 'rgba(255,255,255,.85)';
+          ctx.font = `bold ${Math.round(H * 0.032)}px sans-serif`;
           ctx.fillText(txt, W * 0.5, H * 0.14);
+        }
+        if (unison) {
+          ctx.fillStyle = 'rgba(255,224,102,.9)';
+          ctx.font = `bold ${Math.round(H * 0.05)}px sans-serif`;
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText('全 员 齐 奏', W * 0.5, H * 0.22);
         }
       }
     },

@@ -2,12 +2,37 @@
 //  REMIX 内核：把若干关卡（kit）连成一段不间断的混演。
 //  分段之间不做倒计时、不弹结算，音乐与画面直接切到下一段；
 //  连击跨段延续，成绩在整段结束后统一结算一次。
+//
+//  opts.bars = 4          → 每段只取该 kit 的 4 小节（16 拍）片段
+//  opts.loops = 3         → 逐周轮换全部 kit，第 w 周取第 w 个 4 小节片段
+//  opts.speedUpLastLoop   → 最后一整周曲速抬升（bpm × 1.12）
 // ============================================================
 
 function makeRemix(opts) {
   const kits = opts.kits;
-  const segTitles = kits.map(k => k.title || '');
-  const objs = kits.map(k => makeRH(Object.assign({}, k, {
+  const bars = opts.bars || 0;
+  const loops = bars ? (opts.loops || 1) : 1;
+  const segs = [];
+  if (bars) {
+    const len = bars * 4;
+    for (let l = 0; l < loops; l++) {
+      kits.forEach(k => {
+        const kk = Object.assign({}, k, { beatRange: [l * len, (l + 1) * len] });
+        if (opts.speedUpLastLoop && loops > 1 && l === loops - 1) {
+          kk.bpm = Math.round((k.bpm || 100) * 1.12);
+        }
+        if (opts.speedRamp) {
+          const mult = 1 + opts.speedRamp * segs.length;
+          kk.bpm = Math.round((k.bpm || 100) * mult);
+        }
+        segs.push(kk);
+      });
+    }
+  } else {
+    kits.forEach(k => segs.push(k));
+  }
+  const segTitles = segs.map(k => k.title || '');
+  const objs = segs.map(k => makeRH(Object.assign({}, k, {
     id: opts.id, noSave: true, readyBeats: 2, countLead: 0,
     title: opts.title, subtitle: opts.subtitle || [],
   })));
