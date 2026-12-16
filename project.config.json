@@ -1,7 +1,19 @@
 {
   "description": "Rhythm Regiment",
   "packOptions": {
-    "ignore": []
+    "ignore": [
+      { "type": "folder", "value": "tools" },
+      { "type": "folder", "value": "web" },
+      { "type": "folder", "value": "docs" },
+      { "type": "folder", "value": ".github" },
+      { "type": "folder", "value": ".git" },
+      { "type": "folder", "value": "node_modules" },
+      { "type": "file", "value": "README.md" },
+      { "type": "file", "value": "index.html" },
+      { "type": "file", "value": ".gitignore" },
+      { "type": "file", "value": ".eslintrc.js" },
+      { "type": "file", "value": "project.private.config.json" }
+    ]
   },
   "setting": {
     "urlCheck": false,

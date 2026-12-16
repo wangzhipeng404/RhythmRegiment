@@ -1101,6 +1101,7 @@ opt: {body, head, mood, armL, armR, legL, legR, lean, headR, hair, hairSide, loo
 - 部署：`.github/workflows/deploy-web.yml` 在 push master 时组装 `site/{index.html, web/, js/}`，并给 `wx-shim.js`、`boot.js`、`FILES` 里所有 `../js/*.js` 追加 `?v=<短sha>` 防缓存。**新增 js 文件无需改 workflow**（`cp -r js` 全量拷贝）。
 - 核对：Actions run 状态 success → 线上 `boot.js` 的 `v=` 等于本次 sha → 新文件 200 → headless 冒烟（§13）。
 - 微信端：用户拉取远端提交后在开发者工具编译验证；agent 不声称微信端已验证。
+- 微信上传忽略：`project.config.json` 的 `packOptions.ignore` 已排除开发目录/文件（`tools web docs .github .git node_modules` 及 `README.md index.html .gitignore .eslintrc.js project.private.config.json`），上传包只含 `game.js / game.json / project.config.json / js/**`。临时产物（`tools/.chrome-*`、`tools/shots`、日志、空目录）及时删除，不留在仓库。
 
 ---
 
