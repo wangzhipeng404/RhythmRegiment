@@ -1,11 +1,11 @@
-# 奇迹之星 · 节奏乐园 —— 开发文档
+# 节奏天团 —— 开发文档
 
 面向接手开发的工程师 / coding agent。本文档自包含：读完即可在不追加提问的情况下新增关卡、变奏版与 REMIX，并完成本地验证、提交、部署与线上核对。
 
 - 仓库：`RhythmRegiment`（GitHub `wangzhipeng404/RhythmRegiment`，分支 `master`）
 - 线上：https://wangzhipeng404.github.io/RhythmRegiment/
-- 复刻对象：《节奏天国 奇迹之星》（Rhythm Heaven Groove / リズム天国 ミラクルスターズ / Rhythm Paradise Groove，Switch，2026-07-02）单人模式 80 关
-- 素材原则：角色、场景、旋律、鼓点、音效全部程序原创生成；玩法机制与关卡名称参考原作攻略，美术与音乐一律原创
+- 复刻对象：《节奏天国 Groove》（Rhythm Heaven Groove / Rhythm Paradise Groove，Switch，2026-07-02）单人模式 80 关
+- 素材原则：角色、场景、旋律、鼓点、音效均由程序生成绘制，玩法机制与关卡名称参考原作攻略；唯一的外部图片素材是 `assets/comics/` 下 37 组 × 4 格四格漫画（原版游戏截图裁切压缩的 440×264 JPG），仅用于各关待机界面的翻页"说明书"卡片（`js/core/rh.js` 的 `drawComic`，由 `Art.image` 懒加载）
 
 ---
 
@@ -444,7 +444,7 @@ opt: {body, head, mood, armL, armR, legL, legR, lean, headR, hair, hairSide, loo
 - 菜单背景：暖色渐变 + 旋转放射光 + 彩色点弧 + 漂浮音符（`nowSec()` 驱动漂移/倾斜）。
 - 点击卡片仅当 `ready` 才 `Scene.set('level', id)`。
 - `drawIcon(lv,x,y,s)`：switch id 画原创小图标；新关加 case，未加走默认 ♪ / REMIX 星形。
-- 顶部左对齐渐变大标题"奇迹之星 · 节奏乐园" + 深色胶囊副标题；右上段位卡（段位/节奏点/绿色进度条）；底部深色胶囊"已通关 x / 80 · 通过一关解锁下一关 · 点上方数字切换组"。
+- 顶部左对齐渐变大标题"节奏天团" + 深色胶囊副标题；右上段位卡（段位/节奏点/绿色进度条）；底部深色胶囊"已通关 x / 80 · 通过一关解锁下一关 · 点上方数字切换组"。
 
 ---
 
@@ -1107,7 +1107,7 @@ opt: {body, head, mood, armL, armR, legL, legR, lean, headR, hair, hairSide, loo
 
 ## 15. 已知坑与历史决策
 
-1. **版本纠正**：奇迹之星 = Groove（Switch 2026）。早期按 DS/Wii 旧作做的 8 关（karate/clappy/spirits/tweezers/glee/fillbots/lockstep/munchy）已删除，git 历史可查；关卡表以 Groove 80 关为准。
+1. **版本纠正**：Groove（Switch 2026）。早期按 DS/Wii 旧作做的 8 关（karate/clappy/spirits/tweezers/glee/fillbots/lockstep/munchy）已删除，git 历史可查；关卡表以 Groove 80 关为准。
 2. **存档键** `rh_groove_v1` 对应 80 关结构；段位阈值按 80 关规模重设。
 3. `Art.person` 的 `s` 是全身高；早期误当头的半径导致小人过小。
 4. `rh.onEnter` 必须调 `O.onStart(S)` 初始化 runtime，否则 idle 首帧 draw 崩。
@@ -1126,9 +1126,9 @@ opt: {body, head, mood, armL, armR, legL, legR, lean, headR, hair, hairSide, loo
 
 ## 16. 素材与合规
 
-- 角色、场景、图标、旋律、鼓点、音效全部程序原创生成；仓库内无第三方图片/音频素材。
+- 角色、场景、图标、旋律、鼓点、音效全部由程序生成绘制；不含任何第三方音频素材。唯一的外部图片素材是 `assets/comics/` 下 37 组 × 4 格四格漫画 JPG（由原版游戏截图裁切压缩，440×264，q74，约 2.3MB），在各关待机界面作为原版风格"说明书"卡片每 2.1 秒翻一格展示；部署时随 `assets/` 一并拷入 GitHub Pages 站点（见 `.github/workflows/deploy-web.yml`），微信小游戏包内同样携带该目录（总包仍低于 4MB 上限）。
 - 视觉与听感升级（2026-12-16）同样为纯程序原创：粗墨线卡通原语（`Art.ball/rays/panel/sparkle/text` + 高光描边版 `circle/rrect/limb`）、分层风景 `backdrop`、卡通脸与小人、渐变描边 UI（菜单/待机/倒计时/HUD/闪字/横幅/结算）、波形合成旋律 + 自动和弦/贝斯/鼓组伴奏；未引入任何外部图片或音频文件，未拷贝官方素材。
-- 关卡名称与玩法机制参考原作公开攻略；**美术与音乐一律原创**，不提取、不临摹任天堂素材。
+- 关卡名称与玩法机制参考原作公开攻略；游戏内角色、场景、音乐均由程序原创生成，除上述待机四格漫画外不提取、不临摹任天堂素材。
 - 军装风格元素一律采用通用军装：素帽无帽徽，画面保持无国旗/军徽/领章肩章/旗帜文字等国家或军队标志（项目既有素材约束）。
 - 攻略来源（机制考证用，§11 逐关规格的依据）：
   - Game8 日文「ステージ一覧と数・クリアのコツ」（全 80 关逐关攻略要点 + 使用楽曲 + 解放条件）：https://game8.jp/rhythm-tengoku-ms/795085

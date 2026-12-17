@@ -2188,7 +2188,7 @@ const Art = {
     return { hipY, shY, headCY, headR };
   },
 
-  // 白团子：奇迹之星「輪くぐり」式圆球小人（侧面跑/跳，双点眼 + 波浪嘴 + 细手脚）
+  // 白团子：圆球小人（侧面跑/跳，双点眼 + 波浪嘴 + 细手脚）
   blob(x, y, r, opt) {
     const o = Object.assign({ body: '#ffffff', dir: 1, phase: 0, pose: 'run', mood: 'flat' }, opt);
     const t = (typeof nowSec === 'function') ? nowSec() : 0;
@@ -2858,6 +2858,23 @@ const Art = {
       }
     }
     ctx.restore();
+  },
+
+  // 图片懒加载缓存（wx.createImage 在小游戏与浏览器 shim 里都可用）：加载完成前返回 null
+  _imgs: {},
+  image(path) {
+    const c = Art._imgs;
+    if (path in c) return c[path];
+    c[path] = null;
+    if (typeof wx !== 'undefined' && wx.createImage) {
+      try {
+        const im = wx.createImage();
+        im.onload = () => { Art._imgs[path] = im; };
+        im.onerror = () => { Art._imgs[path] = null; };
+        im.src = path;
+      } catch (e) { /* 资源缺失时保持 null */ }
+    }
+    return null;
   },
 };
 

@@ -158,7 +158,7 @@ function makeRH(opts) {
     else { showJudge(grade === 'perfect' ? 'PERFECT' : 'GOOD', grade === 'perfect' ? '#ffe066' : '#9acd32'); if (O.onHit) O.onHit(cue, grade, t, S); }
   }
 
-  // ---- 奇迹之星：任何一次按下都会炸出的小星星 ----
+  // ---- 按下反馈：任何一次按下都会炸出的小星星 ----
   const STAR_COLS = ['#ffe066', '#fffbe6', '#ff9ad5', '#7fe6ff', '#ffd23f'];
   function spawnStars(x, y, count) {
     const n = count || 7;
@@ -285,7 +285,7 @@ function makeRH(opts) {
   }
 
   function onInput(p) {
-    // 奇迹之星：只要按下就炸星星，不管对不对拍
+    // 只要按下就炸星星，不管对不对拍
     if (S.phase === 'idle' || S.phase === 'playing') {
       spawnStars(p ? p.x : W / 2, p ? p.y : H * 0.72, S.phase === 'playing' ? 6 : 5);
     }
@@ -448,11 +448,75 @@ function makeRH(opts) {
       lines.forEach((l, i) => Art.text(l, W / 2, by + 10 + lh * (i + 0.5), fs, POP.ink, { stroke: null, shadow: false, lw: 0 }));
     }
 
+    drawComic(t);
     drawStartBtn(false);
 
     const hfs = Math.max(10, Math.round(H * 0.024));
     Art.text('点按 / 按住 / 忍住别点 · 点屏幕任意处也算', W * 0.05, H * 0.945, hfs, '#fff',
       { align: 'left', lw: hfs * 0.55, stroke: 'rgba(34,26,44,.55)', shadow: false });
+  }
+
+  // ---- 待机说明书：原版四格漫画卡片（assets/comics/<key>_1..4.jpg），每 2.1 秒翻一格 ----
+  const COMIC_KEYS = {};
+  ['hoop', 'umbrella', 'frisbee', 'dino', 'frogrocket', 'stuntbike', 'hurdle', 'pinchlab',
+   'kitchen', 'sneezymoon', 'crabs', 'rollmarch', 'cheek', 'dialogue', 'dancer',
+   'bugcatch', 'thunder', 'softcatch', 'wiper', 'shoot', 'scrub', 'thea', 'samurai',
+   'grabstick', 'petrope', 'guardian', 'beatkeep', 'flexgerm', 'migratory',
+   'remix1', 'remix2', 'remix3', 'remix4', 'remix5', 'remix6', 'remix7', 'remix8',
+  ].forEach(k => { COMIC_KEYS[k] = true; });
+  function comicKey(id) {
+    if (!id) return null;
+    if (COMIC_KEYS[id]) return id;
+    if (id.indexOf('remix') === 0) return null;
+    const base = id.replace(/2$/, '');
+    return COMIC_KEYS[base] ? base : null;
+  }
+  function drawComic(t) {
+    const key = comicKey(O.id);
+    if (!key) return;
+    const total = 4, hold = 2.1;
+    const idx = Math.floor(t / hold) % total;
+    const p = (t % hold) / hold;
+    Art.image('assets/comics/' + key + '_' + ((idx + 1) % total + 1) + '.jpg'); // 预载下一格
+    const img = Art.image('assets/comics/' + key + '_' + (idx + 1) + '.jpg');
+
+    const pad = 7;
+    const iw = Math.round(W * 0.335);
+    const ih = Math.round(iw * 548 / 912);
+    const w = iw + pad * 2, h = ih + pad * 2;
+    const cx = W * 0.19, cy = Math.min(H * 0.655, H * 0.885 - h / 2);
+    const rot = -0.018 + Math.sin(t * 0.9) * 0.004;
+    const pop = p < 0.13 ? 0.90 + 0.10 * Math.sin((p / 0.13) * Math.PI * 0.5) : 1;
+    ctx.save();
+    ctx.translate(cx, cy); ctx.rotate(rot); ctx.scale(pop, pop);
+    const x = -w / 2, y = -h / 2;
+    Art.sticker(x, y, w, h, 12, '#fffdf5', { rim: 4, lw: 2.6, shadow: 'rgba(20,16,30,.28)' });
+    const rx = x + pad, ry = y + pad;
+    ctx.save();
+    roundRect(rx, ry, iw, ih, 6); ctx.clip();
+    if (img) {
+      ctx.drawImage(img, rx, ry, iw, ih);
+    } else {
+      ctx.fillStyle = '#efe9dc'; ctx.fillRect(rx, ry, iw, ih);
+      ctx.fillStyle = '#b9ae95';
+      for (let i = 0; i < 3; i++) {
+        const a = Math.sin(t * 4 + i * 0.9) * 0.5 + 0.5;
+        ctx.beginPath(); ctx.arc(rx + iw / 2 + (i - 1) * 22, ry + ih / 2 + (a - 0.5) * 10, 6, 0, _TAU); ctx.fill();
+      }
+    }
+    ctx.restore();
+    // 翻页圆点（压在内框底边中央的小胶囊上）
+    const dw = total * 15 + 16, dh = 15;
+    const dx = -dw / 2, dy = y + h - pad - dh - 7;
+    ctx.fillStyle = 'rgba(28,22,40,.62)';
+    roundRect(dx, dy, dw, dh, dh / 2); ctx.fill();
+    for (let i = 0; i < total; i++) {
+      ctx.beginPath();
+      ctx.arc(dx + 15 + i * 15, dy + dh / 2, i === idx ? 4 : 2.5, 0, _TAU);
+      ctx.fillStyle = i === idx ? POP.yellow : 'rgba(255,255,255,.75)';
+      ctx.fill();
+    }
+    ctx.restore();
   }
 
   function drawStartBtn(retry) {

@@ -28,8 +28,10 @@ jobs:
           cp index.html site/index.html
           # 浏览器版
           cp -r web/. site/web/
-          # 共用逻辑（web/index.html 通过 ../ 相对引用；美术与音效全部程序生成，无素材目录）
+          # 共用逻辑（web/index.html 通过 ../ 相对引用）
           cp -r js site/js
+          # 原版四格漫画等图片素材（相对仓库根：assets/…）
+          cp -r assets site/assets
 
           # 防浏览器缓存：给所有 JS 引用追加 ?v=<提交号>，
           # 每次部署带新 query，浏览器自动拉取最新文件，无需手动强刷

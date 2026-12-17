@@ -1,5 +1,5 @@
 // ============================================================
-//  选关主菜单：按《奇迹之星》16 组 × 5 关结构
+//  选关主菜单：按 16 组 × 5 关结构
 //  上方组号导航（1~16），下方当前组 5 张关卡卡片
 // ============================================================
 
@@ -135,18 +135,18 @@ const Menu = {
     const t = nowSec();
     const size = Math.max(24, Math.round(H * 0.072));
     ctx.font = fontStr(size, 900);
-    const tw = ctx.measureText('节奏乐园').width;
+    const tw = ctx.measureText('节奏天团').width;
     const cw = Math.min(W * 0.46, tw + 150), chh = size * 1.95;
     const cx = W * 0.05 + cw / 2, cy = H * 0.115 + Math.sin(t * 1.5) * 2;
     // 黑墨云朵标：青边 + 白边 + 墨底，黄色标题
     Art.cloudBadge(cx, cy, cw, chh, [POP.cyan, POP.white, POP.ink], -0.018);
-    Art.text('节奏乐园', cx, cy + chh * 0.05, size, POP.yellow,
+    Art.text('节奏天团', cx, cy + chh * 0.05, size, POP.yellow,
       { lw: size * 0.22, stroke: INK, rot: -0.018 });
     Art.sparkle(cx - cw * 0.42, cy - chh * 0.18, size * 0.26, POP.yellow);
     Art.sparkle(cx + cw * 0.43, cy + chh * 0.12, size * 0.30, POP.pink);
-    // 粉色「奇迹之星」贴纸
+    // 粉色「节奏天团」贴纸
     const fs = Math.max(9, Math.round(H * 0.022));
-    const tag = '★ 奇迹之星 ★';
+    const tag = '★ 节奏天团 ★';
     ctx.font = fontStr(fs, 900);
     const bw = ctx.measureText(tag).width + 30, bh = Math.max(20, H * 0.042);
     const tx = W * 0.05 + 12, ty = cy - chh * 0.6 - bh * 0.4;
@@ -154,7 +154,7 @@ const Menu = {
     Art.text(tag, tx + bw / 2, ty + bh / 2 + 1, fs, '#fff',
       { shadow: false, stroke: null, lw: 0, rot: -0.05 });
     // 英文副标
-    Art.text('RHYTHM PARADISE · 80 关', W * 0.05 + 4, cy + chh * 0.63,
+    Art.text('RHYTHM SQUAD · 80 关', W * 0.05 + 4, cy + chh * 0.63,
       Math.max(9, Math.round(H * 0.021)), INK,
       { align: 'left', lw: 3.5, stroke: '#fff', shadow: false });
   },

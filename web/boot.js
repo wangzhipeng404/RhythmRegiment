@@ -118,7 +118,7 @@
         }
       }
       requestAnimationFrame(loop);
-      console.log('[节奏乐园] 加载完成');
+      console.log('[节奏天团] 加载完成');
       return;
     }
     const s = document.createElement('script');
