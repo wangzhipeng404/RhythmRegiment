@@ -3,6 +3,16 @@
 //  上方组号导航（1~16），下方当前组 5 张关卡卡片
 // ============================================================
 
+// 选关封面图集：assets/menu/icons.png 为 10 列网格（每格 156×144）
+// 前 30 格 = 基础关图标（按 MENU_ICON_IDS 顺序），后 20 格 = remix1..20 编号图标
+const MENU_ICON_ATLAS = 'assets/menu/icons.png';
+const MENU_ICON_TW = 156, MENU_ICON_TH = 144, MENU_ICON_COLS = 10;
+const MENU_ICON_IDS = [
+  'hoop', 'umbrella', 'frisbee', 'dino', 'frogrocket', 'stuntbike', 'hurdle', 'pinchlab', 'kitchen', 'sneezymoon',
+  'crabs', 'rollmarch', 'cheek', 'dialogue', 'recycle', 'dancer', 'bugcatch', 'thunder', 'softcatch', 'wiper',
+  'shoot', 'scrub', 'thea', 'samurai', 'grabstick', 'petrope', 'guardian', 'beatkeep', 'flexgerm', 'migratory',
+];
+
 const Menu = {
   world: 1,
   cards: [],
@@ -253,8 +263,8 @@ const Menu = {
     ctx.strokeStyle = ready ? INK : 'rgba(34,26,44,.35)'; ctx.lineWidth = 2; ctx.stroke();
     Art.text(String(lv.stage), ncx, ncy + 1, nr * 1.02, ready ? '#fff' : 'rgba(34,26,44,.5)',
       ready ? { lw: 3, stroke: INK, shadow: false } : { shadow: false, stroke: null, lw: 0 });
-    // 图标
-    const iconY = r.y + r.h * 0.33;
+    // 图标（封面图 + 兜底底圆）
+    const iconY = r.y + r.h * 0.345;
     ctx.globalAlpha = ready ? 1 : 0.4;
     Art.circle(cx, iconY, s * 1.04, ready ? POP.cream : 'rgba(34,26,44,.08)');
     this.drawIcon(lv, cx, iconY, s);
@@ -304,14 +314,37 @@ const Menu = {
   },
 
   drawIcon(lv, x, y, s) {
+    // 变奏关复用原版图标，右下角叠加紫色「2」角标
+    const variant = !lv.remix && /2$/.test(lv.id);
+    const base = variant ? lv.id.slice(0, -1) : lv.id;
+    // 原版封面图：按图集坐标裁切渲染；图片未加载时走下方程序绘制兜底
+    const idx = lv.remix ? 29 + (+lv.id.slice(5)) : MENU_ICON_IDS.indexOf(base);
+    const img = idx >= 0 ? Art.image(MENU_ICON_ATLAS) : null;
+    if (img) {
+      const w = s * 2.36, h = w * MENU_ICON_TH / MENU_ICON_TW;
+      const px = x - w / 2, py = y - h / 2;
+      const sx = (idx % MENU_ICON_COLS) * MENU_ICON_TW;
+      const sy = Math.floor(idx / MENU_ICON_COLS) * MENU_ICON_TH;
+      ctx.save();
+      roundRect(px, py, w, h, s * 0.28); ctx.clip();
+      ctx.drawImage(img, sx, sy, MENU_ICON_TW, MENU_ICON_TH, px, py, w, h);
+      ctx.restore();
+      roundRect(px, py, w, h, s * 0.28);
+      ctx.strokeStyle = INK; ctx.lineWidth = Math.max(2, s * 0.06); ctx.stroke();
+      if (variant) {
+        Art.circle(x + s * 0.64, y + s * 0.56, s * 0.3, PAL.purple);
+        ctx.fillStyle = '#fff';
+        ctx.font = `bold ${Math.round(s * 0.42)}px sans-serif`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('2', x + s * 0.64, y + s * 0.58);
+      }
+      return;
+    }
     if (lv.remix) {
       Art.star(x, y, s * 0.62, PAL.purple);
       Art.circle(x, y, s * 0.22, '#fff');
       return;
     }
-    // 变奏关复用原版图标，右下角叠加紫色「2」角标
-    const variant = /2$/.test(lv.id);
-    const base = variant ? lv.id.slice(0, -1) : lv.id;
     switch (base) {
       case 'hoop':
         Art.ring(x + s * 0.3, y, s * 0.55, '#e8a020', s * 0.12);
