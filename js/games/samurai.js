@@ -148,6 +148,8 @@ const KitSamurai = (function () {
         body: PAL.purple, mood: r.ouch > 0 ? 'ouch' : (active > 0 ? 'happy' : 'flat'),
         armL: 1.9, armR: active > 0 ? 0.4 - active * 0.5 : 1.1, legL: 1.75, legR: 1.35,
         lean: active > 0 ? -0.12 * active * adir : 0,
+        outfit: 'gi', hairStyle: 'pony', shoe: '#2b2b33',
+        hat: 'headband', hatColor: '#e8503a',
       });
       // 刀
       const hx = px + ps * 0.16, hy = gy - ps * 0.66;

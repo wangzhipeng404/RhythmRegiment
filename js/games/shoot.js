@@ -121,6 +121,7 @@ const KitShoot = (function () {
       let opt = {
         body: PAL.red, mood: r.ouch > 0 ? 'ouch' : (act > 0 ? 'happy' : 'flat'),
         armL: 1.9, armR: 1.2, legL: 1.75, legR: 1.35,
+        outfit: 'tee', pants: '#ffffff', shoe: '#2b2b33', hat: 'headband', hatColor: '#ffffff',
       };
       if (act > 0) {
         if (tag === 'volley') {
@@ -140,7 +141,7 @@ const KitShoot = (function () {
         ctx.translate(px, gy - H * 0.28);
         ctx.rotate(-act * Math.PI * 2);
         ctx.translate(-px, -(gy - H * 0.28));
-        opt = { body: PAL.red, mood: 'happy', armL: 0.5, armR: 2.6, legL: 0.4, legR: 2.8 };
+        opt = { body: PAL.red, mood: 'happy', armL: 0.5, armR: 2.6, legL: 0.4, legR: 2.8, outfit: 'tee', pants: '#ffffff', shoe: '#2b2b33', hat: 'headband', hatColor: '#ffffff' };
       }
       Art.person(px, gy, ps, opt);
       ctx.restore();

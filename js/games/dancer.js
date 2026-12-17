@@ -90,6 +90,8 @@ const KitDancer = (function () {
           legL: dir > 0 ? 1.9 : 1.6, legR: dir > 0 ? 1.3 : 1.5,
           lean: shrug > 0 ? dir * 0.08 : 0,
           headR: isPlayer ? 0.16 : 0.15,
+          outfit: 'tee', pants: '#3a3a52', shoe: '#ffffff',
+          hat: 'headband', hatColor: isPlayer ? '#ff87b5' : d.col,
         });
         if (isPlayer) {
           ctx.fillStyle = 'rgba(255,255,255,.9)';
@@ -106,6 +108,7 @@ const KitDancer = (function () {
         armL: shrug > 0 ? 3.6 : 2.3, armR: shrug > 0 ? -0.5 : 0.9,
         legL: 1.85, legR: 1.25,
         headR: 0.17,
+        outfit: 'dress', hat: 'headband', hatColor: '#ff87b5', shoe: '#ffffff',
       });
       // 偶像头顶星星
       Art.star(ix, gy - s * 1.38 - idolBob, H * 0.03, '#ffe066');

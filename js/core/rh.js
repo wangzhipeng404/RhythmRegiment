@@ -366,6 +366,7 @@ function makeRH(opts) {
     ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
     ctx.clearRect(0, 0, W, H);
     const t = now();
+    globalThis.__kitId = O.id || null;
     if (O.draw) O.draw(ctx, S, t);
     if (S.phase === 'playing') {
       drawCountdown(t);

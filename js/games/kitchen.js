@@ -86,10 +86,8 @@ const KitKitchen = (function () {
       Art.person(chx, gy, H * 0.42, {
         body: '#ffffff', mood: r.ouch > 0 ? 'ouch' : (beatPh < 0.5 ? 'happy' : 'flat'),
         armL: 1.9, armR: 1.2,
+        outfit: 'apron', hat: 'chef', mustache: '#4a3222', shoe: '#3a3a44',
       });
-      // 厨师帽
-      Art.rrect(chx - H * 0.075, gy - H * 0.48, H * 0.15, H * 0.06, 4, '#ffffff');
-      Art.circle(chx, gy - H * 0.50, H * 0.05, '#ffffff');
       ctx.restore();
       ctx.fillStyle = PAL.ink;
       ctx.font = `bold ${Math.round(H * 0.032)}px sans-serif`;

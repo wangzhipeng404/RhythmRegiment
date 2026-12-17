@@ -111,6 +111,7 @@ const KitPinchlab = (function () {
       Art.person(nx, gy, H * 0.34, {
         body: '#f4f4f0', mood: r.demoFlash > 0 ? 'sing' : 'flat',
         armL: 1.9, armR: 1.2,
+        outfit: 'coat', glasses: true, hairStyle: 'side', shoe: '#5a6a7a',
       });
       ctx.fillStyle = PAL.ink;
       ctx.font = `bold ${Math.round(H * 0.03)}px sans-serif`;

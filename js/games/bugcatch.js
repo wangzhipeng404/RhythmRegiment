@@ -121,6 +121,7 @@ const KitBugcatch = (function () {
         body: PAL.yellow, mood: r.ouch > 0 ? 'ouch' : (swing > 0 ? 'happy' : 'flat'),
         armL: 1.9, armR: -1.0 - swing * 0.7,
         lean: r.ouch > 0 ? 0.15 : -swing * 0.08,
+        hat: 'straw', outfit: 'overalls', shoe: '#7a5231', pants: '#5a7aa8',
       });
       // 网：握在头侧，不遮脸
       const handX = px + ps * 0.26, handY = gy - ps * 0.98;

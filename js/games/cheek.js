@@ -93,6 +93,7 @@ const KitCheek = (function () {
         armL: 2.1, armR,
         legL: 1.75, legR: 1.35,
         lean: ouch ? -0.12 : 0,
+        outfit: 'tank', hat: 'headband', hatColor: PAL.red, pants: '#3d7bf7', shoe: '#ffffff',
       });
       // 二头肌 / 背心
       Art.rrect(px - ps * 0.13, gy - ps * 0.70, ps * 0.26, ps * 0.24, ps * 0.06, PAL.blue);

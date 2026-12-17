@@ -91,6 +91,7 @@ const KitHoop = (function () {
           body: NPC_COL[i], mood: speaking ? 'sing' : 'happy',
           armL: speaking ? 2.5 : 1.9, armR: speaking ? 0.6 : 1.2,
           legL: h > 0 ? 1.1 : 1.75, legR: h > 0 ? 2.0 : 1.35,
+          hat: 'cap', hatColor: NPC_COL[i], shoe: '#ffffff',
         });
         if (speaking) {
           ctx.fillStyle = PAL.ink;
@@ -109,6 +110,7 @@ const KitHoop = (function () {
         lean: hurt ? -0.5 : 0,
         armL: jh > 0 ? 2.7 : 1.9, armR: jh > 0 ? 0.4 : 1.2,
         legL: jh > 0 ? 1.0 : 1.75, legR: jh > 0 ? 2.1 : 1.35,
+        hat: 'cap', hatColor: PAL.yellow, shoe: '#ffffff',
       });
       ctx.fillStyle = hurt ? PAL.red : PAL.ink;
       ctx.font = `bold ${Math.round(H * 0.045)}px sans-serif`;

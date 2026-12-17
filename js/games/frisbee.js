@@ -110,7 +110,7 @@ const KitFrisbee = (function () {
       // 主人
       const ox = W * 0.86;
       const arm = r.throwArm > 0 ? 0.2 : 1.2;
-      Art.person(ox, gy, H * 0.42, { body: PAL.blue, mood: 'happy', armL: 1.9, armR: arm });
+      Art.person(ox, gy, H * 0.42, { body: PAL.blue, mood: 'happy', armL: 1.9, armR: arm, hat: 'cap', hatColor: '#3d7bf7', shoe: '#ffffff' });
       ctx.fillStyle = PAL.ink;
       ctx.font = `bold ${Math.round(H * 0.035)}px sans-serif`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';

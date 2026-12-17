@@ -119,6 +119,8 @@ const KitSneezymoon = (function () {
         armL: 1.9, armR: dp > 0 && dp < 1 ? 0.4 : 1.2,
         legL: dp > 0 && dp < 1 ? 0.9 : 1.75, legR: 1.35,
         lean: r.ouch > 0 ? -0.4 : 0,
+        hat: 'nightcap', hatColor: '#e8503a', pants: '#5a6a9a', shoe: '#fff0c8',
+        eyes: r.ouch > 0 ? 'x' : undefined,
       });
       ctx.fillStyle = 'rgba(255,255,255,.9)';
       ctx.font = `bold ${Math.round(H * 0.032)}px sans-serif`;

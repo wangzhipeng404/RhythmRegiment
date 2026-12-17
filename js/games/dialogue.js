@@ -124,6 +124,7 @@ const KitDialogue = (function () {
       Art.person(px, gy, s * 1.05, {
         body: PAL.blue, mood: r.ouch > 0 ? 'ouch' : (reply ? 'sing' : 'happy'),
         armL: 1.9, armR: reply ? -1.2 : 1.2,
+        outfit: 'coat', hat: 'antenna', shoe: '#cfd8e3',
       });
       // 音符气泡
       const bubble = (x, y, txt, alpha) => {

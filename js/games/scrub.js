@@ -117,14 +117,14 @@ const KitScrub = (function () {
       const band = [[0.16, PAL.purple], [0.84, PAL.green]];
       for (const [fx, col] of band) {
         Art.person(W * fx, gy - H * 0.04, H * 0.28, {
-          body: col, mood: 'happy', lean: nod * 0.06,
+          body: col, mood: 'happy', lean: nod * 0.06, glasses: '#2b2038', hairStyle: 'spiky',
         });
         // 吉他
         Art.rrect(W * fx + (fx < 0.5 ? H * 0.08 : -H * 0.14), gy - H * 0.18, H * 0.07, H * 0.12, 6, '#3a2a4a');
         Art.limb(W * fx, gy - H * 0.22, fx < 0.5 ? -0.5 : Math.PI + 0.5, H * 0.10, H * 0.02, '#3a2a4a');
       }
       // 鼓手中央后方
-      Art.person(W * 0.5, gy - H * 0.02, H * 0.26, { body: PAL.blue, mood: 'happy', lean: nod * 0.05 });
+      Art.person(W * 0.5, gy - H * 0.02, H * 0.26, { body: PAL.blue, mood: 'happy', lean: nod * 0.05, hat: 'cap', hatColor: '#3d7bf7' });
       Art.circle(W * 0.5, gy - H * 0.24, H * 0.06, PAL.yellow);
       Art.ring(W * 0.5, gy - H * 0.24, H * 0.038, '#8a5a2b', 4);
 
@@ -154,17 +154,19 @@ const KitScrub = (function () {
       const sweepSwing = sw;
       if (stopAct) {
         // GO：定格举刷
-        Art.person(px, py, ps, { body: PAL.yellow, mood: 'happy', armL: 2.6, armR: 0.5, legL: 1.8, legR: 1.3 });
+        Art.person(px, py, ps, { body: PAL.yellow, mood: 'happy', armL: 2.6, armR: 0.5, legL: 1.8, legR: 1.3, outfit: 'overalls', hat: 'cap', hatColor: '#ff8a1e' });
       } else if (jh > 0) {
         // JUMP：跳起举刷
         Art.person(px, py, ps, {
           body: PAL.yellow, mood: 'happy',
           armL: 2.8, armR: 0.3, legL: 1.05, legR: 2.05,
+          outfit: 'overalls', hat: 'cap', hatColor: '#ff8a1e',
         });
       } else {
         Art.person(px, py, ps, {
           body: PAL.yellow, mood: r.ouch > 0 ? 'ouch' : (spinning || sw > 0 ? 'happy' : 'flat'),
           armL: 1.9, armR: 0.9 - sweepSwing * 0.5, lean: -0.08 + nod * 0.05,
+          outfit: 'overalls', hat: 'cap', hatColor: '#ff8a1e',
         });
       }
       // 地刷：在身侧

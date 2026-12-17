@@ -104,6 +104,7 @@ const KitWiper = (function () {
         body: PAL.red, mood: r.ouch > 0 ? 'ouch' : (jh > 0 ? 'happy' : 'flat'),
         armL: jh > 0 ? 2.7 : 1.9, armR: jh > 0 ? 0.5 : 1.2,
         legL: jh > 0 ? 1.0 : 1.75, legR: jh > 0 ? 2.1 : 1.35,
+        outfit: 'coat', hat: 'rainhat', hatColor: '#e8503a', shoe: '#e8cf4a',
       });
       ctx.fillStyle = 'rgba(255,255,255,.9)';
       ctx.font = `bold ${Math.round(H * 0.028)}px sans-serif`;

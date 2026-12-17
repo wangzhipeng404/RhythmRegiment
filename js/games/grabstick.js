@@ -115,6 +115,7 @@ const KitGrabstick = (function () {
         armL: 2.4 + clasp * 0.4, armR: -0.6 - clasp * 0.4,
         legL: 1.95, legR: 1.25,
         lean: clasp * 0.06,
+        outfit: 'gi', hat: 'headband', hatColor: '#e8503a', shoe: '#2b2b33',
       });
       // 腰带
       Art.rrect(px - ps * 0.15, gy - ps * 0.45, ps * 0.30, ps * 0.07, 4, '#2b2b33');

@@ -195,10 +195,8 @@ const KitGuardian = (function () {
         body: '#e8eef6', mood: r.ouch > 0 ? 'ouch' : 'happy',
         armL: 1.9, armR: 1.15 - throwAct * 1.1, legL: 1.8 - throwAct * 0.25, legR: 1.3 + throwAct * 0.2,
         lean: -throwAct * 0.12,
+        outfit: 'space', hat: 'spacehelmet', shoe: '#c9d4e2',
       });
-      // 头盔面罩
-      Art.circle(px, gy - ps * 0.86, ps * 0.20, 'rgba(120,200,255,.45)');
-      Art.ring(px, gy - ps * 0.86, ps * 0.20, '#cfe3f5', 4);
       ctx.fillStyle = '#fff';
       ctx.font = `bold ${Math.round(H * 0.032)}px sans-serif`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';

@@ -122,6 +122,7 @@ const KitHurdle = (function () {
         armL: jh > 0 ? 2.8 : 1.9, armR: jh > 0 ? 0.3 : 1.2,
         legL: jh > 0 ? 1.0 : 1.75, legR: jh > 0 ? 2.1 : 1.35,
         lean: r.ouch > 0 ? -0.4 : 0,
+        outfit: 'tank', hat: 'headband', hatColor: '#ffffff', pants: '#2b3a6a', shoe: '#ffffff',
       });
       ctx.restore();
       ctx.fillStyle = 'rgba(255,255,255,.9)';

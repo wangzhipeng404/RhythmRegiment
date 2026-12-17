@@ -34,12 +34,7 @@ const KitBeatkeep = (function () {
   const GY = () => H * 0.82;
 
   function clapPerson(x, y, s, o) {
-    Art.person(x, y, s, {
-      body: o.body, mood: o.mood || 'happy',
-      armL: o.armL, armR: o.armR,
-      legL: o.legL != null ? o.legL : 1.75, legR: o.legR != null ? o.legR : 1.35,
-      lean: o.lean || 0,
-    });
+    Art.person(x, y, s, Object.assign({ mood: 'happy', outfit: 'tee', shoe: '#ffffff' }, o));
   }
 
   return {
@@ -156,6 +151,7 @@ const KitBeatkeep = (function () {
           armL: side < 0 ? 1.9 : 0.7 + clapping * 0.5,
           armR: side < 0 ? 1.1 - clapping * 0.5 : 1.2,
           lean: nod * 0.05 * side,
+          pants: '#3a3a52', hat: 'headband', hatColor: side < 0 ? '#3d7bf7' : '#57c84d',
         });
       }
       // 三连残影 3 道
@@ -174,20 +170,23 @@ const KitBeatkeep = (function () {
         clapPerson(px, gy, ps, {
           body: PAL.yellow, mood: r.ouch > 0 ? 'ouch' : 'happy',
           armL: 2.9, armR: 0.25, legL: 1.55, legR: 1.95, lean: -0.06,
+          hat: 'headband', hatColor: '#ff87b5', pants: '#3a3a52',
         });
       } else if (stopAct) {
         // 停拍：叉腰定格
-        clapPerson(px, gy, ps, { body: PAL.yellow, mood: 'happy', armL: 2.2, armR: 0.9 });
+        clapPerson(px, gy, ps, { body: PAL.yellow, mood: 'happy', armL: 2.2, armR: 0.9, hat: 'headband', hatColor: '#ff87b5', pants: '#3a3a52' });
       } else if (clapping > 0) {
         clapPerson(px, gy, ps, {
           body: PAL.yellow, mood: r.ouch > 0 ? 'ouch' : 'happy',
           armL: 2.45 - clapping * 0.35, armR: 0.7 + clapping * 0.35,
           lean: nod * 0.04,
+          hat: 'headband', hatColor: '#ff87b5', pants: '#3a3a52',
         });
       } else {
         clapPerson(px, gy, ps, {
           body: PAL.yellow, mood: r.ouch > 0 ? 'ouch' : 'flat',
           armL: 1.9, armR: 1.2, lean: nod * 0.04,
+          hat: 'headband', hatColor: '#ff87b5', pants: '#3a3a52',
         });
       }
       // 击掌星花

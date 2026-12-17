@@ -106,6 +106,7 @@ const KitUmbrella = (function () {
         Art.person(x, gy, ps * 0.92, {
           body: CANOPY[i + 1], mood: npcOpen ? 'happy' : 'flat',
           armL: 1.9, armR: -1.1,
+          outfit: 'coat', hat: 'rainhat', hatColor: CANOPY[i + 1], shoe: '#e8cf4a',
         });
         umbrella(x, gy, ps * 0.92, npcOpen, CANOPY[i + 1], false);
         if (r.ouch > 0) {
@@ -119,6 +120,7 @@ const KitUmbrella = (function () {
       Art.person(ux, gy, ps, {
         body: PAL.yellow, mood: r.ouch > 0 ? 'ouch' : 'happy',
         armL: 1.9, armR: -1.1,
+        outfit: 'coat', hat: 'rainhat', hatColor: PAL.yellow, shoe: '#e8cf4a',
       });
       umbrella(ux, gy, ps, open, CANOPY[0], r.wet > 0);
       ctx.fillStyle = '#fff';

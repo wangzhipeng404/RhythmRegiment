@@ -176,6 +176,7 @@ const KitThunder = (function () {
         body: r.ouch > 0 ? '#ffb0a0' : PAL.yellow,
         mood: r.ouch > 0 ? 'ouch' : 'happy',
         armL: r.ouch > 0 ? 2.9 : 1.9, armR: r.ouch > 0 ? -1.0 : 1.2,
+        outfit: 'coat', hat: 'rainhat', hatColor: '#ffd23f', shoe: '#e8cf4a',
       });
       if (r.ouch > 0) {
         // 被劈：头发竖起

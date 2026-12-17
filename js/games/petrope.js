@@ -129,6 +129,7 @@ const KitPetrope = (function () {
       Art.person(px, gy - jh, ps, {
         body: PAL.green, mood: r.ouch > 0 ? 'ouch' : (jh > 0 ? 'happy' : 'flat'),
         armL: 2.7, armR: -0.4, legL: jh > 0 ? 1.25 : 1.75, legR: jh > 0 ? 1.85 : 1.35,
+        outfit: 'tank', pants: '#3d7bf7', shoe: '#ffffff', hat: 'headband', hatColor: '#ffffff',
       });
       // 绳子手柄（玩家手边）
       Art.circle(px - ps * 0.34, gy - ps * 0.42 - jh, ps * 0.05, '#e8572e');
