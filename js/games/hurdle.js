@@ -107,28 +107,27 @@ const KitHurdle = (function () {
           }
         }
       }
-      const ps = H * 0.36;
+      const ps = H * 0.38;
       const jp = (t - r.jumpT) / 0.55;
       const jh = (jp >= 0 && jp <= 1) ? Math.sin(jp * Math.PI) * H * 0.16 : 0;
       const sliding = r.slideOn || (t - r.slideT >= 0 && t - r.slideT < 0.45);
       ctx.save();
       if (r.glitch > 0) ctx.translate((Math.sin(t * 90) * 4), 0);
       if (sliding) {
-        // 滑铲：身体前倾贴地
-        ctx.translate(px, gy); ctx.rotate(-0.85); ctx.translate(-px, -gy + H * 0.08);
+        // 滑铲：侧面身体压低前倾
+        ctx.translate(px, gy); ctx.rotate(-0.62); ctx.translate(-px, -gy + H * 0.16);
       }
-      Art.person(px, gy - jh, ps, {
-        body: PAL.blue, mood: r.ouch > 0 ? 'ouch' : (jh > 0 ? 'happy' : 'flat'),
-        armL: jh > 0 ? 2.8 : 1.9, armR: jh > 0 ? 0.3 : 1.2,
-        legL: jh > 0 ? 1.0 : 1.75, legR: jh > 0 ? 2.1 : 1.35,
-        lean: r.ouch > 0 ? -0.4 : 0,
-        outfit: 'tank', hat: 'headband', hatColor: '#ffffff', pants: '#2b3a6a', shoe: '#ffffff',
+      Art.personSide(px, gy - jh, ps, {
+        dir: 1, body: PAL.blue, mood: r.ouch > 0 ? 'ouch' : 'flat',
+        pose: jh > 0 ? 'jump' : (sliding ? 'kick' : 'run'),
+        phase: t * 2.6,
+        outfit: 'tank', headband: '#ffffff', pants: '#2b3a6a', shoe: '#ffffff',
       });
       ctx.restore();
-      ctx.fillStyle = 'rgba(255,255,255,.9)';
+      ctx.fillStyle = 'rgba(30,40,70,.8)';
       ctx.font = `bold ${Math.round(H * 0.036)}px sans-serif`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText('你', px, gy - ps * 1.12 - jh);
+      ctx.fillText('你', px, gy + H * 0.045);
       // glitch 撕裂线
       if (r.glitch > 0) {
         for (let i = 0; i < 6; i++) {

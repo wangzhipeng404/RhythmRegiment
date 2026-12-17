@@ -113,27 +113,16 @@ const KitShoot = (function () {
         ctx.save(); ctx.translate(x, y); ctx.rotate(t * 1.4 + i);
         ctx.fillRect(-H * 0.012, -H * 0.007, H * 0.024, H * 0.014); ctx.restore();
       }
-      // 球员
+      // 球员：侧面朝左，对着左边球门
       const ps = H * 0.40;
       const ap = (t - r.anim.t) / 0.36;
       const act = ap >= 0 && ap <= 1 ? Math.sin(ap * Math.PI) : 0;
       const tag = r.anim.tag;
-      let opt = {
-        body: PAL.red, mood: r.ouch > 0 ? 'ouch' : (act > 0 ? 'happy' : 'flat'),
-        armL: 1.9, armR: 1.2, legL: 1.75, legR: 1.35,
-        outfit: 'tee', pants: '#ffffff', shoe: '#2b2b33', hat: 'headband', hatColor: '#ffffff',
-      };
+      let pose = 'stand', lean = 0;
       if (act > 0) {
-        if (tag === 'volley') {
-          opt.legR = 0.35 - act * 0.55; opt.lean = -0.15 * act;
-          opt.armL = 2.4; opt.armR = 0.4;
-        } else if (tag === 'chest') {
-          opt.lean = 0.22 * act; opt.armL = 2.7; opt.armR = 0.4;
-        } else if (tag === 'kick') {
-          opt.legR = 0.2 - act * 0.5; opt.lean = -0.18 * act; opt.armL = 2.5; opt.armR = 0.6;
-        } else if (tag === 'head') {
-          opt.lean = -0.12 * act; opt.armL = 2.4; opt.armR = 0.7; opt.legL = 1.45; opt.legR = 1.6;
-        }
+        if (tag === 'chest') { pose = 'cheer'; lean = -0.08 * act; }
+        else if (tag === 'head') { pose = 'jump'; }
+        else { pose = 'kick'; }
       }
       ctx.save();
       if (tag === 'head' && act > 0) ctx.translate(0, -act * H * 0.05);
@@ -141,9 +130,12 @@ const KitShoot = (function () {
         ctx.translate(px, gy - H * 0.28);
         ctx.rotate(-act * Math.PI * 2);
         ctx.translate(-px, -(gy - H * 0.28));
-        opt = { body: PAL.red, mood: 'happy', armL: 0.5, armR: 2.6, legL: 0.4, legR: 2.8, outfit: 'tee', pants: '#ffffff', shoe: '#2b2b33', hat: 'headband', hatColor: '#ffffff' };
+        pose = 'kick';
       }
-      Art.person(px, gy, ps, opt);
+      Art.personSide(px, gy, ps, {
+        dir: -1, body: PAL.red, mood: r.ouch > 0 ? 'ouch' : 'happy', pose, lean,
+        outfit: 'tee', pants: '#ffffff', shoe: '#2b2b33', headband: '#ffffff',
+      });
       ctx.restore();
 
       // 飞来的球

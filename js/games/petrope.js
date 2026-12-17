@@ -103,8 +103,8 @@ const KitPetrope = (function () {
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText('教练', coachX, gy + H * 0.045);
 
-      // 长绳：绕玩家中心旋转的椭圆环
-      const rcY = gy - H * 0.17;
+      // 长绳：侧面看是绕玩家甩动的细长弧
+      const rcY = gy - H * 0.18;
       const ringRot = beatPh * Math.PI * (dbl ? 2 : 1);
       ctx.save();
       ctx.strokeStyle = '#e8572e';
@@ -114,26 +114,23 @@ const KitPetrope = (function () {
         // 双跳残影
         ctx.globalAlpha = 0.3;
         ctx.beginPath();
-        ctx.ellipse(px, rcY, H * 0.30, H * 0.19, ringRot - 0.7, 0, Math.PI * 2);
+        ctx.ellipse(px, rcY, H * 0.10, H * 0.30, ringRot - 0.7, 0, Math.PI * 2);
         ctx.stroke();
         ctx.globalAlpha = 1;
       }
       ctx.beginPath();
-      ctx.ellipse(px, rcY, H * 0.30, H * 0.19, ringRot, 0, Math.PI * 2);
+      ctx.ellipse(px, rcY, H * 0.10, H * 0.30, ringRot, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
 
-      // 玩家
+      // 玩家：侧面，面朝左侧的教练
       const jp = (t - r.jumpT) / 0.34;
       const jh = (jp >= 0 && jp <= 1) ? Math.sin(jp * Math.PI) * H * 0.11 : 0;
-      Art.person(px, gy - jh, ps, {
-        body: PAL.green, mood: r.ouch > 0 ? 'ouch' : (jh > 0 ? 'happy' : 'flat'),
-        armL: 2.7, armR: -0.4, legL: jh > 0 ? 1.25 : 1.75, legR: jh > 0 ? 1.85 : 1.35,
-        outfit: 'tank', pants: '#3d7bf7', shoe: '#ffffff', hat: 'headband', hatColor: '#ffffff',
+      Art.personSide(px, gy - jh, ps, {
+        dir: -1, body: PAL.green, mood: r.ouch > 0 ? 'ouch' : 'happy',
+        pose: jh > 0 ? 'jump' : 'stand',
+        outfit: 'tank', pants: '#3d7bf7', shoe: '#ffffff', headband: '#ffffff',
       });
-      // 绳子手柄（玩家手边）
-      Art.circle(px - ps * 0.34, gy - ps * 0.42 - jh, ps * 0.05, '#e8572e');
-      Art.circle(px + ps * 0.34, gy - ps * 0.42 - jh, ps * 0.05, '#e8572e');
       // 起跳尘土
       for (const f of r.bits) {
         const p = (t - f.t) / 0.4;

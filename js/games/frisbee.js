@@ -107,10 +107,14 @@ const KitFrisbee = (function () {
         Art.circle(x, y - H * 0.20, H * 0.075, '#5f9e52');
       }
       const r = st.runtime;
-      // 主人
+      // 主人（侧面朝左，与狗同镜头）
       const ox = W * 0.86;
-      const arm = r.throwArm > 0 ? 0.2 : 1.2;
-      Art.person(ox, gy, H * 0.42, { body: PAL.blue, mood: 'happy', armL: 1.9, armR: arm, hat: 'cap', hatColor: '#3d7bf7', shoe: '#ffffff' });
+      const throwing = r.throwArm > 0;
+      Art.personSide(ox, gy, H * 0.42, {
+        dir: -1, body: PAL.blue, mood: 'happy',
+        pose: throwing ? 'throw' : 'stand', lean: throwing ? -0.10 : 0,
+        outfit: 'tee', pants: '#3f62c8', shoe: '#ffffff', cap: '#3d7bf7',
+      });
       ctx.fillStyle = PAL.ink;
       ctx.font = `bold ${Math.round(H * 0.035)}px sans-serif`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';

@@ -11,10 +11,9 @@ const KitHoop = (function () {
     [0, 2, 4, 5, 7].forEach((n, i) => SONG.push({ b: k * CYCLE + i, n }));
   }
 
-  const PX = () => W * 0.16, SP = () => W * 0.16, GY = () => H * 0.80;
+  const PX = () => W * 0.33, SP = () => W * 0.088;
   const SYL = ['ぱ', 'ぴ', 'ぷ', 'ぺ', 'ぽ'];
   const SFX_SYL = ['pa', 'pi', 'pu', 'pe'];
-  const NPC_COL = ['#f2a0c0', '#8fd18f', '#8fc8f2', '#f2d08f'];
 
   function activeCue(st, t) {
     const bs = st.beatSec;
@@ -48,34 +47,91 @@ const KitHoop = (function () {
       st.runtime.jumpT = t;
       playSfx('po');
       if (g === 'perfect') playSfx('ding');
-      st.runtime.ring.push({ t, x: PX(), y: GY() - H * 0.10 });
+      st.runtime.ring.push({ t, x: PX(), y: H * 0.44 });
     },
 
     onMiss(c, t, st) { st.runtime.ouch = 0.7; playSfx('flag'); },
 
     draw(ctx, st, t) {
-      const gy = GY(), px = PX(), sp = SP();
-      Art.backdrop('#e8f7ff', '#b6e2f7', gy, '#8ed07a');
-      // 远景云
-      for (let i = 0; i < 4; i++) {
-        const cx = (i * 233 + 60) % W, cy = H * (0.12 + (i % 2) * 0.08);
-        Art.circle(cx, cy, H * 0.045, 'rgba(255,255,255,.75)');
-        Art.circle(cx + H * 0.05, cy + H * 0.01, H * 0.035, 'rgba(255,255,255,.75)');
-      }
       const r = st.runtime;
+      const px = PX(), sp = SP();
       const c = activeCue(st, t);
       const phase = c ? (t - (c.t - (CYCLE - 1) * st.beatSec)) / st.beatSec : -1;
-      const ps = H * 0.34;
+      const beatPh = (t - (st.playStart || 0)) / st.beatSec;
+      // —— 原版舞台：薄荷绿墙 + 透视白格地板 ——
+      const bg = ctx.createLinearGradient(0, 0, 0, H);
+      bg.addColorStop(0, '#6dbc9e'); bg.addColorStop(1, '#a7e0c6');
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+      const hor = H * 0.64;
+      ctx.fillStyle = '#84cfae'; ctx.fillRect(0, hor, W, H - hor);
+      ctx.save();
+      ctx.globalAlpha = 0.20; ctx.fillStyle = '#ffffff';
+      const ROWS = 9, COLS = 9;
+      for (let i = 0; i < ROWS; i++) {
+        const q0 = i / ROWS, q1 = (i + 1) / ROWS;
+        const y0 = hor + (H - hor) * q0 * q0, y1 = hor + (H - hor) * q1 * q1;
+        const k0 = 0.30 + q0 * 0.70, k1 = 0.30 + q1 * 0.70;
+        for (let j = 0; j < COLS; j++) {
+          if ((i + j) % 2) continue;
+          const xa0 = W * 0.5 + (j / COLS - 0.5) * W * k0;
+          const xb0 = W * 0.5 + ((j + 1) / COLS - 0.5) * W * k0;
+          const xa1 = W * 0.5 + (j / COLS - 0.5) * W * k1;
+          const xb1 = W * 0.5 + ((j + 1) / COLS - 0.5) * W * k1;
+          ctx.beginPath();
+          ctx.moveTo(xa0, y0); ctx.lineTo(xb0, y0); ctx.lineTo(xb1, y1); ctx.lineTo(xa1, y1);
+          ctx.closePath(); ctx.fill();
+        }
+      }
+      ctx.restore();
+      ctx.fillStyle = 'rgba(255,255,255,.28)';
+      ctx.fillRect(0, hor - H * 0.006, W, H * 0.006);
 
-      // 四个 NPC：圈滚到谁面前谁跳（hoop2 的同伴是肥皂泡，不喊口号）
+      // 透视：越靠右离镜头越近
+      const geo = (x) => {
+        const k = Math.max(0, Math.min(1, (x / W - 0.22) / 0.48));
+        return { feet: H * (0.715 + 0.115 * k), r: H * (0.070 + 0.062 * k) };
+      };
+      const npcJump = (i) => {
+        const at = 3 - i;
+        if (phase >= at && phase <= at + 1) return Math.sin((phase - at) * Math.PI);
+        return 0;
+      };
+      const jp = (t - r.jumpT) / 0.5;
+      const pJump = (jp >= 0 && jp <= 1) ? Math.sin(jp * Math.PI) : 0;
+      const hurt = r.ouch > 0;
+      const label = (txt, x, y, col) => {
+        ctx.fillStyle = col;
+        ctx.font = `bold ${Math.round(H * 0.038)}px sans-serif`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(txt, x, y);
+      };
+
+      const drawBlobAt = (i, x, j, speaking) => {
+        const g0 = geo(x);
+        Art.blob(x, g0.feet - j * g0.r * 1.40, g0.r, {
+          body: '#ffffff', dir: -1,
+          pose: j > 0.04 ? 'jump' : 'run',
+          phase: beatPh * 2 + i * 0.35,
+          mood: hurt && i < 0 ? 'ouch' : 'flat',
+        });
+        if (speaking) {
+          const sx = x, sy = g0.feet - g0.r * (2.36 + 0.9 * j);
+          const tw2 = H * 0.052;
+          Art.rrect(sx - tw2 * 0.82, sy - tw2 * 0.78, tw2 * 1.64, tw2 * 1.56, tw2 * 0.78, '#fffdf2');
+          ctx.fillStyle = PAL.ink;
+          ctx.font = `bold ${Math.round(H * 0.052)}px sans-serif`;
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(SYL[3 - i], sx, sy + H * 0.002);
+        }
+      };
+
+      // 同伴团子（右侧跑向左侧；圈滚到谁面前谁跳）
       for (let i = 0; i < 4; i++) {
         const x = px + (i + 1) * sp;
-        const at = 3 - i;                       // 该 NPC 被圈经过的 phase
-        let h = 0;
-        if (phase >= at && phase <= at + 1) h = Math.sin((phase - at) * Math.PI) * H * 0.10;
+        const g0 = geo(x);
         if (st.O && st.O.bubbles) {
-          const r0 = ps * 0.34;
-          const by = gy - ps * 0.52 - h;
+          const r0 = g0.r * 0.94;
+          const by = g0.feet - r0 - npcJump(i) * g0.r * 1.4;
           ctx.save();
           Art.circle(x, by, r0, 'rgba(180,225,255,.30)');
           ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 4;
@@ -86,53 +142,48 @@ const KitHoop = (function () {
           ctx.restore();
           continue;
         }
-        const speaking = phase >= at && phase < at + 0.6;
-        Art.person(x, gy - h, ps, {
-          body: NPC_COL[i], mood: speaking ? 'sing' : 'happy',
-          armL: speaking ? 2.5 : 1.9, armR: speaking ? 0.6 : 1.2,
-          legL: h > 0 ? 1.1 : 1.75, legR: h > 0 ? 2.0 : 1.35,
-          hat: 'cap', hatColor: NPC_COL[i], shoe: '#ffffff',
-        });
-        if (speaking) {
-          ctx.fillStyle = PAL.ink;
-          ctx.font = `bold ${Math.round(H * 0.05)}px sans-serif`;
-          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-          ctx.fillText(SYL[3 - i], x, gy - ps - H * 0.06);
-        }
+        drawBlobAt(i, x, npcJump(i), phase >= 3 - i && phase < 3 - i + 0.55);
       }
+      // 玩家：站在最左，轮到自己时起跳
+      drawBlobAt(0, px, pJump, false);
+      label(hurt ? '咳…' : '你', px, geo(px).feet + H * 0.045, hurt ? PAL.red : 'rgba(30,70,55,.75)');
 
-      // 玩家
-      const jp = (t - r.jumpT) / 0.5;
-      const jh = (jp >= 0 && jp <= 1) ? Math.sin(jp * Math.PI) * H * 0.14 : 0;
-      const hurt = r.ouch > 0;
-      Art.person(px, gy - jh, ps, {
-        body: PAL.red, head: PAL.skin, mood: hurt ? 'ouch' : (jh > 0 ? 'sing' : 'happy'),
-        lean: hurt ? -0.5 : 0,
-        armL: jh > 0 ? 2.7 : 1.9, armR: jh > 0 ? 0.4 : 1.2,
-        legL: jh > 0 ? 1.0 : 1.75, legR: jh > 0 ? 2.1 : 1.35,
-        hat: 'cap', hatColor: PAL.yellow, shoe: '#ffffff',
-      });
-      ctx.fillStyle = hurt ? PAL.red : PAL.ink;
-      ctx.font = `bold ${Math.round(H * 0.045)}px sans-serif`;
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(hurt ? '咳…' : '你', px, gy - ps - H * 0.06);
-
-      // 滚来的圈
+      // 滚来的彩圈（分节彩虹环）
+      let hoopX = null;
       if (c) {
         const k = (c.t - t) / st.beatSec;
-        const hx = px + k * sp;
-        if (hx > -W * 0.1 && hx < W * 1.1) {
-          const hr = H * 0.10;
-          const hy = gy - hr;
+        hoopX = px + k * sp;
+        if (hoopX > -W * 0.12 && hoopX < W * 1.12) {
+          const g0 = geo(hoopX);
+          const hr = g0.r * 2.05;
+          const hy = g0.feet - hr * 0.97;
+          const roll = -(hoopX / Math.max(1, hr)) * 0.8;
+          const COL = ['#f29abd', '#b7e878', '#a9dcf2', '#c9b8ea', '#f6e97b', '#8fe3c8', '#f2b08a', '#9fc7f0'];
           ctx.save();
-          ctx.translate(hx, hy);
-          ctx.rotate(hurt && Math.abs(k) < 0.4 ? 0.5 : 0);
-          ctx.strokeStyle = hurt && Math.abs(k) < 0.4 ? PAL.red : '#e8a020';
-          ctx.lineWidth = H * 0.022;
-          ctx.beginPath(); ctx.ellipse(0, 0, hr * 0.42, hr, 0, 0, Math.PI * 2); ctx.stroke();
+          ctx.translate(hoopX, hy);
+          ctx.scale(0.92, 1);
+          if (hurt && Math.abs(k) < 0.4) ctx.rotate(0.35);
+          const N = 8, lw = Math.max(6, hr * 0.22);
+          for (let i = 0; i < N; i++) {
+            const a0 = roll + i * (_TAU / N), a1 = a0 + _TAU / N + 0.012;
+            ctx.beginPath(); ctx.strokeStyle = COL[i % COL.length]; ctx.lineWidth = lw;
+            ctx.arc(0, 0, hr * 0.88, a0, a1); ctx.stroke();
+          }
+          ctx.strokeStyle = INK; ctx.lineWidth = Math.max(2, hr * 0.035);
+          ctx.beginPath(); ctx.arc(0, 0, hr * 1.0, 0, _TAU); ctx.stroke();
+          ctx.beginPath(); ctx.arc(0, 0, hr * 0.76, 0, _TAU); ctx.stroke();
           ctx.restore();
         }
       }
+      // 正在钻圈的人画在圈前
+      if (!(st.O && st.O.bubbles)) {
+        for (let i = 0; i < 4; i++) {
+          const j = npcJump(i);
+          if (j > 0.05) drawBlobAt(i, px + (i + 1) * sp, j, false);
+        }
+      }
+      if (pJump > 0.05) drawBlobAt(0, px, pJump, false);
+
       // 成功光圈
       for (const f of r.ring) {
         const p = (t - f.t) / 0.45;
