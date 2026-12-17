@@ -58,6 +58,7 @@ function _mix(a, b, k) {
   return `rgb(${r},${g},${bl})`;
 }
 function _shade(c, k) { return k >= 0 ? _mix(c, '#ffffff', k) : _mix(c, '#000000', -k); }
+globalThis._shade = _shade;
 function _lum(c) {
   const p = _rgb(c); if (!p) return 0.6;
   return (0.299 * p[0] + 0.587 * p[1] + 0.114 * p[2]) / 255;
@@ -84,6 +85,7 @@ function _hash(s) {
 }
 
 const _TAU = Math.PI * 2;
+globalThis._TAU = _TAU;
 
 // ============================================================
 //  关卡场景装饰：每个小游戏一套舞台布景（画在背景之上、角色之下）
