@@ -11,7 +11,7 @@ const STAGE_TABLE = [
   [1, 1, 'hoop',      '跳圈圈',     'Hoop Trundling',   '听 ぱ・ぴ・ぷ・ぺ，在最后的 ぽ 跳起钻圈'],
   [1, 2, 'umbrella',  '雨伞',       'Brolly Good Show', '拍点上开伞、拍点上收伞，两个时机都要准'],
   [1, 3, 'frisbee',   '飞盘',       'Disc Dog',         '你是狗：飞盘空中飞七拍，到拍点跳起接住'],
-  [1, 4, 'dino',      '那个的饵食', 'Feeding the Beast', '长颈龙吃花，人声曲子带反拍，别被正拍骗了'],
+  [1, 4, 'dino',      '那个的饵食', 'Feeding the Beast', '小恐龙吃花，人声曲子带反拍，别被正拍骗了'],
   [1, 5, 'remix1',    'REMIX 1',    'Remix 1',          '第 1 组四关连演，中途不停顿'],
 
   [2, 1, 'frogrocket', '呱呱火箭',  'Ribbit Rocket',    '青蛙落到荷叶上时按拍把它弹上天'],

@@ -1,6 +1,7 @@
-//  1-2 雨伞 Umbrella
-//  开伞与收伞是两个不同的时机：拍点上按住＝开伞，拍点上松手＝收伞。
-//  旁边三个 NPC 会提前一拍开/收给你提示；失误会被淋湿，NPC 一脸嫌弃。
+//  1-2 雨伞 Umbrella（カサパホーマー）
+//  白蛋身 + 黄圆脑袋的撑伞人排成一排，你站在最右边第四个。
+//  拍点上按住＝开伞，拍点上松手＝收伞；旁边三人提前一拍做给你看。
+//  全员齐奏时镜头推近；舞台是雨中的欧陆街角（遮阳篷、红绿灯、湿地面反光）。
 const KitUmbrella = (function () {
   const BPM = 100;
   const P = [];
@@ -13,40 +14,124 @@ const KitUmbrella = (function () {
    [25, 5], [26, 7], [27, 9], [28, 7], [30, 5], [32, 4]].forEach(([b, n]) => SONG.push({ b, n }));
   const DRUMS = [{ b: 0, s: 'kick' }, { b: 1, s: 'hat' }, { b: 2, s: 'kick' }, { b: 3, s: 'hat' }];
 
-  const UX = () => W * 0.70, GY = () => H * 0.80;
-  const NPCX = [0.20, 0.34, 0.48];
-  const CANOPY = ['#e8503a', '#4a90d9', '#5cb85c', '#ffcf3f'];
+  const GY = () => H * 0.80;
+  const XS = [0.16, 0.37, 0.58, 0.79];               // 三个同伴 + 玩家（最右）
+  const COL = ['#f2913b', '#ef7fae', '#67c15e', '#4f9be0'];
 
-  function umbrella(x, gy, ps, open, col, wet) {
-    const gx = x + ps * 0.24;                  // 伞杆在头右侧，不挡脸
-    const handY = gy - ps * 0.86;
-    const topY = gy - ps * 1.30;
-    Art.limb(gx, handY, -1.57, handY - topY, ps * 0.045, '#8a5a2b');
-    if (open) {
-      const cx = x + ps * 0.10, cy = topY + ps * 0.02, rr = ps * 0.50;
+  // 伞：k = 开合进度（0 收起 / 1 全开）
+  function umbrellaArt(x, gy, s, k, col) {
+    const apexY = gy - s * 1.50;
+    // 伞杆
+    ctx.strokeStyle = '#8a5a2b'; ctx.lineWidth = Math.max(2, s * 0.02);
+    ctx.beginPath(); ctx.moveTo(x, gy - s * 0.55); ctx.lineTo(x, apexY); ctx.stroke();
+    if (k < 0.30) {
+      // 收起的伞（收拢的锥形）
       ctx.beginPath();
-      ctx.arc(cx, cy, rr, Math.PI, 0);
+      ctx.moveTo(x, apexY - s * 0.05);
+      ctx.quadraticCurveTo(x + s * 0.06, apexY + s * 0.10, x + s * 0.032, apexY + s * 0.26);
+      ctx.lineTo(x - s * 0.032, apexY + s * 0.26);
+      ctx.quadraticCurveTo(x - s * 0.06, apexY + s * 0.10, x, apexY - s * 0.05);
       ctx.closePath();
       ctx.fillStyle = col; ctx.fill();
-      ctx.strokeStyle = 'rgba(0,0,0,.18)'; ctx.lineWidth = 2;
-      for (let i = 1; i < 4; i++) {
-        const a = Math.PI + i * Math.PI / 4;
-        ctx.beginPath(); ctx.moveTo(cx, cy);
-        ctx.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); ctx.stroke();
-      }
-      Art.circle(cx, cy - rr, ps * 0.03, '#8a5a2b');
-    } else {
-      ctx.beginPath();
-      ctx.moveTo(gx, topY);
-      ctx.lineTo(gx - ps * 0.055, topY + ps * 0.34);
-      ctx.lineTo(gx + ps * 0.055, topY + ps * 0.34);
-      ctx.closePath();
-      ctx.fillStyle = col; ctx.fill();
-      Art.circle(gx, topY, ps * 0.025, '#8a5a2b');
+      ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke();
+      Art.circle(x, apexY - s * 0.07, s * 0.026, '#8a5a2b');
+      return;
     }
-    if (wet) {
+    const rx = s * (0.16 + 0.38 * k), ry = s * (0.05 + 0.25 * k);
+    // 伞面：椭圆顶 + 三段波浪底边
+    ctx.beginPath();
+    ctx.moveTo(x - rx, apexY);
+    ctx.ellipse(x, apexY, rx, ry, 0, Math.PI, 0);
+    const n = 3;
+    for (let i = 0; i < n; i++) {
+      const x0 = x + rx - 2 * rx * i / n;
+      const x1 = x + rx - 2 * rx * (i + 1) / n;
+      ctx.quadraticCurveTo((x0 + x1) / 2, apexY + ry * 0.72, x1, apexY);
+    }
+    ctx.closePath();
+    ctx.fillStyle = col; ctx.fill();
+    ctx.strokeStyle = INK; ctx.lineWidth = 2.2; ctx.stroke();
+    // 伞骨
+    ctx.strokeStyle = 'rgba(35,33,43,.32)'; ctx.lineWidth = 1.6;
+    for (let i = 0; i < 3; i++) {
+      const bx = x - rx + 2 * rx * i / 3;
+      ctx.beginPath(); ctx.moveTo(x, apexY - ry * 0.88); ctx.lineTo(bx, apexY); ctx.stroke();
+    }
+    // 高光
+    ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(x - rx * 0.25, apexY - ry * 0.25, rx * 0.34, ry * 0.42, -0.35, Math.PI * 1.05, Math.PI * 1.55);
+    ctx.stroke();
+    Art.circle(x, apexY - ry * 0.98, s * 0.028, '#8a5a2b');
+  }
+
+  // カサパホーマー：白蛋身 + 黄圆脑袋，两手把伞杆举在胸前
+  function homey(x, gy, s, o) {
+    const col = o.col, mood = o.mood || 'happy';
+    const bob = o.bob || 0;
+    const y = gy - bob;
+    Art.shadow(x, gy + s * 0.012, s * 0.25, 0.17);
+    umbrellaArt(x, y, s, o.open, col);
+    // 脚
+    for (const sd of [-1, 1]) {
+      ctx.beginPath();
+      ctx.ellipse(x + sd * s * 0.10, y - s * 0.035, s * 0.075, s * 0.045, 0, 0, _TAU);
+      ctx.fillStyle = '#f2b632'; ctx.fill();
+      ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke();
+    }
+    // 蛋形白身
+    ctx.beginPath();
+    ctx.moveTo(x, y - s * 0.96);
+    ctx.bezierCurveTo(x + s * 0.185, y - s * 0.93, x + s * 0.26, y - s * 0.58, x + s * 0.24, y - s * 0.36);
+    ctx.bezierCurveTo(x + s * 0.22, y - s * 0.10, x + s * 0.14, y - s * 0.02, x, y - s * 0.02);
+    ctx.bezierCurveTo(x - s * 0.14, y - s * 0.02, x - s * 0.22, y - s * 0.10, x - s * 0.24, y - s * 0.36);
+    ctx.bezierCurveTo(x - s * 0.26, y - s * 0.58, x - s * 0.185, y - s * 0.93, x, y - s * 0.96);
+    ctx.closePath();
+    const bg = ctx.createLinearGradient(x - s * 0.24, 0, x + s * 0.24, 0);
+    bg.addColorStop(0, '#ffffff'); bg.addColorStop(0.62, '#fbf8f1'); bg.addColorStop(1, '#e4e0d5');
+    ctx.fillStyle = bg; ctx.fill();
+    ctx.strokeStyle = INK; ctx.lineWidth = Math.max(2, s * 0.014); ctx.stroke();
+    // 举伞的手臂（两手合到胸前伞杆）
+    for (const sd of [-1, 1]) {
+      const ax = x + sd * s * 0.19, ay = y - s * 0.62;
+      const hx = x + sd * s * 0.045, hy = y - s * 0.94;
+      Art.limb(ax, ay, Math.atan2(hy - ay, hx - ax), Math.hypot(hx - ax, hy - ay), s * 0.055, '#fdfbf5');
+      ctx.beginPath(); ctx.arc(hx, hy, s * 0.04, 0, _TAU);
+      ctx.fillStyle = '#fdfbf5'; ctx.fill();
+      ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.stroke();
+    }
+    // 黄脑袋
+    const hy = y - s * 1.10, hr = s * 0.155;
+    Art.circle(x, hy, hr, '#ffd94a');
+    if (mood === 'ouch' || mood === 'flat') {
+      ctx.fillStyle = INK;
+      for (const dx of [-0.058, 0.058]) {
+        ctx.beginPath(); ctx.ellipse(x + s * dx, hy - s * 0.005, s * 0.013, s * 0.020, 0, 0, _TAU); ctx.fill();
+      }
+      ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1.4, s * 0.010);
+      if (mood === 'ouch') {
+        ctx.beginPath(); ctx.arc(x, hy + s * 0.078, s * 0.026, 1.15 * Math.PI, 1.85 * Math.PI); ctx.stroke();
+      } else {
+        ctx.beginPath(); ctx.moveTo(x - s * 0.030, hy + s * 0.062); ctx.lineTo(x + s * 0.030, hy + s * 0.062); ctx.stroke();
+      }
+    } else {
+      ctx.fillStyle = INK;
+      for (const dx of [-0.058, 0.058]) {
+        ctx.beginPath(); ctx.ellipse(x + s * dx, hy - s * 0.006, s * 0.016, s * 0.026, 0, 0, _TAU); ctx.fill();
+      }
+      ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1.4, s * 0.010);
+      ctx.beginPath(); ctx.arc(x, hy + s * 0.030, s * 0.032, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,140,150,.30)';
+      ctx.beginPath(); ctx.ellipse(x - s * 0.095, hy + s * 0.045, s * 0.020, s * 0.012, 0, 0, _TAU); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(x + s * 0.095, hy + s * 0.045, s * 0.020, s * 0.012, 0, 0, _TAU); ctx.fill();
+    }
+    // 淋湿的水珠
+    if (o.wet) {
       for (let i = 0; i < 3; i++) {
-        Art.circle(x + (i - 1) * ps * 0.16, gy - ps * 0.95 + i * ps * 0.05, ps * 0.035, '#6fc3f2');
+        ctx.beginPath();
+        ctx.ellipse(x + (i - 1) * s * 0.14, y - s * (0.30 + i * 0.10), s * 0.028, s * 0.040, 0, 0, _TAU);
+        ctx.fillStyle = '#7fc8f0'; ctx.fill();
+        ctx.strokeStyle = 'rgba(35,33,43,.35)'; ctx.lineWidth = 1.2; ctx.stroke();
       }
     }
   }
@@ -56,7 +141,7 @@ const KitUmbrella = (function () {
     title: '雨伞', subtitle: ['拍点上按住＝开伞，拍点上松手＝收伞', '旁边三人会提前一拍做给你看'],
     perfectWin: 0.09, goodWin: 0.18, missReach: 0.30,
 
-    onStart(st) { st.runtime = { npcOpen: false, ouch: 0, wet: 0, marks: {} }; },
+    onStart(st) { st.runtime = { npcOpen: false, npcAmt: 0, openAmt: 0, camE: 0, ouch: 0, wet: 0, marks: {} }; },
 
     onUpdate(dt, t, st) {
       const r = st.runtime;
@@ -79,54 +164,53 @@ const KitUmbrella = (function () {
     onMiss(c, t, st) { st.runtime.ouch = 0.7; st.runtime.wet = 1.4; playSfx('splash'); playSfx('flag'); },
 
     draw(ctx, st, t) {
-      const gy = GY(), ux = UX(), ps = H * 0.40;
-      Art.backdrop('#8fa6bd', '#5d7288', gy, '#4a5a6a');
+      const gy = GY(), s = H * 0.30, ps = H * 0.32;
       const r = st.runtime;
       const open = !!(st.hold && st.hold.cue);
       const curCue = st.phase === 'playing'
         ? st.cues.find(c => !c.judged && t >= c.t - st.beatSec * 1.2 && t <= c.endT + st.beatSec * 0.2)
         : null;
       const unison = !!(curCue && curCue.tag === 'unison');
-      // 雨（开着的伞面会挡雨）
-      const psN = ps * 0.92;
-      const npcOpen = unison && open ? true : r.npcOpen;
-      const shelters = [];
-      if (open) shelters.push({ cx: ux + ps * 0.10, r: ps * 0.50, top: gy - ps * 1.30 });
-      if (npcOpen) NPCX.forEach(f => shelters.push({ cx: W * f + psN * 0.10, r: psN * 0.50, top: gy - psN * 1.30 }));
-      ctx.strokeStyle = 'rgba(200,225,245,.55)'; ctx.lineWidth = 2;
-      for (let i = 0; i < 46; i++) {
-        const x = (i * 97) % W;
-        const y = ((t * H * 1.1 + i * 53) % (gy + H * 0.1));
-        if (shelters.some(s => Math.abs(x - s.cx) < s.r && y > s.top)) continue;
-        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 3, y + H * 0.035); ctx.stroke();
-      }
-      // 三个 NPC
-      NPCX.forEach((f, i) => {
-        const x = W * f;
-        Art.person(x, gy, ps * 0.92, {
-          body: CANOPY[i + 1], mood: npcOpen ? 'happy' : 'flat',
-          armL: 1.9, armR: -1.1,
-          outfit: 'coat', hat: 'rainhat', hatColor: CANOPY[i + 1], shoe: '#e8cf4a',
-        });
-        umbrella(x, gy, ps * 0.92, npcOpen, CANOPY[i + 1], false);
-        if (r.ouch > 0) {
-          ctx.fillStyle = 'rgba(40,40,50,.75)';
-          ctx.font = `bold ${Math.round(H * 0.035)}px sans-serif`;
-          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-          ctx.fillText('…', x - ps * 0.50, gy - ps * 0.95);
+      r.openAmt += ((open ? 1 : 0) - r.openAmt) * 0.20;
+      r.npcAmt += ((r.npcOpen ? 1 : 0) - r.npcAmt) * 0.16;
+      r.camE += ((unison ? 1 : 0) - r.camE) * 0.07;
+      const px = W * XS[3];
+      Art.camera(1 + r.camE * 0.10, W * 0.56, H * 0.42, () => {
+        Art.backdrop('#8fa6bd', '#5d7288', gy, '#4a5a6a');
+        // 雨（开着的伞面挡雨）
+        const shelters = [];
+        if (r.openAmt > 0.5) shelters.push({ cx: px, r: ps * 0.56, top: gy - ps * 1.52 });
+        if (r.npcAmt > 0.5) for (let i = 0; i < 3; i++) shelters.push({ cx: W * XS[i], r: s * 0.56, top: gy - s * 1.52 });
+        ctx.strokeStyle = 'rgba(200,225,245,.55)'; ctx.lineWidth = 2;
+        for (let i = 0; i < 46; i++) {
+          const x = (i * 97) % W;
+          const yy = ((t * H * 1.1 + i * 53) % (gy + H * 0.1));
+          if (shelters.some(sh => Math.abs(x - sh.cx) < sh.r && yy > sh.top)) continue;
+          ctx.beginPath(); ctx.moveTo(x, yy); ctx.lineTo(x - 3, yy + H * 0.035); ctx.stroke();
         }
+        // 三个同伴
+        for (let i = 0; i < 3; i++) {
+          homey(W * XS[i], gy, s, {
+            open: (unison && open) ? r.openAmt : r.npcAmt,
+            col: COL[i], mood: r.ouch > 0 ? 'flat' : 'happy',
+          });
+          if (r.ouch > 0) {
+            ctx.fillStyle = 'rgba(40,40,50,.7)';
+            ctx.font = `bold ${Math.round(H * 0.035)}px sans-serif`;
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText('…', W * XS[i] - s * 0.46, gy - s * 1.06);
+          }
+        }
+        // 玩家
+        homey(px, gy, ps, { open: r.openAmt, col: COL[3], mood: r.ouch > 0 ? 'ouch' : 'happy', wet: r.wet > 0 });
       });
-      // 玩家
-      Art.person(ux, gy, ps, {
-        body: PAL.yellow, mood: r.ouch > 0 ? 'ouch' : 'happy',
-        armL: 1.9, armR: -1.1,
-        outfit: 'coat', hat: 'rainhat', hatColor: PAL.yellow, shoe: '#e8cf4a',
-      });
-      umbrella(ux, gy, ps, open, CANOPY[0], r.wet > 0);
-      ctx.fillStyle = '#fff';
-      ctx.font = `bold ${Math.round(H * 0.038)}px sans-serif`;
+      // 玩家标签
+      ctx.font = `bold ${Math.round(H * 0.036)}px sans-serif`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(open ? '开伞中' : '你', ux - ps * 0.55, gy - ps * 0.95);
+      ctx.lineWidth = Math.max(3, H * 0.008); ctx.strokeStyle = 'rgba(35,33,43,.65)';
+      ctx.strokeText('你', px, gy - ps * 2.02);
+      ctx.fillStyle = '#fff';
+      ctx.fillText('你', px, gy - ps * 2.02);
       // 开/收提示
       if (st.phase === 'playing') {
         const c = curCue;
