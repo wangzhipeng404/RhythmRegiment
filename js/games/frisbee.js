@@ -1,7 +1,8 @@
 //  1-3 飞盘 Frisbee
 //  原版是狗接盘：白身红耳朵的主角狗（你，站最左）、旁边的小奶狗和银灰狗，
-//  金发蓝衣的主人在右边扔盘。飞盘空中飞七拍，到拍点点击跳起接住。
-//  中段扔盘后镜头会切到主人特写再切回全景。舞台是粉彩遗迹。
+//  金发灰衣的主人在右边扔盘。飞盘空中飞七拍，到拍点点击跳起接住。
+//  中段扔盘后镜头会切到主人特写再切回全景。舞台是云海上的天空岛。
+//  美术：原版素材（assets/scenes/frisbee/）——星空天空岛背景 + 主人/狗/飞盘立绘。
 const KitFrisbee = (function () {
   const BPM = 112, PRE_BEATS = 7;
   const PRE = PRE_BEATS * 60 / BPM;
@@ -16,60 +17,10 @@ const KitFrisbee = (function () {
   const DRUMS = [{ b: 0, s: 'kick' }, { b: 1, s: 'hat' }, { b: 2, s: 'kick' }, { b: 2.5, s: 'hat' }, { b: 3, s: 'hat' }];
 
   const DX = () => W * 0.30, GY = () => H * 0.80, DS = () => H * 0.24;
-  const SX = () => W * 0.84, SY = () => H * 0.40;
-  const MX = () => DX() + DS() * 0.86, MY = () => GY() - DS() * 0.80;
+  const SX = () => W * 0.80, SY = () => H * 0.36;
+  const MX = () => DX() + DS() * 0.34, MY = () => GY() - DS() * 1.22;
   const OWNER = () => W * 0.86;
-
-  // 侧视狗（朝右）
-  function dog(x, gy, s, o) {
-    const col = o.col, ear = o.ear, mood = o.mood || 'happy';
-    Art.shadow(x, gy + s * 0.02, s * 0.42, 0.15);
-    // 尾巴
-    const wag = Math.sin(nowSec() * 9 + x * 0.01) * 0.22;
-    Art.limb(x - s * 0.42, gy - s * 0.62, -2.25 + wag, s * 0.30, s * 0.085, col);
-    // 腿
-    const legA = o.jump ? 0.60 : 1.55;
-    Art.limb(x - s * 0.30, gy - s * 0.32, legA + (o.jump ? 0.45 : 0.08), s * 0.30, s * 0.10, _shade(col, -0.06));
-    Art.limb(x - s * 0.09, gy - s * 0.32, legA - 0.04, s * 0.30, s * 0.10, col);
-    Art.limb(x + s * 0.15, gy - s * 0.32, legA + (o.jump ? 0.20 : 0.12), s * 0.30, s * 0.10, _shade(col, -0.06));
-    Art.limb(x + s * 0.31, gy - s * 0.32, legA, s * 0.30, s * 0.10, col);
-    // 身体
-    ctx.beginPath(); ctx.ellipse(x, gy - s * 0.60, s * 0.50, s * 0.32, 0, 0, _TAU);
-    ctx.fillStyle = col; ctx.fill();
-    ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1.8, s * 0.014); ctx.stroke();
-    // 胸口浅色
-    ctx.beginPath(); ctx.ellipse(x + s * 0.27, gy - s * 0.48, s * 0.16, s * 0.20, 0, 0, _TAU);
-    ctx.fillStyle = o.belly || _shade(col, 0.20); ctx.fill();
-    // 头
-    const hx = x + s * 0.52, hy = gy - s * 0.86, hr = s * 0.26;
-    // 垂耳（画在头后）
-    ctx.beginPath();
-    ctx.ellipse(hx - hr * 0.42, hy - hr * 0.10, hr * 0.36, hr * 0.60, -0.35, 0, _TAU);
-    ctx.fillStyle = ear; ctx.fill();
-    ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1.6, s * 0.012); ctx.stroke();
-    Art.circle(hx, hy, hr, col);
-    // 口鼻
-    ctx.beginPath(); ctx.ellipse(hx + hr * 0.72, hy + hr * 0.22, hr * 0.42, hr * 0.30, 0, 0, _TAU);
-    ctx.fillStyle = o.muzzle || '#fdf6ec'; ctx.fill();
-    ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1.4, s * 0.011); ctx.stroke();
-    // 鼻头
-    Art.circle(hx + hr * 1.02, hy + hr * 0.12, hr * 0.16, o.nose || '#e8503a');
-    // 眼
-    if (mood === 'ouch') {
-      ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1.6, s * 0.014);
-      ctx.beginPath();
-      ctx.moveTo(hx + hr * 0.18, hy - hr * 0.20); ctx.lineTo(hx + hr * 0.48, hy - hr * 0.02);
-      ctx.moveTo(hx + hr * 0.48, hy - hr * 0.22); ctx.lineTo(hx + hr * 0.18, hy - hr * 0.02);
-      ctx.stroke();
-    } else {
-      Art.circle(hx + hr * 0.34, hy - hr * 0.10, hr * 0.13, INK);
-      ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1.4, s * 0.011);
-      ctx.beginPath(); ctx.arc(hx + hr * 0.55, hy + hr * 0.30, hr * 0.18, 0.1 * Math.PI, 0.9 * Math.PI); ctx.stroke();
-    }
-    // 项圈
-    ctx.strokeStyle = '#e8503a'; ctx.lineWidth = Math.max(3, s * 0.05);
-    ctx.beginPath(); ctx.arc(hx - hr * 0.55, hy + hr * 0.34, hr * 0.54, -0.45, 1.05); ctx.stroke();
-  }
+  const IMG = (n) => Art.image('assets/scenes/frisbee/' + n);
 
   return {
     id: 'frisbee', bpm: BPM, pattern: P, song: SONG, drums: DRUMS,
@@ -120,26 +71,96 @@ const KitFrisbee = (function () {
       const cut = (bp >= 8.02 && bp < 8.62) || (bp >= 16.02 && bp < 16.62);
       const camZ = cut ? 1.8 : 1;
       const fx = cut ? ox - W * 0.02 : W * 0.5, fy = cut ? gy - H * 0.38 : H * 0.55;
+      const bob = (i) => Math.sin(t * 0.8 + i * 1.7) * H * 0.006;
+
+      const spr = (img, cx, by, w, h, alpha) => {
+        if (!img) return;
+        if (alpha !== undefined) { ctx.save(); ctx.globalAlpha = alpha; }
+        ctx.drawImage(img, cx - w / 2, by - h, w, h);
+        if (alpha !== undefined) ctx.restore();
+      };
+      const groundShadow = (cx, rw) => {
+        ctx.save(); ctx.fillStyle = 'rgba(70,96,52,.30)';
+        ctx.beginPath(); ctx.ellipse(cx, gy + H * 0.012, rw, H * 0.016, 0, 0, _TAU); ctx.fill(); ctx.restore();
+      };
 
       Art.camera(camZ, fx, fy, () => {
-        Art.backdrop('#ffe9d6', '#bfe0f2', gy, '#cfe6c0');
+        // —— 背景：原版星空天空岛 ——
+        const bgI = IMG('bg.jpg');
+        if (bgI) {
+          ctx.drawImage(bgI, 0, 0, W, H);
+        } else {
+          const g = ctx.createLinearGradient(0, 0, 0, H);
+          g.addColorStop(0, '#4a6fd0'); g.addColorStop(0.6, '#8fb6ee'); g.addColorStop(1, '#ffe9d6');
+          ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+        }
+        // 浮空装饰：树岛、齿轮、猫飞船、粉色星球
+        const isl = IMG('island1.png');
+        if (isl) { const h = H * 0.34, w = h * isl.width / isl.height; ctx.drawImage(isl, W * 0.02, H * 0.015 + bob(0), w, h); }
+        const gear = IMG('gear.png');
+        if (gear) { const w = W * 0.11, h = w * gear.height / gear.width; ctx.drawImage(gear, W * 0.185, H * 0.055 + bob(1), w, h); }
+        const ship = IMG('catship.png');
+        if (ship) { const w = W * 0.165, h = w * ship.height / ship.width; ctx.drawImage(ship, W * 0.335, H * 0.085 + bob(2), w, h); }
+        const pl = IMG('planet_pink.png');
+        if (pl) { const w = W * 0.175, h = w * pl.height / pl.width; ctx.drawImage(pl, W * 0.70, H * 0.015 + bob(3), w, h); }
+
+        // —— 云朵平台地面 ——
+        const cloud = IMG('cloud.png');
+        if (cloud) {
+          ctx.drawImage(cloud, W * 0.5 - W * 0.64, gy - H * 0.19, W * 1.28, W * 1.28 * cloud.height / cloud.width);
+        } else {
+          ctx.fillStyle = 'rgba(255,244,214,.9)';
+          ctx.beginPath(); ctx.ellipse(W * 0.5, gy + H * 0.14, W * 0.62, H * 0.18, 0, 0, _TAU); ctx.fill();
+        }
 
         // 狗队（从左到右：小奶狗、你、银灰狗）
-        dog(W * 0.10, gy, s * 0.62, { col: '#e8bd8a', ear: '#c99556', nose: '#5a3a28', belly: '#f6dcb4', muzzle: '#f9ead2' });
+        const kS = s * 1.30 / 331;                        // 狗的像素缩放
+        const wIdle = 331 * kS, hIdle = 318 * kS;
+        const wJump = 300 * kS, hJump = 351 * kS;
+        const wOuch = 271 * kS, hOuch = 378 * kS;
+        // 小奶狗
+        {
+          const pw = 139 * kS * 0.62 * 1.30, ph = pw * 110 / 139;
+          const px = W * 0.10;
+          groundShadow(px, pw * 0.40);
+          spr(IMG('puppy.png'), px, gy, pw, ph);
+        }
+        // 银灰狗
+        {
+          const w2 = 326 * kS * 0.90, h2 = 330 * kS * 0.90;
+          const x2 = W * 0.48;
+          groundShadow(x2, w2 * 0.42);
+          spr(IMG('dog_idle2.png'), x2, gy, w2, h2);
+        }
+        // 你（主角狗：白身红耳）
         const jp = (t - r.jumpT) / 0.45;
         const jh = (jp >= 0 && jp <= 1) ? Math.sin(jp * Math.PI) * H * 0.13 : 0;
-        dog(dx, gy - jh, s, {
-          col: '#f8f4ea', ear: '#e8503a', nose: '#e8503a', belly: '#ffffff', muzzle: '#fffaf2',
-          jump: jh > 0, mood: r.ouch > 0 ? 'ouch' : 'happy',
-        });
-        dog(W * 0.48, gy, s * 0.90, { col: '#c9ccd6', ear: '#8f95a8', nose: '#3a3a44', belly: '#e8eaf0', muzzle: '#eef0f4' });
+        const jumping = jh > 0.5;
+        const ouch = r.ouch > 0 && !jumping;
+        {
+          groundShadow(dx, wIdle * 0.42 * (1 - jh / (H * 0.5)));
+          if (jumping) {
+            spr(IMG('dog_jump.png'), dx + H * 0.01, gy - jh, wJump, hJump);
+          } else if (ouch) {
+            const shake = Math.sin(t * 42) * W * 0.006;
+            spr(IMG('dog_ouch.png'), dx + shake, gy, wOuch, hOuch);
+          } else {
+            spr(IMG('dog_idle.png'), dx, gy, wIdle, hIdle);
+          }
+        }
 
-        // 主人（金发蓝衣，侧面朝左）
-        Art.personSide(ox, gy, H * 0.42, {
-          dir: -1, body: '#3d7bf7', mood: 'happy', hair: '#f2c84b', hairStyle: 'pony',
-          pose: throwing ? 'throw' : 'stand', lean: throwing ? -0.10 : 0,
-          outfit: 'tee', pants: '#2c4a8a', shoe: '#ffffff',
-        });
+        // 主人（金发灰衣，侧面朝左，原版立绘）
+        {
+          let fi = 0;
+          if (throwing) fi = r.throwArm > 0.23 ? 1 : (r.throwArm > 0.12 ? 2 : 3);
+          const sizes = [[359, 574], [292, 475], [285, 466], [292, 455]];
+          const kO = H * 0.60 / 574;
+          const ow = sizes[fi][0] * kO, oh = sizes[fi][1] * kO;
+          groundShadow(ox, ow * 0.44);
+          const im = IMG(fi === 0 ? 'owner_idle.png' : 'owner_throw' + fi + '.png');
+          if (im) ctx.drawImage(im, ox - ow / 2, gy - oh, ow, oh);
+          else { ctx.fillStyle = '#5a6b8c'; ctx.fillRect(ox - ow * 0.2, gy - oh, ow * 0.4, oh); }
+        }
 
         // 飞行中的飞盘（盲段隐藏，靠数拍）
         if (!r.blind) {
@@ -150,20 +171,29 @@ const KitFrisbee = (function () {
             const p = 1 - k;
             const x = SX() + (MX() - SX()) * p;
             const y = SY() + (MY() - SY()) * p - Math.sin(p * Math.PI) * H * 0.16;
+            const dI = IMG('disc.png');
+            const dw = s * (0.72 + 0.30 * p), dh = dw * 57 / 174;
             ctx.save();
-            ctx.translate(x, y); ctx.rotate(Math.sin(p * Math.PI * 2) * 0.35);
-            ctx.beginPath(); ctx.ellipse(0, 0, s * 0.27, s * 0.095, 0, 0, _TAU);
-            ctx.fillStyle = '#a06be0'; ctx.fill();
-            ctx.strokeStyle = '#5f3a8e'; ctx.lineWidth = 2.4; ctx.stroke();
-            ctx.beginPath(); ctx.ellipse(0, -s * 0.022, s * 0.17, s * 0.048, 0, 0, _TAU);
-            ctx.fillStyle = 'rgba(255,255,255,.40)'; ctx.fill();
+            ctx.translate(x, y); ctx.rotate(Math.sin(p * Math.PI * 2) * 0.38);
+            if (dI) ctx.drawImage(dI, -dw / 2, -dh / 2, dw, dh);
+            else {
+              ctx.beginPath(); ctx.ellipse(0, 0, dw * 0.46, dh * 0.5, 0, 0, _TAU);
+              ctx.fillStyle = '#a06be0'; ctx.fill();
+            }
             ctx.restore();
           }
         }
 
-        // 接住的光点
+        // 接住：云朵气泡 + 光点
         for (const f of r.bits) {
           const p = (t - f.t) / 0.4;
+          const bI = IMG('bubble.png');
+          if (bI) {
+            const bw = H * (0.15 + 0.05 * p), bh = bw * 193 / 245;
+            ctx.save(); ctx.globalAlpha = 1 - p * p;
+            ctx.drawImage(bI, f.x - bw / 2, f.y - H * 0.10 - bh / 2 - p * H * 0.05, bw, bh);
+            ctx.restore();
+          }
           ctx.globalAlpha = 1 - p;
           for (let i = 0; i < 5; i++) {
             const a = i * 1.256;
@@ -180,8 +210,8 @@ const KitFrisbee = (function () {
           ctx.strokeText(txt, x, y);
           ctx.fillStyle = col; ctx.fillText(txt, x, y);
         };
-        label('主人', ox, gy - H * 0.45, Math.round(H * 0.035), '#fff');
-        label('你', dx + s * 0.20, gy - s * 1.24 - jh, Math.round(H * 0.036), r.ouch > 0 ? '#ff8f8f' : '#fff');
+        label('主人', ox, gy - H * 0.63, Math.round(H * 0.035), '#fff');
+        label('你', dx, gy - hIdle - H * 0.035 - jh, Math.round(H * 0.036), r.ouch > 0 ? '#ff8f8f' : '#fff');
       });
 
       // 切镜黑边（舞台镜头感）

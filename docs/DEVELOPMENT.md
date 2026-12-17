@@ -5,7 +5,7 @@
 - 仓库：`RhythmRegiment`（GitHub `wangzhipeng404/RhythmRegiment`，分支 `master`）
 - 线上：https://wangzhipeng404.github.io/RhythmRegiment/
 - 复刻对象：《节奏天国 Groove》（Rhythm Heaven Groove / Rhythm Paradise Groove，Switch，2026-07-02）单人模式 80 关
-- 素材原则：角色、场景、旋律、鼓点、音效均由程序生成绘制，玩法机制与关卡名称参考原作攻略；唯一的外部图片素材是 `assets/comics/` 下 37 组 × 4 格四格漫画（原版游戏截图裁切压缩的 440×264 JPG），仅用于各关待机界面的翻页"说明书"卡片（`js/core/rh.js` 的 `drawComic`，由 `Art.image` 懒加载）
+- 素材原则：旋律、鼓点、音效均由程序合成，玩法机制与关卡名称参考原作攻略；图片素材有两类，均取自原版（`out_png` 图集 / 截图）裁切压缩：① `assets/comics/` 下 37 组 × 4 格四格漫画（440×264 JPG），用于各关待机界面的翻页"说明书"卡片（`js/core/rh.js` 的 `drawComic`，由 `Art.image` 懒加载）；② `assets/scenes/<关卡id>/` 各关舞台与角色立绘（bg 大图存 JPG、立绘 PNG 量化到 128 色），由该关 `js/games/<id>.js` 用 `Art.image` 直接绘制——**从第 1 关起逐组用原版素材重做**，未重做的关卡沿用程序绘制粗墨线卡通
 
 ---
 
@@ -1126,9 +1126,9 @@ opt: {body, head, mood, armL, armR, legL, legR, lean, headR, hair, hairSide, loo
 
 ## 16. 素材与合规
 
-- 角色、场景、图标、旋律、鼓点、音效全部由程序生成绘制；不含任何第三方音频素材。唯一的外部图片素材是 `assets/comics/` 下 37 组 × 4 格四格漫画 JPG（由原版游戏截图裁切压缩，440×264，q74，约 2.3MB），在各关待机界面作为原版风格"说明书"卡片每 2.1 秒翻一格展示；部署时随 `assets/` 一并拷入 GitHub Pages 站点（见 `.github/workflows/deploy-web.yml`），微信小游戏包内同样携带该目录（总包仍低于 4MB 上限）。
-- 视觉与听感升级（2026-12-16）同样为纯程序原创：粗墨线卡通原语（`Art.ball/rays/panel/sparkle/text` + 高光描边版 `circle/rrect/limb`）、分层风景 `backdrop`、卡通脸与小人、渐变描边 UI（菜单/待机/倒计时/HUD/闪字/横幅/结算）、波形合成旋律 + 自动和弦/贝斯/鼓组伴奏；未引入任何外部图片或音频文件，未拷贝官方素材。
-- 关卡名称与玩法机制参考原作公开攻略；游戏内角色、场景、音乐均由程序原创生成，除上述待机四格漫画外不提取、不临摹任天堂素材。
+- 图片素材均取自原版（`out_png` 图集/截图）裁切压缩，不含任何第三方音频素材：① `assets/comics/` 下 37 组 × 4 格四格漫画 JPG（440×264，q74，约 2.2MB），在各关待机界面作为"说明书"卡片每 2.1 秒翻一格展示；② `assets/scenes/<关卡id>/` 各关原版舞台/角色立绘（bg 1200×675 JPG q82 + 立绘 PNG FASTOCTREE 量化 128 色，单关约 90–260KB），`js/games/<id>.js` 的 `draw()` 通过 `Art.image('assets/scenes/<id>/…')` 懒加载绘制。部署时随 `assets/` 一并拷入 GitHub Pages 站点（见 `.github/workflows/deploy-web.yml`），微信小游戏包内同样携带该目录（注意总包 4MB 上限，加素材时需控制单关体积）。
+- 视觉与听感升级（2026-12-16）中的其余部分为程序原创：粗墨线卡通原语（`Art.ball/rays/panel/sparkle/text` + 高光描边版 `circle/rrect/limb`）、分层风景 `backdrop`、卡通脸与小人、渐变描边 UI（菜单/待机/倒计时/HUD/闪字/横幅/结算，仍用于菜单与未重做关卡）、波形合成旋律 + 自动和弦/贝斯/鼓组伴奏；不含任何外部音频文件。
+- 关卡名称与玩法机制参考原作公开攻略；已重做关卡的角色/舞台使用上述原版图集素材（`assets/scenes/`），其余关卡仍为程序原创生成。
 - 军装风格元素一律采用通用军装：素帽无帽徽，画面保持无国旗/军徽/领章肩章/旗帜文字等国家或军队标志（项目既有素材约束）。
 - 攻略来源（机制考证用，§11 逐关规格的依据）：
   - Game8 日文「ステージ一覧と数・クリアのコツ」（全 80 关逐关攻略要点 + 使用楽曲 + 解放条件）：https://game8.jp/rhythm-tengoku-ms/795085

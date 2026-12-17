@@ -1,6 +1,7 @@
 //  1-4 那个的饵食 Feeding the Beast
-//  原版是橘色小霸王龙「那个」：白肚皮、背上一排小刺，站在糖果火山前等饭吃。
+//  原版是橘色小霸王龙「那个」：白肚皮、背上一排小刺，站在热带稀树草原（棕榈 + 火山）前等饭吃。
 //  曲子是人声流行曲，拍点带反拍；花到嘴边的那一刻点击。
+//  美术：原版素材（assets/scenes/dino/）——青色天空 + 金色草原 + 火山 + 恐龙/植物立绘。
 const KitDino = (function () {
   const BPM = 104, PRE_BEATS = 1.5;
   const PRE = PRE_BEATS * 60 / BPM;
@@ -21,142 +22,20 @@ const KitDino = (function () {
   const DRUMS = [{ b: 0, s: 'kick' }, { b: 1, s: 'hat' }, { b: 1.5, s: 'hat' }, { b: 2, s: 'kick' }, { b: 3, s: 'hat' }, { b: 3.5, s: 'hat' }];
 
   const GY = () => H * 0.82;
-  const BX = () => W * 0.16;
+  const IMG = (n) => Art.image('assets/scenes/dino/' + n);
   const GEO = () => {
-    const s = H * 0.30, gy = GY(), bx = BX();
-    return { s, gy, bx, hx: bx + s * 0.34, hy: gy - s * 1.02, hr: s * 0.42 };
+    const gy = GY();
+    const wB = W * 0.34, hB = wB * 162 / 277;
+    const wH = W * 0.235, hH = wH * 172 / 198;
+    const hx = W * 0.205, hy = gy - hB - hH * 0.16;
+    return { gy, wB, hB, wH, hH, hx, hy, bx: W * 0.13 };
   };
-  const MX = () => { const g = GEO(); return g.hx + g.hr * 0.72; };
-  const MY = () => { const g = GEO(); return g.hy + g.hr * 0.24; };
+  const MX = () => { const g = GEO(); return g.hx + g.wH * 0.30; };
+  const MY = () => { const g = GEO(); return g.hy + g.hH * 0.05; };
   const SX = () => W * 1.05, SY = () => H * 0.26;
   const PETAL = ['#ff8fb1', '#ffcf3f', '#9b6bd9', '#ff8f6b'];
-
-  function flower(x, y, r, col, rot) {
-    ctx.save(); ctx.translate(x, y); ctx.rotate(rot || 0);
-    for (let i = 0; i < 5; i++) {
-      const a = i * Math.PI * 2 / 5;
-      Art.circle(Math.cos(a) * r * 0.62, Math.sin(a) * r * 0.62, r * 0.46, col);
-    }
-    Art.circle(0, 0, r * 0.34, '#fff3c4');
-    ctx.restore();
-  }
-
-  // 橘色小霸王龙（朝右）
-  function trex(g, o) {
-    const { s, gy, bx, hx, hy, hr } = g;
-    const bob = o.bob || 0;
-    const col = '#f2913c', dark = '#e07a2a', belly = '#ffe8c8';
-    Art.shadow(bx + s * 0.06, gy + s * 0.02, s * 0.44, 0.16);
-    // 尾巴
-    ctx.beginPath();
-    ctx.moveTo(bx - s * 0.26, gy - s * 0.72);
-    ctx.quadraticCurveTo(bx - s * 0.80, gy - s * 0.60, bx - s * 1.02, gy - s * 0.20 + bob);
-    ctx.quadraticCurveTo(bx - s * 0.86, gy - s * 0.26 + bob, bx - s * 0.70, gy - s * 0.30 + bob);
-    ctx.quadraticCurveTo(bx - s * 0.48, gy - s * 0.22, bx - s * 0.20, gy - s * 0.38);
-    ctx.closePath();
-    ctx.fillStyle = col; ctx.fill();
-    ctx.strokeStyle = INK; ctx.lineWidth = 2.4; ctx.stroke();
-    // 腿
-    for (const [lx, k] of [[bx - s * 0.16, 0], [bx + s * 0.15, 1]]) {
-      Art.limb(lx, gy - s * 0.34, 1.42 + k * 0.14, s * 0.32, s * 0.17, dark);
-      ctx.beginPath();
-      ctx.ellipse(lx + s * 0.05, gy - s * 0.02, s * 0.155, s * 0.075, 0, 0, _TAU);
-      ctx.fillStyle = dark; ctx.fill();
-      ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke();
-    }
-    // 背刺（画在身体后）
-    ctx.fillStyle = '#ffbf6a';
-    for (let i = 0; i < 4; i++) {
-      const sx2 = bx - s * 0.30 + i * s * 0.15;
-      const sy2 = gy - s * (0.90 + Math.sin(i * 1.1) * 0.03) + bob;
-      ctx.beginPath();
-      ctx.moveTo(sx2 - s * 0.05, sy2);
-      ctx.lineTo(sx2 + s * 0.005, sy2 - s * 0.10);
-      ctx.lineTo(sx2 + s * 0.06, sy2);
-      ctx.closePath(); ctx.fill();
-      ctx.strokeStyle = INK; ctx.lineWidth = 1.7; ctx.stroke();
-    }
-    // 身体
-    ctx.beginPath(); ctx.ellipse(bx, gy - s * 0.54 + bob, s * 0.40, s * 0.45, -0.05, 0, _TAU);
-    ctx.fillStyle = col; ctx.fill();
-    ctx.strokeStyle = INK; ctx.lineWidth = 2.6; ctx.stroke();
-    // 白肚皮
-    ctx.beginPath(); ctx.ellipse(bx + s * 0.13, gy - s * 0.47 + bob, s * 0.22, s * 0.31, -0.16, 0, _TAU);
-    ctx.fillStyle = belly; ctx.fill();
-    // 小短手
-    Art.limb(bx + s * 0.24, gy - s * 0.62 + bob, 0.42, s * 0.17, s * 0.07, col);
-    ctx.beginPath(); ctx.arc(bx + s * 0.395, gy - s * 0.55 + bob, s * 0.045, 0, _TAU);
-    ctx.fillStyle = col; ctx.fill();
-    ctx.strokeStyle = INK; ctx.lineWidth = 1.7; ctx.stroke();
-    // 头
-    Art.circle(hx, hy + bob, hr, col);
-    // 头顶小刺
-    ctx.fillStyle = '#ffbf6a';
-    for (const [dx2, dy2] of [[-0.70, -0.62], [-0.30, -0.94]]) {
-      const px = hx + hr * dx2, py = hy + bob + hr * dy2;
-      ctx.beginPath();
-      ctx.moveTo(px - hr * 0.10, py + hr * 0.10);
-      ctx.lineTo(px + hr * 0.01, py - hr * 0.10);
-      ctx.lineTo(px + hr * 0.11, py + hr * 0.10);
-      ctx.closePath(); ctx.fill();
-      ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.stroke();
-    }
-    // 口腔（张开时露出来）
-    const open = o.open || 0;
-    if (open > 0.08) {
-      ctx.beginPath();
-      ctx.moveTo(hx + hr * 0.16, hy + bob + hr * 0.34);
-      ctx.lineTo(hx + hr * 1.02, hy + bob + hr * (0.22 - 0.10 * open));
-      ctx.lineTo(hx + hr * 0.98, hy + bob + hr * (0.42 + 0.28 * open));
-      ctx.closePath();
-      ctx.fillStyle = '#9c3f46'; ctx.fill();
-    }
-    // 下颚（绕铰点向下开）
-    ctx.save();
-    ctx.translate(hx + hr * 0.16, hy + bob + hr * 0.34);
-    ctx.rotate(open * 0.52);
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.quadraticCurveTo(hr * 0.45, hr * 0.10, hr * 0.86, hr * 0.02);
-    ctx.quadraticCurveTo(hr * 0.85, hr * 0.24, hr * 0.40, hr * 0.26);
-    ctx.quadraticCurveTo(hr * 0.10, hr * 0.22, 0, hr * 0.10);
-    ctx.closePath();
-    ctx.fillStyle = '#f5a24e'; ctx.fill();
-    ctx.strokeStyle = INK; ctx.lineWidth = 2.2; ctx.stroke();
-    // 下牙
-    ctx.fillStyle = '#fff';
-    for (let i = 0; i < 3; i++) {
-      const tx = hr * (0.28 + i * 0.19), ty = hr * (0.02 + i * 0.005);
-      ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(tx + hr * 0.035, ty - hr * 0.075); ctx.lineTo(tx + hr * 0.07, ty); ctx.closePath(); ctx.fill();
-    }
-    ctx.restore();
-    // 眼睛
-    if (o.ouch) {
-      ctx.strokeStyle = INK; ctx.lineWidth = Math.max(2, hr * 0.05);
-      ctx.beginPath();
-      ctx.moveTo(hx + hr * 0.22, hy + bob - hr * 0.26); ctx.lineTo(hx + hr * 0.50, hy + bob - hr * 0.14);
-      ctx.moveTo(hx + hr * 0.50, hy + bob - hr * 0.28); ctx.lineTo(hx + hr * 0.22, hy + bob - hr * 0.12);
-      ctx.stroke();
-    } else {
-      ctx.beginPath(); ctx.ellipse(hx + hr * 0.38, hy + bob - hr * 0.20, hr * 0.20, hr * 0.24, 0, 0, _TAU);
-      ctx.fillStyle = '#fff'; ctx.fill();
-      ctx.strokeStyle = INK; ctx.lineWidth = 1.6; ctx.stroke();
-      Art.circle(hx + hr * 0.44, hy + bob - hr * 0.19, hr * 0.105, INK);
-      ctx.fillStyle = '#fff';
-      ctx.beginPath(); ctx.arc(hx + hr * 0.475, hy + bob - hr * 0.235, hr * 0.035, 0, _TAU); ctx.fill();
-    }
-    // 鼻孔 + 眉毛
-    Art.circle(hx + hr * 0.84, hy + bob + hr * 0.06, hr * 0.035, 'rgba(35,33,43,.5)');
-    ctx.strokeStyle = INK; ctx.lineWidth = Math.max(2, hr * 0.05);
-    ctx.beginPath();
-    ctx.moveTo(hx + hr * 0.18, hy + bob - hr * 0.44); ctx.lineTo(hx + hr * 0.52, hy + bob - hr * 0.40);
-    ctx.stroke();
-    // 腮红
-    if (!o.ouch) {
-      ctx.fillStyle = 'rgba(255,120,120,.30)';
-      ctx.beginPath(); ctx.ellipse(hx + hr * 0.12, hy + bob + hr * 0.12, hr * 0.10, hr * 0.06, 0, 0, _TAU); ctx.fill();
-    }
-  }
+  const FOODS = ['plant_green', 'plant_red', 'blob_purple', 'blob_yellow', 'sprout', 'fruit_swirl', 'wad_green', 'tree_brown'];
+  const FOOD_H = { plant_green: 86, plant_red: 86, blob_purple: 78, blob_yellow: 74, sprout: 76, fruit_orange: 58, fruit_swirl: 64, wad_green: 60, tree_brown: 84, heart_pink: 70, heart_green: 70 };
 
   return {
     id: 'dino', bpm: BPM, pattern: P, song: SONG, drums: DRUMS,
@@ -186,56 +65,121 @@ const KitDino = (function () {
     draw(ctx, st, t) {
       const gy = GY(), mx = MX(), my = MY();
       const g = GEO();
-      Art.backdrop('#ffe9f2', '#ffc2d4', gy, '#e0a0b4');
-      // 背景音符
-      ctx.fillStyle = 'rgba(255,255,255,.5)';
-      ctx.font = `${Math.round(H * 0.06)}px sans-serif`;
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      for (let i = 0; i < 5; i++) {
-        const x = (i * 173 + 80) % W, y = H * 0.10 + Math.sin(t * 1.2 + i) * H * 0.02;
-        ctx.fillText(i % 2 ? '♪' : '♫', x, y);
-      }
       const r = st.runtime;
+      const hs = H / 506;
+
+      // —— 背景：原版青色天空 + 太阳 + 绿云 + 火山 + 金色稀树草原 + 草地星球 ——
+      const bgI = IMG('bg.jpg');
+      if (bgI) {
+        ctx.drawImage(bgI, 0, 0, W, H);
+      } else {
+        const gr = ctx.createLinearGradient(0, 0, 0, H);
+        gr.addColorStop(0, '#45d8e8'); gr.addColorStop(0.7, '#aef2cf'); gr.addColorStop(1, '#e8f8b8');
+        ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
+      }
+      // 太阳
+      const sunI = IMG('sun.png');
+      if (sunI) { const sw = 110 * hs; ctx.drawImage(sunI, W * 0.865 - sw / 2, H * 0.10 - sw / 2, sw, sw * sunI.height / sunI.width); }
+      // 绿云（缓慢飘）
+      const puffI = IMG('puff.png');
+      if (puffI) {
+        [[0.10, 0.085, 1.05, 6], [0.44, 0.045, 0.72, 9], [0.66, 0.16, 0.56, 5], [0.30, 0.22, 0.42, 4]].forEach(([px, py, sc2, sp]) => {
+          const pw = 150 * hs * sc2, ph = pw * puffI.height / puffI.width;
+          const x = ((px * W + t * sp) % (W + 200)) - 100;
+          ctx.drawImage(puffI, x, py * H + Math.sin(t * 0.9 + px * 20) * 3, pw, ph);
+        });
+      }
+      // 远处火山
+      const volI = IMG('volcano.png');
+      if (volI) { const vh = 205 * hs, vw = vh * volI.width / volI.height; ctx.drawImage(volI, W * 0.555, 0.75 * H - vh - 6, vw, vh); }
+      // 草原全景条
+      const savI = IMG('savanna.png');
+      if (savI) {
+        const sw = W * 1.06, sh = sw * savI.height / savI.width;
+        ctx.drawImage(savI, -W * 0.03, 0.75 * H - sh, sw, sh);
+      }
+      // 草地星球（角色站的前景地面）
+      const plI = IMG('planet.png');
+      if (plI) {
+        const pw = 760 * hs;
+        ctx.drawImage(plI, W * 0.5 - pw / 2, 0.755 * H - 2, pw, pw * plI.height / plI.width);
+      } else {
+        ctx.fillStyle = '#9ee23c';
+        ctx.beginPath(); ctx.ellipse(W * 0.5, 0.86 * H + H * 0.3, W * 0.62, H * 0.36, 0, 0, _TAU); ctx.fill();
+      }
+
+      // —— 小恐龙「那个」——
       const snapP = r.snap > 0 ? Math.min(1, r.snap / 0.22) : 0;
-      const chewWob = r.chew > 0 ? Math.sin((0.3 - r.chew) * 32) * 0.06 : 0;
-      trex(g, { open: Math.max(snapP, chewWob > 0 ? 0.25 : 0), ouch: r.ouch > 0, bob: Math.sin(t * 2.2) * H * 0.004 });
+      const chewing = r.chew > 0 && r.chew < 0.10;
+      const chomping = r.snap > 0.02 || chewing;
+      const headBob = Math.sin(t * 2.2) * H * 0.004;
+      const shake = r.ouch > 0 ? Math.sin(t * 40) * W * 0.007 : 0;
+
+      // 地面影子
+      ctx.save(); ctx.fillStyle = 'rgba(30,60,28,.26)';
+      ctx.beginPath(); ctx.ellipse(g.bx + g.wB * 0.12, gy + H * 0.012, g.wB * 0.52, H * 0.02, 0, 0, _TAU); ctx.fill(); ctx.restore();
+      // 身体
+      const bodyI = IMG('dino_body.png');
+      if (bodyI) ctx.drawImage(bodyI, g.bx - g.wB / 2, gy - g.hB, g.wB, g.hB);
+      // 头（闭口 / 张嘴切换）
+      const headI = chomping ? IMG('dino_open.png') : IMG('dino_head.png');
+      if (headI) {
+        const hw = chomping ? g.wH * 188 / 198 : g.wH, hh = chomping ? g.hH * 185 / 172 : g.hH;
+        ctx.save();
+        ctx.translate(g.hx + shake, g.hy + headBob);
+        if (r.ouch > 0) ctx.rotate(Math.sin(t * 34) * 0.05);
+        ctx.drawImage(headI, -hw / 2, -hh / 2 - (chomping && snapP > 0.5 ? H * 0.012 : 0), hw, hh);
+        ctx.restore();
+      }
+      // 名字标签
       ctx.fillStyle = '#fff';
       ctx.font = `bold ${Math.round(H * 0.036)}px sans-serif`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.lineWidth = Math.max(3, H * 0.008); ctx.strokeStyle = 'rgba(35,33,43,.6)';
-      ctx.strokeText('那个', g.hx, g.hy - g.hr * 1.35);
-      ctx.fillText('那个', g.hx, g.hy - g.hr * 1.35);
+      ctx.strokeText('那个', g.hx, g.hy - g.hH * 0.62);
+      ctx.fillText('那个', g.hx, g.hy - g.hH * 0.62);
 
-      // 飞来的花
+      // 飞来的食物（植物/果实立绘，按拍点轮换）
       for (const c of st.cues) {
         if (!c.fired || c.judged) continue;
         const k = (c.t - t) / c.pre;
         if (k > 1 || k < 0) continue;
         const p = 1 - k;
         const hi = c.tag === 'high';
+        const fname = FOODS[Math.floor(c.beat) % FOODS.length];
+        const fI = IMG(fname + '.png');
         const x = SX() + (mx - SX()) * p;
         const y = SY() + (my - SY()) * p - Math.sin(p * Math.PI) * H * (hi ? 0.22 : 0.10);
-        const fr = H * (hi ? 0.044 : 0.038);
-        flower(x, y, fr, PETAL[Math.floor(c.beat) % PETAL.length], p * 5);
-        if (hi && p > 0.5) {
-          ctx.globalAlpha = 0.55;
-          Art.ring(x, y, fr * 1.7, '#ffffff', 3);
-          ctx.globalAlpha = 1;
-        } else if (p > 0.86) {
-          ctx.globalAlpha = 0.55;
-          Art.ring(x, y, fr * 1.7, '#ffffff', 3);
-          ctx.globalAlpha = 1;
+        const fh = (FOOD_H[fname] || 76) * hs, fw = fh * (fI ? fI.width / fI.height : 1);
+        if ((hi && p > 0.5) || p > 0.86) {
+          const gl = IMG('glow.png');
+          if (gl) { ctx.save(); ctx.globalAlpha = 0.85; const gs = fh * 1.9; ctx.drawImage(gl, x - gs / 2, y - gs / 2, gs, gs); ctx.restore(); }
+        }
+        if (fI) {
+          ctx.save();
+          ctx.translate(x, y); ctx.rotate(Math.sin(p * 6 + c.beat) * 0.14);
+          ctx.drawImage(fI, -fw / 2, -fh / 2, fw, fh);
+          ctx.restore();
+        } else {
+          Art.circle(x, y, fh * 0.3, PETAL[Math.floor(c.beat) % PETAL.length]);
         }
       }
-      // 花瓣爆开
+      // 吃到：爱心飘起
       for (const f of r.bits) {
         const p = (t - f.t) / 0.45;
+        const hn = (f.col === PETAL[1] || f.col === PETAL[3]) ? 'heart_green.png' : 'heart_pink.png';
+        const hI = IMG(hn);
+        if (!hI) continue;
+        ctx.save();
+        const ar = hI.height / hI.width;
+        const hw = H * (0.085 + 0.05 * p);
         ctx.globalAlpha = 1 - p;
-        for (let i = 0; i < 6; i++) {
-          const a = i * 1.047;
-          Art.circle(f.x + Math.cos(a) * p * H * 0.10, f.y + Math.sin(a) * p * H * 0.10 + p * H * 0.04, H * 0.012, f.col);
-        }
-        ctx.globalAlpha = 1;
+        ctx.drawImage(hI, f.x - hw / 2 + Math.sin(p * 5) * H * 0.02, f.y - H * 0.07 - p * H * 0.16 - hw * ar / 2, hw, hw * ar);
+        const hw2 = H * 0.05;
+        ctx.globalAlpha = (1 - p) * 0.85;
+        ctx.drawImage(hI, f.x - H * 0.11 - p * H * 0.09 - hw2 / 2, f.y + H * 0.02 - p * H * 0.07 - hw2 * ar / 2, hw2, hw2 * ar);
+        ctx.drawImage(hI, f.x + H * 0.09 + p * H * 0.09 - hw2 / 2, f.y + H * 0.04 - p * H * 0.05 - hw2 * ar / 2, hw2, hw2 * ar);
+        ctx.restore();
       }
     },
   };
