@@ -301,6 +301,11 @@ const SFX_DEFS = {
   flapF:   { freq: 0,    dur: 0.04, vol: 0.16, type: 'noise' },                // 快振翅
   flapS:   { freq: 0,    dur: 0.12, vol: 0.16, type: 'noise' },                // 慢振翅
   lead:    { freq: 520,  dur: 0.16, vol: 0.20, type: 'triangle' },             // 头鸟呼叫
+  uo1:     { freq: 330,  dur: 0.07, vol: 0.16, type: 'square' },               // 雨伞开伞「パッ」橙
+  uo2:     { freq: 392,  dur: 0.07, vol: 0.16, type: 'square' },               // 雨伞开伞「パッ」粉
+  uo3:     { freq: 494,  dur: 0.07, vol: 0.17, type: 'square' },               // 雨伞开伞「パッ」绿
+  uo4:     { freq: 587,  dur: 0.09, vol: 0.20, type: 'square' },               // 雨伞开伞「パッ」你
+  uc:      { freq: 640,  freq2: 320,  dur: 0.11, vol: 0.18, type: 'sweep' },   // 雨伞收伞「チュッ」
 };
 
 // 旋律音阶（C4 起 13 个音，供关卡 song 使用）

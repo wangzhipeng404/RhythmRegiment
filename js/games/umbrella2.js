@@ -14,7 +14,7 @@ const KitUmbrella2 = (function () {
   [[31, 3], [36, 2]].forEach(([b, d]) =>
     P.push({ beat: b, kind: 'hold', dur: d, pre: 0.6, tag: 'unison' }));
   return Object.assign({}, KitUmbrella, {
-    id: 'umbrella2', bpm: BPM, pattern: P,
+    id: 'umbrella2', bpm: BPM, pattern: P, brolly2: true,
     title: '雨伞2', subtitle: ['判定更严，快慢段交替开合', '「全员齐奏」段要和同伴一起开伞收伞'],
     perfectWin: 0.07, goodWin: 0.14, missReach: 0.24,
   });
