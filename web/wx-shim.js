@@ -52,6 +52,8 @@
   }
 
   globalThis.wx = {
+    // 浏览器端显示字体由 index.html 内联 @font-face 提供（家族名 RRDisplay）
+    loadFont() { return 'RRDisplay'; },
     getWindowInfo() {
       return { pixelRatio: window.devicePixelRatio || 1, windowWidth: window.innerWidth, windowHeight: window.innerHeight };
     },

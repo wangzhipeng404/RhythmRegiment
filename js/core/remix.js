@@ -127,14 +127,13 @@ function makeRemix(opts) {
       const s = o.S, t = nowSec();
       if (s.phase !== 'playing' || t >= s.playStart) return;
       const label = `第 ${cur + 1}/${objs.length} 段 · ${segTitles[cur]}`;
-      ctx.font = `bold ${Math.max(14, Math.round(H * 0.038))}px sans-serif`;
+      ctx.font = fontStr(Math.max(14, Math.round(H * 0.036)), 900);
       const tw = ctx.measureText(label).width;
-      const bw = tw + 36, bh = Math.max(30, H * 0.075);
-      const bx = W / 2 - bw / 2, by = H * 0.055;
-      ctx.fillStyle = 'rgba(155,107,217,.92)';
-      roundRect(bx, by, bw, bh, bh / 2); ctx.fill();
-      ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(label, W / 2, by + bh / 2 + 1);
+      const bw = tw + 40, bh = Math.max(30, H * 0.068);
+      const bx = W / 2 - bw / 2, by = H * 0.05;
+      Art.sticker(bx, by, bw, bh, bh / 2, POP.purple, { rim: 3, rot: -0.012, lw: 2.6 });
+      Art.text(label, W / 2, by + bh / 2 + 1, Math.max(14, Math.round(H * 0.036)), '#fff',
+        { lw: Math.round(H * 0.008), stroke: INK, shadow: false, rot: -0.012 });
     },
   };
 }

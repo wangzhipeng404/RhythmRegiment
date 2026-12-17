@@ -20,6 +20,25 @@ const PAL = {
 const INK = PAL.ink;
 globalThis.INK = INK;
 
+// 节奏天国式 UI 色板：高饱和撞色 + 米白纸面
+const POP = {
+  ink: '#221a2c',
+  paper: '#fff7e0',
+  cream: '#fff0c8',
+  white: '#ffffff',
+  yellow: '#ffd23f',
+  gold: '#ffb300',
+  orange: '#ff8a1e',
+  red: '#ff4d3d',
+  pink: '#ff87b5',
+  cyan: '#2ecbe0',
+  blue: '#3d7bf7',
+  purple: '#a06be0',
+  green: '#57c84d',
+  sky: '#bfefff',
+};
+globalThis.POP = POP;
+
 // ---- 颜色小工具 ----
 const _NAMED = { white: [255, 255, 255], black: [0, 0, 0], red: [232, 80, 58], yellow: [255, 207, 63], green: [92, 184, 92], blue: [74, 144, 217], transparent: null };
 function _rgb(c) {
@@ -489,12 +508,13 @@ const Art = {
     ctx.restore();
   },
 
-  // 带粗描边的标题字
+  // 带粗描边的标题字（默认走圆胖的显示字体）
   text(str, x, y, size, fill, opt) {
-    const o = Object.assign({ align: 'center', baseline: 'middle', weight: 'bold', stroke: INK, lw: Math.max(3, size * 0.16), shadow: true }, opt || {});
+    const o = Object.assign({ align: 'center', baseline: 'middle', weight: 900, stroke: INK, lw: Math.max(3, size * 0.18), shadow: true, rot: 0, font: null }, opt || {});
     ctx.save();
+    if (o.rot) { ctx.translate(x, y); ctx.rotate(o.rot); x = 0; y = 0; }
     ctx.textAlign = o.align; ctx.textBaseline = o.baseline;
-    ctx.font = `${o.weight} ${size}px "PingFang SC","Microsoft YaHei",sans-serif`;
+    ctx.font = o.font || (typeof fontStr === 'function' ? fontStr(size, o.weight) : `${o.weight} ${size}px sans-serif`);
     if (o.shadow) {
       ctx.fillStyle = 'rgba(0,0,0,.28)';
       ctx.fillText(str, x + Math.max(2, size * 0.05), y + Math.max(3, size * 0.08));
@@ -504,6 +524,89 @@ const Art = {
       ctx.strokeText(str, x, y);
     }
     ctx.fillStyle = fill; ctx.fillText(str, x, y);
+    ctx.restore();
+  },
+
+  // ---- 节奏天国式 UI 组件 ----
+
+  // 起伏不定的云朵/气泡路径（以 0,0 为中心）
+  cloudPath(w, h) {
+    const n = 96, bumps = 7;
+    ctx.beginPath();
+    for (let i = 0; i <= n; i++) {
+      const a = i / n * _TAU;
+      const wob = 1 + 0.055 * Math.sin(a * bumps + 0.7) + 0.03 * Math.sin(a * (bumps * 2 + 1) + 1.3);
+      const px = Math.cos(a) * (w / 2) * wob;
+      const py = Math.sin(a) * (h / 2) * wob;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+  },
+
+  // 多层云朵徽章：外层描边圈 + 白色边 + 实心主体（与 logo 同款的"贴纸云"）
+  cloudBadge(cx, cy, w, h, cols, rot) {
+    const sc = [1.10, 1.05, 1.0];
+    ctx.save();
+    ctx.translate(cx, cy); if (rot) ctx.rotate(rot);
+    cols.forEach((c, i) => {
+      ctx.save(); ctx.scale(sc[i] || 1, sc[i] || 1);
+      Art.cloudPath(w, h); ctx.fillStyle = c; ctx.fill();
+      ctx.restore();
+    });
+    Art.cloudPath(w, h);
+    ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.stroke(); ctx.lineJoin = 'miter';
+    ctx.restore();
+  },
+
+  // 贴纸面板/按钮：白色外圈 + 墨线 + 偏移墨影；opt.rot 绕中心旋转
+  sticker(x, y, w, h, r, fill, opt) {
+    const o = opt || {};
+    const rim = o.rim === false ? 0 : (o.rim != null ? o.rim : 5);
+    const rot = o.rot || 0;
+    ctx.save();
+    if (rot) { ctx.translate(x + w / 2, y + h / 2); ctx.rotate(rot); x = -w / 2; y = -h / 2; }
+    ctx.fillStyle = o.shadow || 'rgba(34,26,44,.20)';
+    roundRect(x + 2.5, y + 5, w + rim, h + rim, r + rim); ctx.fill();
+    if (rim > 0) {
+      ctx.fillStyle = o.rimColor || POP.white;
+      roundRect(x - rim, y - rim, w + rim * 2, h + rim * 2, r + rim); ctx.fill();
+    }
+    ctx.fillStyle = fill;
+    roundRect(x, y, w, h, r); ctx.fill();
+    if (o.stroke !== false) {
+      ctx.strokeStyle = o.stroke || INK; ctx.lineWidth = o.lw || 3;
+      roundRect(x, y, w, h, r); ctx.stroke();
+    }
+    ctx.restore();
+  },
+
+  // 放射状撞色光芒（菜单/结算背景）
+  burst(cx, cy, r, cols, rot) {
+    const n = 22;
+    ctx.save();
+    ctx.translate(cx, cy); ctx.rotate(rot || 0);
+    ctx.fillStyle = cols[0];
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, _TAU); ctx.fill();
+    ctx.fillStyle = cols[cols.length - 1];
+    ctx.beginPath();
+    for (let i = 0; i < n; i += 2) {
+      const a0 = i / n * _TAU, a1 = (i + 1) / n * _TAU;
+      ctx.moveTo(0, 0);
+      ctx.arc(0, 0, r, a0, a1);
+      ctx.closePath();
+    }
+    ctx.fill();
+    ctx.restore();
+  },
+
+  // 波点阵
+  dots(x, y, cols, rows, gap, r, color) {
+    ctx.save(); ctx.fillStyle = color;
+    for (let i = 0; i < cols; i++) {
+      for (let j = 0; j < rows; j++) {
+        ctx.beginPath(); ctx.arc(x + i * gap, y + j * gap, r, 0, _TAU); ctx.fill();
+      }
+    }
     ctx.restore();
   },
 };

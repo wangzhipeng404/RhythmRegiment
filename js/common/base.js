@@ -14,6 +14,13 @@ const DPR = sysInfo.pixelRatio || 1;
 const SCREEN_W = sysInfo.windowWidth;
 const SCREEN_H = sysInfo.windowHeight;
 
+// 站酷快乐体（OFL 免费商用，已按游戏用字子集化）：全 UI 的节奏天国式圆胖标题字
+try {
+  if (typeof wx.loadFont === 'function') wx.loadFont('fonts/ZCOOLKuaiLe-Sub.ttf');
+} catch (e) {}
+const FONT_STACK = '"RRDisplay","ZCOOL KuaiLe","ZCOOLKuaiLe","PingFang SC","Microsoft YaHei",sans-serif';
+function fontStr(size, weight) { return (weight || 900) + ' ' + Math.round(size) + 'px ' + FONT_STACK; }
+
 const canvas = wx.createCanvas();
 canvas.width  = Math.round(SCREEN_W * DPR);
 canvas.height = Math.round(SCREEN_H * DPR);
@@ -389,6 +396,7 @@ wx.onTouchCancel(endTouch);
 globalThis.W = W; globalThis.H = H; globalThis.SCALE = SCALE; globalThis.ctx = ctx;
 globalThis.canvas = canvas;
 globalThis.nowSec = nowSec; globalThis.roundRect = roundRect;
+globalThis.fontStr = fontStr; globalThis.FONT_STACK = FONT_STACK;
 globalThis.playSfx = playSfx; globalThis.setAudioMuted = setAudioMuted;
 globalThis.initAudio = initAudio;
 globalThis.Scene = Scene;
