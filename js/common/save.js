@@ -15,6 +15,7 @@ const RANKS = [
 ];
 
 const Save = {
+  devUnlockAll: true,            // 测试期关闭关卡锁定；上线前改回 false
   data: {
     unlocked: 1,                 // 已解锁到的关卡序号（1-based，共 80）
     best: {},                    // { levelId: { score, maxCombo, rating } }
@@ -68,6 +69,7 @@ const Save = {
   },
 
   isUnlocked(levelIndex) {
+    if (this.devUnlockAll) return true; // 测试期：关闭关卡锁定
     return levelIndex <= this.data.unlocked;
   },
 
