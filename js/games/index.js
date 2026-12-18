@@ -56,7 +56,7 @@ const STAGE_TABLE = [
   [8, 4, 'dialogue2', '对话2',     'Alien Alphabet 2',   '变奏版：新增一种应答模式'],
   [8, 5, 'remix8',    'REMIX 8',   'Remix 8',            '正面 24 个基础关大混演，每段 4 小节轮换'],
 
-  [9, 1, 'hoop2',     '跳圈圈2',   'Hoop Trundling 2',   '变奏版：口号更快，圈更密'],
+  [9, 1, 'hoop2',     '跳圈圈2',   'Hoop Trundling 2',   '变奏版：同伴变泡泡，跟着节奏默数跳圈'],
   [9, 2, 'dancer2',   '舞者2',     'Backup Spotlight 2', '变奏版：加定格 pose'],
   [9, 3, 'bugcatch2', '捕虫2',     'Flutter Speed 2',    '变奏版：蜻蜓冲到面前停住后数四拍'],
   [9, 4, 'grabstick', '抓住木棍',  'Quick Hands',        '听 cue 分辨几根木棍，按数连抓'],

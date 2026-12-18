@@ -1,16 +1,21 @@
 //  1-1 跳圈圈 Hoop Trundling
 //  一排小人轮流喊「ぱ・ぴ・ぷ・ぺ」，轮到你喊「ぽ」时跳起来钻过滚来的圈。
 //  圈从右往左滚，经过每个小人正好是一拍；判定严，靠听不靠看。
+//  谱面按原版实录搬运：基本拍 ≈0.283s（BPM 212），「ぽ」的间隔不再固定 5 拍，
+//  而是原曲的 16/8/14/10/7/5/9 拍不等，间奏 26 拍后接收尾段。
 //  美术：原版素材（assets/scenes/hoop/）——薄荷绿渐变 + 菱形棋盘地面、
 //  白团子（原地跑两帧 / ぱぴぷぺぽ 张嘴起跳 / 漏跳惊吓小圆眼O嘴）、彩虹圈（随滚动旋转、近大远小；漏跳后变粗实心红圈滚走）、越圈白爆闪、星屑。
 const KitHoop = (function () {
-  const BPM = 120, CYCLE = 5;
+  const BPM = 212, PHRASE = 4;
+  // 原版实录：相邻两次「ぽ」之间隔多少拍（基准拍 0.283s，总长 330 拍）
+  const GAPS = [16, 16, 8, 14, 10, 8, 14, 10, 14, 8, 10, 14, 7, 5, 7, 8, 9, 8, 7, 8, 9, 8, 7, 8, 9, 8, 26, 12, 6, 18, 8, 10];
+  const CUES = [8];
+  for (const g of GAPS) CUES.push(CUES[CUES.length - 1] + g);
   const P = [], SONG = [];
-  for (let k = 0; k < 8; k++) {
-    const b = k * CYCLE + 4;
+  for (const b of CUES) {
     P.push({ beat: b, kind: 'tap', pre: 0.5 });
-    // 旋律跟着 ぱぴぷぺぽ 上行
-    [0, 2, 4, 5, 7].forEach((n, i) => SONG.push({ b: k * CYCLE + i, n }));
+    // 旋律跟着每句 ぱぴぷぺぽ 上行
+    [0, 2, 4, 5, 7].forEach((n, i) => SONG.push({ b: b - PHRASE + i, n }));
   }
 
   // 5 个团子按透视排开：k=0 是你（最左最小、最远），k=1..4 是 NPC（越靠右越大越近）
@@ -48,7 +53,7 @@ const KitHoop = (function () {
   function activeCue(st, t) {
     const bs = st.beatSec;
     for (const c of st.cues) {
-      if (t >= c.t - (CYCLE - 0.5) * bs && t < c.t + 0.5 * bs) return c;
+      if (t >= c.t - (PHRASE + 0.5) * bs && t < c.t + 0.5 * bs) return c;
     }
     return null;
   }
@@ -68,8 +73,12 @@ const KitHoop = (function () {
       const bi = Math.floor((t - st.playStart) / st.beatSec);
       if (bi !== r.lastBi) {
         r.lastBi = bi;
-        const syl = bi % CYCLE;
-        if (syl < 4 && !(st.O && st.O.muteNpc)) playSfx(SFX_SYL[syl]);
+        if (!(st.O && st.O.muteNpc)) {
+          for (const cu of st.cues) {
+            const d = bi - Math.round(cu.beat);
+            if (d >= -PHRASE && d <= -1) playSfx(SFX_SYL[d + PHRASE]);
+          }
+        }
       }
     },
 
@@ -88,7 +97,7 @@ const KitHoop = (function () {
       const bs = st.beatSec;
       const cyH = CY * H;
       const c = activeCue(st, t);
-      const phase = c ? (t - (c.t - (CYCLE - 1) * bs)) / bs : -1;
+      const phase = c ? (t - (c.t - PHRASE * bs)) / bs : -1;
       const hurt = r.ouch > 0;
       const bubbles = !!(st.O && st.O.bubbles);
       const npcJp = (i) => {
