@@ -558,7 +558,7 @@ opt: {body, head, mood, armL, armR, legL, legR, lean, headR, hair, hairSide, loo
 #### 2-3 跨栏 Hop N Slide · id `hurdle`
 - 玩法【确认】：听「hop, step, JUMP」→ 第三音跳；听「sli-ding-GOO」→ グー 滑铲。中段 glitch 一切加速，靠耳朵不靠拍。難しい。
 - 谱面：`bpm 116`；跳 `{beat:b+2,kind:'tap',pre:2*bs,tag:'jump'}`；滑 `{beat:b+2,kind:'hold',dur:1,pre:2*bs,tag:'slide'}`【推断：滑铲占 1 拍】；glitch 段用小数拍把间隔压到 0.75 拍（不改 bpm）。窗口严档。
-- 画面：跑道；栏架/低杆从右滚来；`Art.person` 跳起（legR 抬）与滑铲（身体前倾贴地）两姿态；glitch 段画面横向撕裂 + 速度线。
+- 画面（第二阶段原版素材版，`assets/scenes/hurdle/` 约 58KB，像素风统一单位 u=H×0.00122）：天空 `bg_day.jpg`（白天像素云天）与 `bg_set.jpg`（黄昏紫橙云天）交叉淡入，首次 glitch 时切黄昏（`r.dusk` → `duskMix` 缓动）；太阳 `sun.png`+光晕黄昏沉向地平线；远景富士山 `fuji.png`、中景绿树/樱树 `tree_green/tree_pink.png` 滚动；草皮带 + 草丛/白花（黄昏换 `grass_dark/lotus`）随跑道滚动；砖红跑道 + 白线 + 滚动刻度；跨栏 `bars.png` 白色斜栏（跳过）、滑铲栏门 = 两根 `corner2.png` 角柱（镜像）+ 黑白粉横梁（钻过）；像素男孩 `kid_stand`（待机）/`kid_run1·2`（跑动两帧随拍交替）/`kid_lean`（滑铲俯身）+ 跳跃弧线；滑铲/落地尘土 `puff/dust_yellow`，命中 `glow+burst` 星屑、失误红爆星 + 抖动；保留老卡带式 glitch 横向拉伸撕裂。
 - 音频：新增 `hop/step/jump` 三个不同音高短音（note 型）、`sli/ding/goo` 三音；命中 `zip`、失误 `flag`。
 - 要做：`onCue` 按拍排队播三音序列；tag 决定跳/滑；glitch 段谱面小数拍 + 画面抖动。
 - 验收：跳与滑姿态可分辨；glitch 段自动演奏仍全 PERFECT。
@@ -839,7 +839,7 @@ opt: {body, head, mood, armL, armR, legL, legR, lean, headR, hair, hairSide, loo
 
 #### 10-2 跨栏2 · id `hurdle2`
 - 差异【确认】：比原版**稍快**；难度变化不大。
-- 要做：`bpm 124`；glitch 段保留；窗口严档。
+- 已实装：复用 `KitHurdle`（原版像素素材版 draw），`bpm 124`、窗口严档 0.07/0.14/0.24，glitch 段与黄昏天空切换自动跟随。
 - 验收：glitch 段全 PERFECT。
 
 #### 10-3 雷云2 · id `thunder2`
