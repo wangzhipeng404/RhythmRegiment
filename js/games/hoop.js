@@ -4,7 +4,9 @@
 //  谱面按原版实录搬运：基本拍 ≈0.283s（BPM 212），「ぽ」的间隔不再固定 5 拍，
 //  而是原曲的 16/8/14/10/7/5/9 拍不等，间奏 26 拍后接收尾段。
 //  美术：原版素材（assets/scenes/hoop/）——薄荷绿渐变 + 菱形棋盘地面、
-//  白团子（原地跑两帧 / ぱぴぷぺぽ 张嘴起跳 / 漏跳惊吓小圆眼O嘴）、彩虹圈（随滚动旋转、近大远小；漏跳后变粗实心红圈滚走）、越圈白爆闪、星屑。
+//  白团子（原地跑两帧 / ぱぴぷぺぽ 张嘴起跳 / 漏跳改 pe 惊恐脸）、彩虹圈（随滚动旋转、近大远小；
+//  漏跳瞬间被压扁成橙红椭圆 + 黑色锯齿爆闪，随后变亮红/暗红分段粗环滚走淡出）、
+//  原版无喊拍对话气泡；天空粉彩五角星闪烁点缀；命中星屑。
 const KitHoop = (function () {
   const BPM = 212, PHRASE = 4;
   // 原版实录：相邻两次「ぽ」之间隔多少拍（基准拍 0.283s，总长 330 拍）
@@ -24,13 +26,31 @@ const KitHoop = (function () {
   const HD = [0.474, 0.580, 0.692, 0.850, 0.980];   // 圈外径（H 比例）
   const HSX = [1.0, 0.93, 0.87, 0.80, 0.73];        // 圈的宽/高比（远的圆、近的竖长）
   const CY = 0.640;                                  // 团子身体中心线（H 比例）
-  const SYL = ['ぱ', 'ぴ', 'ぷ', 'ぺ', 'ぽ'];
   const SFX_SYL = ['pa', 'pi', 'pu', 'pe'];
   const JUMP_SPR = ['blob_jump_po.png', 'blob_jump_pe.png', 'blob_jump_pu.png', 'blob_jump_pi.png', 'blob_jump_pa.png'];
   // 精灵画布 360x310：body 276x235 @(42,14)
   const SPR_W = 360 / 276, SPR_HW = 310 / 360, SPR_CY = 131.5 / 310;
-  const SPR_HB = 235 / 276 / 2;                      // 体高一半（bw 单位）
   const IMG = (n) => Art.image('assets/scenes/hoop/' + n);
+  // —— 天空闪烁的粉彩星星（原版背景点缀；固定伪随机槽位，随时间淡入淡出 + 慢转） ——
+  const TWINKLE_IMG = ['star_pink.png', 'star_lime.png', 'star_yellow.png', 'star_sky.png', 'star_violet.png'];
+  const TWINKLE = (() => {
+    let seed = 20261218;
+    const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+    const arr = [];
+    for (let i = 0; i < 26; i++) {
+      const r = rnd();
+      const kind = r < 0.26 ? 2 : (r < 0.72 ? 1 : 0);
+      const sz = kind === 0 ? 0.032 + rnd() * 0.024 : kind === 1 ? 0.062 + rnd() * 0.05 : 0.12 + rnd() * 0.075;
+      const cw = rnd();
+      const ci = cw < 0.40 ? 0 : cw < 0.70 ? 1 : cw < 0.80 ? 2 : cw < 0.90 ? 3 : 4;
+      arr.push({
+        x: 0.03 + rnd() * 0.94, y: 0.05 + rnd() * 0.86,
+        sz, ci, per: 2.6 + rnd() * 4.2, ph: rnd(),
+        rot: (rnd() - 0.5) * 1.4, spin: (rnd() - 0.5) * 0.6,
+      });
+    }
+    return arr;
+  })();
   // —— 原版 BGM：原版游戏实录回环录音（assets/scenes/hoop/hoop_bgm.mp3；hoop2 用同曲无口号版 hoop_bgm2.mp3，经 O.bgmSrc 指定），仅独立关卡 O.bgm 时启用；REMIX 仍用合成 song ——
   const BGM_SRC = 'assets/scenes/hoop/hoop_bgm.mp3';
   const BGM_LEAD_BEATS = 4;    // 音频 t=0 在 playStart 前 4 拍（= countStart 起播，贴合 readyBeats=4 的倒数）
@@ -117,7 +137,7 @@ const KitHoop = (function () {
       st.runtime.ring.push({ t, x: XS[0] * W, y: (CY - 0.27 * HD[0]) * H });
     },
 
-    onMiss(c, t, st) { st.runtime.ouch = 0.7; playSfx('flag'); },
+    onMiss(c, t, st) { st.runtime.ouch = 0.26; playSfx('flag'); },
 
     draw(ctx, st, t) {
       const r = st.runtime;
@@ -132,7 +152,6 @@ const KitHoop = (function () {
         const jp = phase - (3 - i) + 0.5;
         return (jp > 0 && jp < 1) ? Math.sin(jp * Math.PI) : 0;
       };
-      const speaking = (i) => !!c && phase >= (3 - i) - 0.08 && phase < (3 - i) + 0.55;
       const jc = r.jumpCue;
       const pjp = jc ? (t - jc.t) / bs + 0.5 : -9;
       const pJump = (pjp > 0 && pjp < 1) ? Math.sin(pjp * Math.PI) : 0;
@@ -172,7 +191,7 @@ const KitHoop = (function () {
       }
       {
         const a = anchorAt(0);
-        if (hurt) ents.push({ kind: 'ouch', x: a.x, a, lift: 0 });
+        if (hurt) ents.push({ kind: 'blob', x: a.x, a, lift: 0, spr: 'blob_ouch2.png' });
         else if (pJump > 0.05) ents.push({ kind: 'blob', x: a.x, a, lift: pJump * a.bw * 0.46, spr: JUMP_SPR[0] });
         else ents.push({ kind: 'blob', x: a.x, a, lift: 0, spr: runSpr });
       }
@@ -182,6 +201,7 @@ const KitHoop = (function () {
       for (const e of ents) {
         const a = e.a;
         if (e.kind === 'hoop') {
+          if (e.cu.judged === 'miss') continue;
           const yb = cyH + 0.23 * a.hd;
           ctx.save(); ctx.fillStyle = 'rgba(24,62,54,.20)';
           ctx.beginPath(); ctx.ellipse(e.x, yb + H * 0.006, a.hd * a.sx * 0.36, H * 0.013, 0, 0, _TAU); ctx.fill(); ctx.restore();
@@ -194,28 +214,21 @@ const KitHoop = (function () {
         ctx.beginPath(); ctx.ellipse(e.x, cyH + bw * 0.62, bw * 0.40 * (0.6 + 0.4 * f), bw * 0.085 * (0.6 + 0.4 * f), 0, 0, _TAU); ctx.fill(); ctx.restore();
       }
 
-      // —— 圈越过玩家瞬间的白色尖刺爆闪（命中/漏跳都有，成不成都"啵"一下） ——
+      // —— 漏跳瞬间：团子身后弹出黑色描边锯齿爆闪（原版图集 burst.png；先画，位于团子身后；持续约 0.22s） ——
+      const goodWin = (st.O && st.O.goodWin) || 0.15;
       for (const cu of st.cues) {
-        const dt0 = t - cu.t;
-        if (dt0 < 0 || dt0 > 0.28) continue;
-        const p = dt0 / 0.28;
-        const a0 = anchorAt(0);
-        const rr = a0.bw * (0.80 + 0.55 * p);
+        const dte = t - (cu.t + goodWin);
+        if (cu.judged !== 'miss' || dte < 0 || dte > 0.22) continue;
+        const bi = IMG('burst.png');
+        if (!bi) break;
+        const a0 = anchorAt(0), bw = a0.bw;
+        const w = bw * 2.0 * (0.9 + 0.1 * Math.min(1, dte / 0.05));
+        const h = w * 302 / 409;
         ctx.save();
-        ctx.globalAlpha = (1 - p) * 0.92;
-        ctx.fillStyle = '#ffffff';
-        ctx.translate(XS[0] * W, cyH - a0.bw * 0.10 - pJump * a0.bw * 0.30);
-        ctx.rotate(p * 0.6);
-        ctx.beginPath();
-        const N = 12;
-        for (let i = 0; i < N * 2; i++) {
-          const ang = i / (N * 2) * _TAU;
-          const rad = (i % 2 === 0) ? rr : rr * 0.40;
-          const px = Math.cos(ang) * rad, py = Math.sin(ang) * rad * 0.82;
-          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-        }
-        ctx.closePath(); ctx.fill();
+        ctx.globalAlpha = dte > 0.15 ? Math.max(0, (0.22 - dte) / 0.07) : 1;
+        ctx.drawImage(bi, a0.x - w / 2 + bw * 0.02, cyH + bw * 0.22 - h, w, h);
         ctx.restore();
+        break;
       }
 
       // —— 按 x 从远到近绘制 ——
@@ -230,46 +243,65 @@ const KitHoop = (function () {
           continue;
         }
         if (e.kind === 'hoop') {
+          const missed = e.cu.judged === 'miss';
+          const dtm = missed ? t - (e.cu.t + goodWin) : -9;
+          if (missed) {
+            // 漏跳后：圈脱离正常滚动节奏（减速左移、约保持“你”处尺寸）——
+            // 0~0.20s 压扁成斜置橙红分段椭圆，之后变直立亮红/暗红粗环，0.45s 起淡出、0.70s 消失
+            const hd = HD[0] * H;
+            const hx = (0.142 - 0.17 * Math.max(0, dtm)) * W;
+            if (dtm < 0.20) {
+              const p = Math.max(0, Math.min(1, dtm / 0.20));
+              const rx = hd * 0.46 * (1 - 0.06 * p);
+              const ry = hd * Math.max(0.025, 0.16 - 0.16 * p);
+              const lw = hd * (0.045 - 0.02 * p);
+              const REDSEG = ['#e2732c', '#d94a40', '#c4562a', '#e0483a', '#d56a30', '#db4f42'];
+              ctx.save();
+              ctx.translate(hx, cyH - hd * 0.07);
+              ctx.rotate(0.07 * (1 - 0.7 * p));
+              ctx.scale(1, Math.max(0.05, ry / rx));
+              ctx.strokeStyle = '#241610'; ctx.lineWidth = lw * 1.3;
+              ctx.beginPath(); ctx.arc(0, 0, rx, 0, _TAU); ctx.stroke();
+              const segA = _TAU / 6;
+              for (let i = 0; i < 6; i++) {
+                ctx.strokeStyle = REDSEG[i];
+                ctx.lineWidth = lw;
+                ctx.beginPath(); ctx.arc(0, 0, rx, i * segA + p * 1.0, (i + 1) * segA + p * 1.0); ctx.stroke();
+              }
+              ctx.restore();
+            } else if (dtm < 0.70) {
+              const fade = dtm > 0.45 ? Math.max(0, (0.70 - dtm) / 0.25) : 1;
+              ctx.save();
+              ctx.globalAlpha = fade;
+              ctx.translate(hx, cyH - hd * 0.18);
+              ctx.scale(1.05, 0.82);
+              ctx.rotate(-dtm * 2.6);
+              const R = hd * 0.36, lw = hd * 0.17;
+              ctx.strokeStyle = '#1a120e'; ctx.lineWidth = lw;
+              ctx.beginPath(); ctx.arc(0, 0, R, 0, _TAU); ctx.stroke();
+              const segA = _TAU / 8;
+              for (let i = 0; i < 8; i++) {
+                ctx.strokeStyle = (i & 1) ? '#b0110d' : '#e2231a';
+                ctx.lineWidth = lw * 0.86;
+                ctx.beginPath(); ctx.arc(0, 0, R, i * segA, (i + 1) * segA + 0.01); ctx.stroke();
+              }
+              ctx.restore();
+            }
+            continue;
+          }
           const hd = a.hd;
           const hyp = cyH + 0.23 * hd - 0.5 * hd;   // 环心：环底略低于身体底
           const hI = IMG('hoop.png');
-          const missed = e.cu.judged === 'miss';
           ctx.save();
           ctx.translate(e.x, hyp);
           ctx.scale(a.sx, 1);
-          if (missed) {
-            // 漏跳：圈越过后变成粗实心红圈继续向左滚走（出画前淡出）
-            const fade = e.k < -2.2 ? Math.max(0, (e.k + 3.2) / 1.0) : 1;
-            ctx.globalAlpha = fade;
-            ctx.strokeStyle = '#d8382a';
-            ctx.lineWidth = hd * 0.115;
-            ctx.beginPath(); ctx.arc(0, 0, hd * 0.415, 0, _TAU); ctx.stroke();
+          ctx.rotate(e.x / (hd / 2));
+          if (hI) {
+            ctx.drawImage(hI, -hd / 2, -hd / 2, hd, hd);
           } else {
-            ctx.rotate(e.x / (hd / 2));
-            if (hI) ctx.drawImage(hI, -hd / 2, -hd / 2, hd, hd);
-            else {
-              ctx.strokeStyle = '#f79ac0'; ctx.lineWidth = hd * 0.13;
-              ctx.beginPath(); ctx.arc(0, 0, hd * 0.42, 0, _TAU); ctx.stroke();
-            }
+            ctx.strokeStyle = '#f79ac0'; ctx.lineWidth = hd * 0.13;
+            ctx.beginPath(); ctx.arc(0, 0, hd * 0.42, 0, _TAU); ctx.stroke();
           }
-          ctx.restore();
-          continue;
-        }
-        if (e.kind === 'ouch') {
-          // 漏跳惊吓脸：小圆眼 + O 形小嘴，原地小跑小脚
-          const bw = a.bw, rr = bw * 0.46;
-          const fo = wframe ? 1 : -1;
-          ctx.save();
-          ctx.strokeStyle = INK; ctx.lineWidth = Math.max(2.2, bw * 0.045); ctx.lineJoin = 'round';
-          ctx.beginPath(); ctx.ellipse(e.x - rr * 0.38, cyH + rr * 0.86, rr * 0.20, rr * 0.11, fo * 0.3, 0, _TAU); ctx.stroke();
-          ctx.beginPath(); ctx.ellipse(e.x + rr * 0.38, cyH + rr * 0.86, rr * 0.20, rr * 0.11, -fo * 0.3, 0, _TAU); ctx.stroke();
-          ctx.fillStyle = '#ffffff';
-          ctx.beginPath(); ctx.ellipse(e.x, cyH - rr * 0.08, rr * 1.0, rr * 0.96, 0, 0, _TAU); ctx.fill(); ctx.stroke();
-          ctx.fillStyle = INK;
-          ctx.beginPath(); ctx.arc(e.x - rr * 0.33, cyH - rr * 0.50, rr * 0.07, 0, _TAU); ctx.fill();
-          ctx.beginPath(); ctx.arc(e.x + rr * 0.33, cyH - rr * 0.50, rr * 0.07, 0, _TAU); ctx.fill();
-          ctx.lineWidth = Math.max(1.8, bw * 0.03);
-          ctx.beginPath(); ctx.arc(e.x, cyH - rr * 0.12, rr * 0.14, 0, _TAU); ctx.stroke();
           ctx.restore();
           continue;
         }
@@ -282,6 +314,23 @@ const KitHoop = (function () {
         else Art.circle(e.x, cyH - (e.lift || 0), bw * 0.46, '#ffffff');
       }
 
+      // —— 天空闪烁的粉彩五角星（原版背景点缀，叠在场景之上） ——
+      for (const s of TWINKLE) {
+        const u = (t / s.per + s.ph) % 1;
+        let al = Math.sin(u * Math.PI);
+        al = al * al * 2.2; if (al > 1) al = 1;
+        const im = IMG(TWINKLE_IMG[s.ci]);
+        if (!im) continue;
+        const sc = 0.82 + 0.22 * Math.sin(u * Math.PI);
+        const w = s.sz * H * sc;
+        ctx.save();
+        ctx.globalAlpha = al * 0.92;
+        ctx.translate(s.x * W, s.y * H);
+        ctx.rotate(s.rot + s.spin * (u - 0.5));
+        ctx.drawImage(im, -w / 2, -w * 0.436, w, w * 0.873);
+        ctx.restore();
+      }
+
       // —— '你' 标签 ——
       ctx.save();
       ctx.font = `bold ${Math.round(H * 0.038)}px sans-serif`;
@@ -289,35 +338,6 @@ const KitHoop = (function () {
       ctx.fillStyle = 'rgba(14,42,36,.85)';
       ctx.fillText('你', XS[0] * W + H * 0.008, H * 0.815);
       ctx.restore();
-
-      // —— 喊拍气泡 ぱ・ぴ・ぷ・ぺ / ぽ ——
-      const bubbleAbove = (x, topY, txt, sc) => {
-        const fs = Math.round(H * 0.052 * sc), tw2 = H * 0.064 * sc;
-        const sx = x, sy = topY - tw2 * 1.10 - H * 0.008;
-        ctx.save();
-        ctx.fillStyle = '#fffdf4'; ctx.strokeStyle = INK; ctx.lineWidth = Math.max(2.2, H * 0.006 * sc);
-        roundRect(sx - tw2 * 0.80, sy - tw2 * 0.76, tw2 * 1.60, tw2 * 1.50, tw2 * 0.74);
-        ctx.fill(); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(sx - tw2 * 0.24, sy + tw2 * 0.70); ctx.lineTo(sx, sy + tw2 * 1.10); ctx.lineTo(sx + tw2 * 0.24, sy + tw2 * 0.70); ctx.closePath();
-        ctx.fillStyle = '#fffdf4'; ctx.fill();
-        ctx.beginPath(); ctx.moveTo(sx - tw2 * 0.30, sy + tw2 * 0.70); ctx.lineTo(sx, sy + tw2 * 1.08); ctx.lineTo(sx + tw2 * 0.30, sy + tw2 * 0.70); ctx.stroke();
-        ctx.fillStyle = INK; ctx.font = `bold ${fs}px sans-serif`;
-        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(txt, sx, sy + H * 0.002);
-        ctx.restore();
-      };
-      if (!bubbles) {
-        for (let i = 0; i < 4; i++) {
-          if (speaking(i)) {
-            const k = i + 1, a = anchorAt(k), j = npcJp(i);
-            bubbleAbove(a.x, cyH - a.bw * (SPR_HB + 0.06) - j * a.bw * 0.46 * 0.85, SYL[3 - i], 0.72 + 0.28 * (k / 4));
-          }
-        }
-      }
-      if (pJump > 0.05) {
-        const a0 = anchorAt(0);
-        bubbleAbove(a0.x, cyH - a0.bw * (SPR_HB + 0.06) - pJump * a0.bw * 0.46 * 0.85, 'ぽ', 0.72);
-      }
 
       // —— 成功星屑 ——
       for (const f of r.ring) {
