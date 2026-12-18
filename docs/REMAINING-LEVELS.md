@@ -96,7 +96,7 @@
   - `comics` → `assets/comics/`（全部四格待机漫画 ~2.3MB，各关共用，`js/core/rh.js` 的 `drawComic` 读取）
   - `scn-<id>` → `assets/scenes/<id>/`（已重做 base 关的原版素材；变奏 `xxx2` 复用 `xxx` 的分包）
 - **加载**：`js/core/res.js` 的 `preloadLevelRes(lvl)` 在 `Scene.set('level', id)` 进入关卡时调用 `wx.loadSubpackage` 按需加载 `comics` + 对应 `scn-*`（REMIX 按其 `kitIds` 覆盖的各关加载）；加载成功后清掉 `Art._imgs` 里该前缀的 null 缓存，让加载期间没拿到图的 `Art.image` 重试（加载期间各关有程序 fallback、漫画有占位）。浏览器调试壳与旧基础库没有 `wx.loadSubpackage`，直接视为已加载。
-- **新增已重做关时**：在 `game.json` 的 `subpackages` 追加 `{"name":"scn-<id>","root":"assets/scenes/<id>/"}`，并在 `js/core/res.js` 的 `SCN_PACKS` 里加 `<id>`；漏了会把该关素材打进主包。
+- **新增已重做关时**：在 `game.json` 的 `subpackages` 追加 `{"name":"scn-<id>","root":"assets/scenes/<id>/"}`，并在 `js/core/res.js` 的 `SCN_PACKS` 里加 `<id>`；漏了会把该关素材打进主包。分包根目录里还要放一个 `game.js` 入口（纯资源分包写一行注释即可），否则微信开发者工具报 `could not find the corresponding file: .../game.js`。
 - **当前体积**：主包约 1.25MB（js/games 0.70MB + fonts 0.19MB + js/core 0.18MB + assets/menu 0.14MB + 其余）；分包 comics 2.27MB、scn-hoop 0.20MB、scn-umbrella 0.25MB、scn-frisbee 0.15MB、scn-dino 0.09MB、scn-frogrocket 0.24MB。
 
 ## 完成后
