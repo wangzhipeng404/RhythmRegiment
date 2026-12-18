@@ -13,6 +13,7 @@
     { "name": "scn-umbrella", "root": "assets/scenes/umbrella/" },
     { "name": "scn-frisbee", "root": "assets/scenes/frisbee/" },
     { "name": "scn-dino", "root": "assets/scenes/dino/" },
-    { "name": "scn-frogrocket", "root": "assets/scenes/frogrocket/" }
+    { "name": "scn-frogrocket", "root": "assets/scenes/frogrocket/" },
+    { "name": "scn-stuntbike", "root": "assets/scenes/stuntbike/" }
   ]
 }

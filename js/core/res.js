@@ -7,7 +7,7 @@
 // ============================================================
 
 // 已拆成分包的场景素材（与 game.json 的 subpackages 同步；新关重做素材后追加 id）
-const SCN_PACKS = ['hoop', 'umbrella', 'frisbee', 'dino', 'frogrocket'];
+const SCN_PACKS = ['hoop', 'umbrella', 'frisbee', 'dino', 'frogrocket', 'stuntbike'];
 const _subState = {};
 
 // 分包加载完成前 Art.image 已把路径缓存成 null，加载成功后清掉让它们重试

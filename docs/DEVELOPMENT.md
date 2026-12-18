@@ -549,7 +549,7 @@ opt: {body, head, mood, armL, armR, legL, legR, lean, headR, hair, hairSide, loo
 #### 2-2 飞车特技 Stop N Go N Stop · id `stuntbike`
 - 玩法【确认】：三辆跑车巡游街头。听「プップー」喇叭 → **下一拍**刹车；听「dink,dink,3,2,1」倒数 → 数到点踩油门。几乎纯音频关，可无视画面。
 - 谱面：`bpm 120`；刹车 `{beat:b+1,kind:'tap',pre:1*bs,tag:'brake'}`（喇叭在 b 拍）；油门 `{beat:b+4,kind:'tap',pre:4*bs,tag:'gas'}`（倒数自 b 起）；8 组交替，末段间隔缩短。窗口标准。
-- 画面：黄昏街 backdrop；三车横排、玩家车居中；刹车=尾灯亮 + 车头上抬，油门=尾气火焰 + 速度线。
+- 画面（第二阶段原版素材版，`assets/scenes/stuntbike/` 约 190KB）：天空按曲目进度白天→黄昏→入夜渐变（白天/黄昏用 `bg_img_00` 采样色 8 段插值，入夜交叉淡入 `sky_night.jpg` + 月亮光晕）；`city.png` 天际线长卷（游乐园/悬索桥剪影、亮窗楼群、霓虹锯齿、铁塔）随车速滚动循环；黄昏 `plane.png` 客机掠过、夜里 `heli.png` 直升机打探照灯、`lamp.png` 路灯滚动（夜里发光）；路面路缘线 + 两层滚动车道虚线 + 三车夜间车头灯光束。三车横排（蓝 0.205W / 红=你 0.50W / 灰 0.795W），A 圆眼悠闲 / B 用力眼两套立绘（巡航 A；刹车/油门窗口 B + 车身俯仰），刹车烟 `smoke.png`、油门速度线、命中 `glow+star` 星屑、失误 `zap` 电光 + 车身抖动；蓝手指 `hand.png` 指红车（待机与开头 1.5 拍）、喇叭时红车顶蓝色感叹号 `exclaim` + 橙色气泡「プップー」、倒数宏数字 `num_3/2/1.png` 弹出淡出（中心 0.5W,0.235H）。车速由 NPC 拍点驱动（刹停/油门冲刺 2.4×）驱动远景与虚线滚动，不改玩法。
 - 音频：新增 `horn`（square 440→330 双音）、`dink`（click 1200）、倒数用 `tick`/`tickGo`；刹车 `stomp`、油门 `sweep`。
 - 要做：`onCue` 按 tag 播喇叭或倒数；倒数序列用 `S.runtime` 按拍排队在 `onUpdate` 触发（不要用 setTimeout）；2 代天黑段在此关 draw 内加遮罩。
 - 验收：闭眼只听也能全 PERFECT；倒数末拍与油门 cue 对齐。
@@ -745,7 +745,7 @@ opt: {body, head, mood, armL, armR, legL, legR, lean, headR, hair, hairSide, loo
 
 #### 7-1 飞车特技2 · id `stuntbike2`
 - 差异【确认】：判定比原版更严；**天黑段**（暗くなっても慌てずに）。
-- 要做：复用 `KitStuntbike` draw；窗口严档；`bpm 124`；`S.runtime.night` 段把背景亮度降到 0.25、车灯更亮；喇叭/倒数 cue 不变。
+- 已实装：复用 `KitStuntbike` draw；窗口严档 0.07/0.14/0.24、`bpm 124` 不变；`st.O.night:true` → `skyWeights` 恒为夜色（`sky_night.jpg` + 月亮 + 直升机 + 路灯/车头灯光束），三车改用 type_01 尾翼车型 `n_<色>_<a|b>.png`（347×198 / 303×194，同 313 基准比例显示）；喇叭/倒数 cue 不变。
 - 验收：天黑段仍能凭音频全 PERFECT。
 
 #### 7-2 苹果肌2 · id `cheek2`
