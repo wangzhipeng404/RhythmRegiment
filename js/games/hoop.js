@@ -2,7 +2,7 @@
 //  一排小人轮流喊「ぱ・ぴ・ぷ・ぺ」，轮到你喊「ぽ」时跳起来钻过滚来的圈。
 //  圈从右往左滚，经过每个小人正好是一拍；判定严，靠听不靠看。
 //  美术：原版素材（assets/scenes/hoop/）——薄荷绿渐变 + 菱形棋盘地面、
-//  白团子（原地跑两帧 / ぱぴぷぺぽ 张嘴起跳 / 被撞吐舌）、彩虹圈（随滚动旋转、近大远小）、星屑。
+//  白团子（原地跑两帧 / ぱぴぷぺぽ 张嘴起跳 / 漏跳惊吓小圆眼O嘴）、彩虹圈（随滚动旋转、近大远小；漏跳后变粗实心红圈滚走）、越圈白爆闪、星屑。
 const KitHoop = (function () {
   const BPM = 120, CYCLE = 5;
   const P = [], SONG = [];
@@ -136,7 +136,7 @@ const KitHoop = (function () {
       }
       {
         const a = anchorAt(0);
-        if (hurt) ents.push({ kind: 'blob', x: a.x, a, lift: 0, spr: 'blob_ouch.png' });
+        if (hurt) ents.push({ kind: 'ouch', x: a.x, a, lift: 0 });
         else if (pJump > 0.05) ents.push({ kind: 'blob', x: a.x, a, lift: pJump * a.bw * 0.46, spr: JUMP_SPR[0] });
         else ents.push({ kind: 'blob', x: a.x, a, lift: 0, spr: runSpr });
       }
@@ -158,6 +158,30 @@ const KitHoop = (function () {
         ctx.beginPath(); ctx.ellipse(e.x, cyH + bw * 0.62, bw * 0.40 * (0.6 + 0.4 * f), bw * 0.085 * (0.6 + 0.4 * f), 0, 0, _TAU); ctx.fill(); ctx.restore();
       }
 
+      // —— 圈越过玩家瞬间的白色尖刺爆闪（命中/漏跳都有，成不成都"啵"一下） ——
+      for (const cu of st.cues) {
+        const dt0 = t - cu.t;
+        if (dt0 < 0 || dt0 > 0.28) continue;
+        const p = dt0 / 0.28;
+        const a0 = anchorAt(0);
+        const rr = a0.bw * (0.80 + 0.55 * p);
+        ctx.save();
+        ctx.globalAlpha = (1 - p) * 0.92;
+        ctx.fillStyle = '#ffffff';
+        ctx.translate(XS[0] * W, cyH - a0.bw * 0.10 - pJump * a0.bw * 0.30);
+        ctx.rotate(p * 0.6);
+        ctx.beginPath();
+        const N = 12;
+        for (let i = 0; i < N * 2; i++) {
+          const ang = i / (N * 2) * _TAU;
+          const rad = (i % 2 === 0) ? rr : rr * 0.40;
+          const px = Math.cos(ang) * rad, py = Math.sin(ang) * rad * 0.82;
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.closePath(); ctx.fill();
+        ctx.restore();
+      }
+
       // —— 按 x 从远到近绘制 ——
       for (const e of ents) {
         const a = e.a;
@@ -173,16 +197,43 @@ const KitHoop = (function () {
           const hd = a.hd;
           const hyp = cyH + 0.23 * hd - 0.5 * hd;   // 环心：环底略低于身体底
           const hI = IMG('hoop.png');
+          const missed = e.cu.judged === 'miss';
           ctx.save();
           ctx.translate(e.x, hyp);
-          if (hurt && e.cu.judged === 'miss' && Math.abs(e.k) < 0.5) ctx.rotate(0.30);
-          ctx.rotate(e.x / (hd / 2));
           ctx.scale(a.sx, 1);
-          if (hI) ctx.drawImage(hI, -hd / 2, -hd / 2, hd, hd);
-          else {
-            ctx.strokeStyle = '#f79ac0'; ctx.lineWidth = hd * 0.13;
-            ctx.beginPath(); ctx.arc(0, 0, hd * 0.42, 0, _TAU); ctx.stroke();
+          if (missed) {
+            // 漏跳：圈越过后变成粗实心红圈继续向左滚走（出画前淡出）
+            const fade = e.k < -2.2 ? Math.max(0, (e.k + 3.2) / 1.0) : 1;
+            ctx.globalAlpha = fade;
+            ctx.strokeStyle = '#d8382a';
+            ctx.lineWidth = hd * 0.115;
+            ctx.beginPath(); ctx.arc(0, 0, hd * 0.415, 0, _TAU); ctx.stroke();
+          } else {
+            ctx.rotate(e.x / (hd / 2));
+            if (hI) ctx.drawImage(hI, -hd / 2, -hd / 2, hd, hd);
+            else {
+              ctx.strokeStyle = '#f79ac0'; ctx.lineWidth = hd * 0.13;
+              ctx.beginPath(); ctx.arc(0, 0, hd * 0.42, 0, _TAU); ctx.stroke();
+            }
           }
+          ctx.restore();
+          continue;
+        }
+        if (e.kind === 'ouch') {
+          // 漏跳惊吓脸：小圆眼 + O 形小嘴，原地小跑小脚
+          const bw = a.bw, rr = bw * 0.46;
+          const fo = wframe ? 1 : -1;
+          ctx.save();
+          ctx.strokeStyle = INK; ctx.lineWidth = Math.max(2.2, bw * 0.045); ctx.lineJoin = 'round';
+          ctx.beginPath(); ctx.ellipse(e.x - rr * 0.38, cyH + rr * 0.86, rr * 0.20, rr * 0.11, fo * 0.3, 0, _TAU); ctx.stroke();
+          ctx.beginPath(); ctx.ellipse(e.x + rr * 0.38, cyH + rr * 0.86, rr * 0.20, rr * 0.11, -fo * 0.3, 0, _TAU); ctx.stroke();
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath(); ctx.ellipse(e.x, cyH - rr * 0.08, rr * 1.0, rr * 0.96, 0, 0, _TAU); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = INK;
+          ctx.beginPath(); ctx.arc(e.x - rr * 0.33, cyH - rr * 0.50, rr * 0.07, 0, _TAU); ctx.fill();
+          ctx.beginPath(); ctx.arc(e.x + rr * 0.33, cyH - rr * 0.50, rr * 0.07, 0, _TAU); ctx.fill();
+          ctx.lineWidth = Math.max(1.8, bw * 0.03);
+          ctx.beginPath(); ctx.arc(e.x, cyH - rr * 0.12, rr * 0.14, 0, _TAU); ctx.stroke();
           ctx.restore();
           continue;
         }
@@ -199,8 +250,8 @@ const KitHoop = (function () {
       ctx.save();
       ctx.font = `bold ${Math.round(H * 0.038)}px sans-serif`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillStyle = hurt ? '#8c2e1f' : 'rgba(14,42,36,.85)';
-      ctx.fillText(hurt ? '咳…' : '你', XS[0] * W + H * 0.008, H * 0.815);
+      ctx.fillStyle = 'rgba(14,42,36,.85)';
+      ctx.fillText('你', XS[0] * W + H * 0.008, H * 0.815);
       ctx.restore();
 
       // —— 喊拍气泡 ぱ・ぴ・ぷ・ぺ / ぽ ——
