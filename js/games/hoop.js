@@ -22,9 +22,9 @@ const KitHoop = (function () {
 
   // 5 个团子按透视排开：k=0 是你（最左最小、最远），k=1..4 是 NPC（越靠右越大越近）
   const XS = [0.185, 0.269, 0.386, 0.552, 0.828];   // 中心 x（W 比例）
-  const BW = [0.164, 0.207, 0.265, 0.324, 0.424];   // 团子外径（H 比例）
-  const HD = [0.474, 0.580, 0.692, 0.850, 0.980];   // 圈外径（H 比例）
-  const HSX = [1.0, 0.93, 0.87, 0.80, 0.73];        // 圈的宽/高比（远的圆、近的竖长）
+  const BW = [0.151, 0.189, 0.249, 0.310, 0.410];   // 团子外径（H 比例）
+  const HD = [0.455, 0.557, 0.664, 0.816, 0.941];   // 圈外径（H 比例）
+  const HSX = [0.97, 0.93, 0.87, 0.80, 0.73];       // 圈的宽/高比（远的圆、近的竖长）
   const CY = 0.640;                                  // 团子身体中心线（H 比例）
   const SFX_SYL = ['pa', 'pi', 'pu', 'pe'];
   const JUMP_SPR = ['blob_jump_po.png', 'blob_jump_pe.png', 'blob_jump_pu.png', 'blob_jump_pi.png', 'blob_jump_pa.png'];
@@ -90,6 +90,24 @@ const KitHoop = (function () {
     };
   }
 
+  // 漏跳演出（原版实录逐帧测量，时间以判定后秒计；位置/尺寸为 W/H 比例）
+  const HX_TAB = [[0,0.152],[0.04,0.145],[0.07,0.135],[0.14,0.124],[0.20,0.117],[0.24,0.1105],[0.37,0.089],[0.47,0.078],[0.57,0.066],[0.67,0.051],[0.77,0.042],[0.87,0.032],[0.97,0.024],[1.10,0.014],[1.25,0.002],[1.40,-0.008],[1.50,-0.014]];
+  const CY_TAB = [[0,0.286],[0.04,0.294],[0.07,0.303],[0.14,0.297],[0.20,0.284],[0.24,0.268],[0.37,0.248],[0.47,0.242],[0.57,0.235],[0.67,0.226],[0.77,0.220],[0.87,0.211],[0.97,0.204],[1.10,0.198],[1.25,0.191],[1.50,0.188]];
+  const WD_TAB = [[0,0.446],[0.04,0.441],[0.07,0.428],[0.14,0.413],[0.20,0.400]];
+  const HT_TAB = [[0,0.099],[0.04,0.035],[0.07,0.197],[0.14,0.302],[0.20,0.363]];
+  const RD_TAB = [[0.20,0.363],[0.24,0.372],[0.37,0.358],[0.47,0.347],[0.57,0.338],[0.67,0.322],[0.77,0.313],[0.87,0.304],[0.97,0.294],[1.10,0.284],[1.25,0.270],[1.40,0.252],[1.50,0.240]];
+  const AL_TAB = [[0.20,1],[0.50,1],[0.67,0.88],[0.80,0.78],[0.94,0.70],[1.07,0.64],[1.25,0.56],[1.40,0.48],[1.47,0.28],[1.50,0]];
+  function interp(tab, x) {
+    if (x <= tab[0][0]) return tab[0][1];
+    for (let i = 1; i < tab.length; i++) {
+      if (x <= tab[i][0]) {
+        const p = tab[i - 1], q = tab[i];
+        return p[1] + (q[1] - p[1]) * (x - p[0]) / (q[0] - p[0]);
+      }
+    }
+    return tab[tab.length - 1][1];
+  }
+
   function activeCue(st, t) {
     const bs = st.beatSec;
     for (const c of st.cues) {
@@ -137,7 +155,7 @@ const KitHoop = (function () {
       st.runtime.ring.push({ t, x: XS[0] * W, y: (CY - 0.27 * HD[0]) * H });
     },
 
-    onMiss(c, t, st) { st.runtime.ouch = 0.26; playSfx('flag'); },
+    onMiss(c, t, st) { st.runtime.ouch = 0.22; playSfx('flag'); },
 
     draw(ctx, st, t) {
       const r = st.runtime;
@@ -173,9 +191,10 @@ const KitHoop = (function () {
       const ents = [];
       for (const cu of st.cues) {
         const k = (cu.t - t) / bs;
-        if (k < -3.2 || k > 5.5) continue;
+        const missedCue = cu.judged === 'miss' && t - (cu.t + ((st.O && st.O.goodWin) || 0.15)) < 1.6;
+        if (!missedCue && (k < -3.2 || k > 5.5)) continue;
         const a = anchorAt(k);
-        if (a.x < -W * 0.15 || a.x > W * 1.25) continue;
+        if (!missedCue && (a.x < -W * 0.15 || a.x > W * 1.25)) continue;
         ents.push({ kind: 'hoop', x: a.x, a, k, cu });
       }
       for (let k = 4; k >= 1; k--) {
@@ -191,7 +210,7 @@ const KitHoop = (function () {
       }
       {
         const a = anchorAt(0);
-        if (hurt) ents.push({ kind: 'blob', x: a.x, a, lift: 0, spr: 'blob_ouch2.png' });
+        if (hurt) ents.push({ kind: 'blob', x: a.x + 0.009 * W, a, lift: 0.114 * H, spr: 'blob_ouch2.png', ouch: true });
         else if (pJump > 0.05) ents.push({ kind: 'blob', x: a.x, a, lift: pJump * a.bw * 0.46, spr: JUMP_SPR[0] });
         else ents.push({ kind: 'blob', x: a.x, a, lift: 0, spr: runSpr });
       }
@@ -214,19 +233,19 @@ const KitHoop = (function () {
         ctx.beginPath(); ctx.ellipse(e.x, cyH + bw * 0.62, bw * 0.40 * (0.6 + 0.4 * f), bw * 0.085 * (0.6 + 0.4 * f), 0, 0, _TAU); ctx.fill(); ctx.restore();
       }
 
-      // —— 漏跳瞬间：团子身后弹出黑色描边锯齿爆闪（原版图集 burst.png；先画，位于团子身后；持续约 0.22s） ——
+      // —— 漏跳瞬间：团子身后弹出黑色描边锯齿爆闪（原版图集 burst.png；先画，位于团子身后；持续约 0.2s） ——
       const goodWin = (st.O && st.O.goodWin) || 0.15;
       for (const cu of st.cues) {
         const dte = t - (cu.t + goodWin);
-        if (cu.judged !== 'miss' || dte < 0 || dte > 0.22) continue;
+        if (cu.judged !== 'miss' || dte < 0 || dte > 0.20) continue;
         const bi = IMG('burst.png');
         if (!bi) break;
         const a0 = anchorAt(0), bw = a0.bw;
-        const w = bw * 2.0 * (0.9 + 0.1 * Math.min(1, dte / 0.05));
-        const h = w * 302 / 409;
+        const w = bw * 2.25 * (0.9 + 0.1 * Math.min(1, dte / 0.05));
+        const h = w * 236 / 320;
         ctx.save();
-        ctx.globalAlpha = dte > 0.15 ? Math.max(0, (0.22 - dte) / 0.07) : 1;
-        ctx.drawImage(bi, a0.x - w / 2 + bw * 0.02, cyH + bw * 0.22 - h, w, h);
+        ctx.globalAlpha = dte > 0.14 ? Math.max(0, (0.20 - dte) / 0.06) : 1;
+        ctx.drawImage(bi, a0.x - w / 2 + H * 0.007, cyH - 0.21 * H - h / 2, w, h);
         ctx.restore();
         break;
       }
@@ -244,53 +263,55 @@ const KitHoop = (function () {
         }
         if (e.kind === 'hoop') {
           const missed = e.cu.judged === 'miss';
-          const dtm = missed ? t - (e.cu.t + goodWin) : -9;
           if (missed) {
-            // 漏跳后：圈脱离正常滚动节奏（减速左移、约保持“你”处尺寸）——
-            // 0~0.20s 压扁成斜置橙红分段椭圆，之后变直立亮红/暗红粗环，0.45s 起淡出、0.70s 消失
-            const hd = HD[0] * H;
-            const hx = (0.142 - 0.17 * Math.max(0, dtm)) * W;
-            if (dtm < 0.20) {
-              const p = Math.max(0, Math.min(1, dtm / 0.20));
-              const rx = hd * 0.46 * (1 - 0.06 * p);
-              const ry = hd * Math.max(0.025, 0.16 - 0.16 * p);
-              const lw = hd * (0.045 - 0.02 * p);
-              const REDSEG = ['#e2732c', '#d94a40', '#c4562a', '#e0483a', '#d56a30', '#db4f42'];
+            // 漏跳后：圈被打乱节奏——
+            // 0~0.20s 压扁成斜置橙红分段椭圆（先收成一条线再重新张开），0.20s 起变成直立的
+            // 亮红/暗红分段粗环，向左滚动并缓慢缩小、淡出（约 1.5s 消失）
+            const hd0 = HD[0] * H;
+            const dm = Math.max(0, t - (e.cu.t + goodWin));
+            if (dm >= 1.50) continue;
+            const hx = interp(HX_TAB, dm) * W;
+            const cyM = cyH - hd0 * interp(CY_TAB, dm);
+            if (dm < 0.20) {
+              const rx = interp(WD_TAB, dm) * H / 2;
+              const ry = interp(HT_TAB, dm) * H / 2;
+              const lw = Math.min(H * 0.05, Math.max(H * 0.02, ry * 0.6));
+              const rix = Math.max(0.5, rx - lw / 2), riy = Math.max(0.2, ry - lw / 2);
+              const REDSEG = ['#ee6a20', '#e2341f', '#d14a1e', '#f03a22', '#e85a22', '#dc2a1c'];
               ctx.save();
-              ctx.translate(hx, cyH - hd * 0.07);
-              ctx.rotate(0.07 * (1 - 0.7 * p));
-              ctx.scale(1, Math.max(0.05, ry / rx));
-              ctx.strokeStyle = '#241610'; ctx.lineWidth = lw * 1.3;
-              ctx.beginPath(); ctx.arc(0, 0, rx, 0, _TAU); ctx.stroke();
-              const segA = _TAU / 6;
+              ctx.translate(hx, cyM);
+              ctx.rotate(0.10 - 0.5 * dm);
+              ctx.strokeStyle = '#241610'; ctx.lineWidth = lw * 1.25;
+              ctx.beginPath(); ctx.ellipse(0, 0, rix, riy, 0, 0, _TAU); ctx.stroke();
+              const segA = _TAU / 6, ph = dm * 9;
               for (let i = 0; i < 6; i++) {
                 ctx.strokeStyle = REDSEG[i];
                 ctx.lineWidth = lw;
-                ctx.beginPath(); ctx.arc(0, 0, rx, i * segA + p * 1.0, (i + 1) * segA + p * 1.0); ctx.stroke();
+                ctx.beginPath(); ctx.ellipse(0, 0, rix, riy, 0, i * segA + ph, (i + 1) * segA + ph); ctx.stroke();
               }
               ctx.restore();
-            } else if (dtm < 0.70) {
-              const fade = dtm > 0.45 ? Math.max(0, (0.70 - dtm) / 0.25) : 1;
+            } else {
+              const rout = interp(RD_TAB, dm) * H / 2;
+              const rin = rout * 0.60;
+              const R = (rout + rin) / 2, lw = rout - rin;
               ctx.save();
-              ctx.globalAlpha = fade;
-              ctx.translate(hx, cyH - hd * 0.18);
-              ctx.scale(1.05, 0.82);
-              ctx.rotate(-dtm * 2.6);
-              const R = hd * 0.36, lw = hd * 0.17;
-              ctx.strokeStyle = '#1a120e'; ctx.lineWidth = lw;
+              ctx.globalAlpha = interp(AL_TAB, dm);
+              ctx.translate(hx, cyM);
+              ctx.rotate(-dm * 1.35);
+              ctx.strokeStyle = '#1a0f0c'; ctx.lineWidth = lw * 1.18;
               ctx.beginPath(); ctx.arc(0, 0, R, 0, _TAU); ctx.stroke();
               const segA = _TAU / 8;
               for (let i = 0; i < 8; i++) {
-                ctx.strokeStyle = (i & 1) ? '#b0110d' : '#e2231a';
-                ctx.lineWidth = lw * 0.86;
-                ctx.beginPath(); ctx.arc(0, 0, R, i * segA, (i + 1) * segA + 0.01); ctx.stroke();
+                ctx.strokeStyle = (i & 1) ? '#b0110d' : '#ef1c16';
+                ctx.lineWidth = lw * 0.88;
+                ctx.beginPath(); ctx.arc(0, 0, R, i * segA, (i + 1) * segA + 0.012); ctx.stroke();
               }
               ctx.restore();
             }
             continue;
           }
           const hd = a.hd;
-          const hyp = cyH + 0.23 * hd - 0.5 * hd;   // 环心：环底略低于身体底
+          const hyp = cyH - 0.31 * hd;   // 环心：环底贴着地面
           const hI = IMG('hoop.png');
           ctx.save();
           ctx.translate(e.x, hyp);
@@ -308,7 +329,8 @@ const KitHoop = (function () {
         // 团子：统一 360x310 构图（body 276x235 @(42,14)），body 中心对准 (x, cyH − lift)
         const spr = IMG(e.spr);
         const bw = a.bw;
-        const sw = bw * SPR_W, sh = sw * SPR_HW;
+        let sw = bw * SPR_W; if (e.ouch) sw *= 1.18;
+        const sh = sw * SPR_HW;
         const bx = e.x - sw / 2, by = cyH - (e.lift || 0) - sh * SPR_CY;
         if (spr) ctx.drawImage(spr, bx, by, sw, sh);
         else Art.circle(e.x, cyH - (e.lift || 0), bw * 0.46, '#ffffff');
@@ -331,12 +353,12 @@ const KitHoop = (function () {
         ctx.restore();
       }
 
-      // —— '你' 标签 ——
+      // —— 'You' 标签（原版位置/字样） ——
       ctx.save();
-      ctx.font = `bold ${Math.round(H * 0.038)}px sans-serif`;
+      ctx.font = `bold ${Math.round(H * 0.034)}px sans-serif`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillStyle = 'rgba(14,42,36,.85)';
-      ctx.fillText('你', XS[0] * W + H * 0.008, H * 0.815);
+      ctx.fillStyle = 'rgba(12,24,20,.88)';
+      ctx.fillText('You', 0.196 * W, 0.767 * H);
       ctx.restore();
 
       // —— 成功星屑 ——
