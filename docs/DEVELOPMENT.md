@@ -566,7 +566,7 @@ opt: {body, head, mood, armL, armR, legL, legR, lean, headR, hair, hairSide, loo
 #### 2-4 捏捏研究室 Pop, Don't Drop · id `pinchlab`
 - 玩法【确认】：本生灯上气泡膨胀的声音**就是**要复制的节奏（pop,pop,休,pop,长pop）；记住「YES」节奏型，照拍捏爆落下的气泡。難しい。
 - 谱面：`bpm 108`；示范拍 `b..b+3` 由 NPC 发音（无 cue），玩家 cue 落 `b+4..b+7` 与示范同型；长 pop 用 `hold dur:1`；4 组各不同节奏型。窗口标准。
-- 画面：实验室；本生灯火焰按拍跳；气泡串在灯上膨胀（红/蓝）；玩家手/镊子在下方，捏爆=粒子 + 瘪泡。
+- 画面（第二阶段原版素材版，`assets/scenes/pinchlab/` 约 193KB）：牛皮纸实验室底图 `bg.jpg`（原版自带右上白圆）+ 左侧货架速写 `shelf.png`（玻璃器皿/蓝色屏幕）；本生灯 `burner.png`（失误时切抖动帧 `burner_wob.png` 并左右抖）+ 蓝焰 `flame.png`（随拍摇曳，失误变高）；气泡自火焰尖端升到捏合点 `W*0.50, 0.40H`：普通/长泡用光泽粉球 `bubble_pink.png`，蓝泡用光泽蓝球 `bubble_blue.png` + 脉动蓝圈提示「别捏」；捏合的手在原版两帧间切换：`hand_open.png`（张开待捏/按住）↔ `hand_closed.png`（刚捏爆，随 `r.close` 衰减回张开）；长泡按住时气泡叠在手前按 1.45× 鼓大 + 白圈高亮；右下博士背影 `prof_body.png`（白大褂躯干 + 灰发后脑）面朝实验台，示范命中（`r.demoFlash`）时抬起手臂 `prof_fist.png` 上举并把小粉泡冒在拳头上方；捏爆/失误粒子 = 白圈 + 双色点；失误时头顶弹红色感叹号 `exclaim.png`；原版无文字标签。
 - 音频：新增 `bub`（sine 短上行）、`popS`（square 900, 0.04）、`popL`（noise 0.12）；示范与玩家同音色。
 - 要做：`S.runtime.demo` 队列按拍播示范音；玩家 cue 的 `pre` = 示范结束到目标拍的间隔；蓝泡 `tag:'blue'`。
 - 【需确认】蓝泡操作规则（2 代插入序列）：暂按「蓝泡 = `dont` 忍住」实现并在代码注释标注，核实后校正（§17）。
