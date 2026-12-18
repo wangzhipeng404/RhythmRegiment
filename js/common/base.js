@@ -369,7 +369,10 @@ const Scene = {
     if (next === 'menu') { this.menu.onEnter(); return; }
     if (next === 'level') {
       const lvl = LEVELS.find(l => l.id === levelId);
-      if (lvl && lvl.impl) { this.levelObj = lvl.impl; this.levelObj.onEnter(); }
+      if (lvl && lvl.impl) {
+        if (typeof preloadLevelRes === 'function') { try { preloadLevelRes(lvl); } catch (e) {} }
+        this.levelObj = lvl.impl; this.levelObj.onEnter();
+      }
       else { this.menu.onEnter(); }
     }
   },

@@ -11,7 +11,7 @@
 2. **原版素材**：全部立绘/背景从 `out_png` 对应场景图集裁切、镜像、拼装、缩放、量化导出到 `assets/scenes/<id>/`；`js/games/<id>.js` 用 `Art.image('assets/scenes/<id>/…')` 懒加载，图片未加载时留程序 fallback。
 3. **验收流程**：`node --check js/games/<id>.js` → `node tools/snap.js <id> <id>:play` 出图人工核对（待机图被说明书卡片覆盖属正常）→ 仓库外 `snaptime.js / snap2.js` 抓关键帧（投掷/命中/切镜/推近）核对 → `node tools/verify.js <base> <base>2` 全绿（`errors: []`，全 Perfect，worldAfterChip 2）。
 4. **收尾**：截图拷入 `docs/screenshots/fix-<id>[-play].png`；每完成一组（4 关）提交并推送 GitHub Pages，核对线上 `?v=<短SHA>` 生效。
-5. **包体**：微信小游戏主包 4MB 上限，单关素材控制在 ~90–260KB；当前 assets/comics 2.2MB + js 0.9MB + 已重做 4 关 0.6MB ≈ 3.9MB，全部重做前需再压缩或改分包（见"完成后"）。
+5. **包体**：微信小游戏主包 4MB 上限（总分包 ≤ 30MB），已改为按需分包（见"微信分包"）；单关素材仍控制在 ~90–260KB。新完成一个 base 关的素材后，要在 `game.json` 的 `subpackages` 追加 `{"name":"scn-<id>","root":"assets/scenes/<id>/"}`，并在 `js/core/res.js` 的 `SCN_PACKS` 里加入该关 id（漏了会把素材打进主包）。
 
 ## 第二阶段进度（原版素材重做）
 
@@ -89,8 +89,18 @@
 
 以上 30 关（含各自 `2` 变奏与 REMIX 1–8）在第一阶段均已 `node --check` + `verify` 全绿（`errors: []`，全 Perfect）。UI 验证截图存于 `docs/screenshots/`。
 
+## 微信分包（包体治理）
+
+- **背景**：原版素材加入后主包一度 4.37MB 超过 4MB 上限，改为按需分包（官方限制：主包 ≤ 4MB、整包 ≤ 30MB，普通分包不限大小，加载成功后资源按原路径直接访问，图片/音频无需配置请求域名）。
+- **结构**（`game.json` 的 `subpackages`）：
+  - `comics` → `assets/comics/`（全部四格待机漫画 ~2.3MB，各关共用，`js/core/rh.js` 的 `drawComic` 读取）
+  - `scn-<id>` → `assets/scenes/<id>/`（已重做 base 关的原版素材；变奏 `xxx2` 复用 `xxx` 的分包）
+- **加载**：`js/core/res.js` 的 `preloadLevelRes(lvl)` 在 `Scene.set('level', id)` 进入关卡时调用 `wx.loadSubpackage` 按需加载 `comics` + 对应 `scn-*`（REMIX 按其 `kitIds` 覆盖的各关加载）；加载成功后清掉 `Art._imgs` 里该前缀的 null 缓存，让加载期间没拿到图的 `Art.image` 重试（加载期间各关有程序 fallback、漫画有占位）。浏览器调试壳与旧基础库没有 `wx.loadSubpackage`，直接视为已加载。
+- **新增已重做关时**：在 `game.json` 的 `subpackages` 追加 `{"name":"scn-<id>","root":"assets/scenes/<id>/"}`，并在 `js/core/res.js` 的 `SCN_PACKS` 里加 `<id>`；漏了会把该关素材打进主包。
+- **当前体积**：主包约 1.25MB（js/games 0.70MB + fonts 0.19MB + js/core 0.18MB + assets/menu 0.14MB + 其余）；分包 comics 2.27MB、scn-hoop 0.20MB、scn-umbrella 0.25MB、scn-frisbee 0.15MB、scn-dino 0.09MB、scn-frogrocket 0.24MB。
+
 ## 完成后
 
 - 每完成一组（4 关），`verify` 全绿后按项目规则**提交并推送到 GitHub Pages，核对线上 `?v=<短SHA>` 生效**。
 - 第 16 组（REMIX 16–20）为纯混演，复用各 base 关美术，无需单独重做。
-- 全部 30 个 base 关重做完毕后整体收口：评估微信小游戏 4MB 主包上限（压缩 comics / 素材，或把 `assets/scenes` 等资源改分包）。
+- 全部 30 个 base 关重做完毕后整体收口：每个新重做的 base 关按"微信分包"节追加 `scn-<id>` 分包（主包只留 js/fonts/menu，约 1.3MB），确认主包 ≤ 4MB、总分包 ≤ 30MB。

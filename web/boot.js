@@ -11,6 +11,7 @@
     '../js/core/rh.js',
     '../js/core/remix.js',
     '../js/games/index.js',
+    '../js/core/res.js',
     '../js/games/hoop.js',
     '../js/games/umbrella.js',
     '../js/games/frisbee.js',

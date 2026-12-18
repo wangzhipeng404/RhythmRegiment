@@ -10,6 +10,7 @@ require('./js/core/art.js');           // 原创扁平美术原语
 require('./js/core/rh.js');            // cue 内核 makeRH
 require('./js/core/remix.js');         // REMIX 连演内核 makeRemix
 require('./js/games/index.js');        // LEVELS 登记表（80 关）
+require('./js/core/res.js');           // 资源分包按需加载 preloadLevelRes
 
 // 各小游戏（依赖 art/rh，故在其后加载；每个文件自行注册到 LEVELS）
 // 第 1 组

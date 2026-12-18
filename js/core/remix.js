@@ -107,6 +107,7 @@ function makeRemix(opts) {
 
   return {
     S, objs,
+    kitIds: kits.map(k => k.id || ''),
     onEnter() { clearTotals(); cur = 0; state = 'idle'; objs.forEach(o => o.onEnter()); },
     onInput(p) {
       if (state === 'playing') { curObj().onInput(p); return; }

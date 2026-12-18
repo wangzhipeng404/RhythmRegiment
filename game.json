@@ -6,5 +6,13 @@
     "connectSocket": 10000,
     "uploadFile": 10000,
     "downloadFile": 10000
-  }
+  },
+  "subpackages": [
+    { "name": "comics", "root": "assets/comics/" },
+    { "name": "scn-hoop", "root": "assets/scenes/hoop/" },
+    { "name": "scn-umbrella", "root": "assets/scenes/umbrella/" },
+    { "name": "scn-frisbee", "root": "assets/scenes/frisbee/" },
+    { "name": "scn-dino", "root": "assets/scenes/dino/" },
+    { "name": "scn-frogrocket", "root": "assets/scenes/frogrocket/" }
+  ]
 }
