@@ -31,6 +31,25 @@ const KitHoop = (function () {
   const SPR_W = 360 / 276, SPR_HW = 310 / 360, SPR_CY = 131.5 / 310;
   const SPR_HB = 235 / 276 / 2;                      // 体高一半（bw 单位）
   const IMG = (n) => Art.image('assets/scenes/hoop/' + n);
+  // —— 原版 BGM：原版游戏实录回环录音（assets/scenes/hoop/hoop_bgm.mp3），仅独立关卡 O.bgm 时启用；REMIX 仍用合成 song ——
+  const BGM_SRC = 'assets/scenes/hoop/hoop_bgm.mp3';
+  const BGM_LEAD_BEATS = 4;    // 音频 t=0 在 playStart 前 4 拍（= countStart 起播，贴合 readyBeats=4 的倒数）
+  const BGM_EARLY = 0.14;      // 提前起播（秒），抵消音频起播延迟（web 实测约 0.10s，微信端更慢）
+  let bgmIa = null;
+  function bgmStop() { if (bgmIa) { try { bgmIa.stop(); } catch (e) {} } }
+  function bgmPlay() {
+    try {
+      if (!bgmIa) {
+        bgmIa = wx.createInnerAudioContext();
+        bgmIa.loop = false; bgmIa.autoplay = false; bgmIa.volume = 1;
+        bgmIa.onError(() => {});
+        bgmIa.src = BGM_SRC;
+      }
+      bgmIa.stop();
+      bgmIa.play();
+    } catch (e) {}
+  }
+  globalThis.__bgmStop = bgmStop;
 
   // 由浮点序号 k 求锚点（k 可越界外推）
   function segAt(k) {
@@ -63,17 +82,22 @@ const KitHoop = (function () {
     title: '跳圈圈', subtitle: ['听别人喊 ぱ・ぴ・ぷ・ぺ', '轮到你喊 ぽ 的那一拍点击跳起钻圈'],
     perfectWin: 0.075, goodWin: 0.15, missReach: 0.26,
 
-    onStart(st) { st.runtime = { jumpT: -9, jumpCue: null, ouch: 0, lastBi: -1, ring: [] }; },
+    onStart(st) { bgmStop(); st.runtime = { jumpT: -9, jumpCue: null, ouch: 0, lastBi: -1, ring: [], bgmOn: false }; },
 
     onUpdate(dt, t, st) {
       const r = st.runtime;
       if (r.ouch > 0) r.ouch -= dt;
       r.ring = r.ring.filter(f => t - f.t < 0.45);
-      if (st.phase !== 'playing' || t < st.playStart) return;
+      if (st.phase !== 'playing') return;
+      if (st.O && st.O.bgm && !r.bgmOn && t >= st.playStart - BGM_LEAD_BEATS * st.beatSec - BGM_EARLY) {
+        r.bgmOn = true;
+        bgmPlay();
+      }
+      if (t < st.playStart) return;
       const bi = Math.floor((t - st.playStart) / st.beatSec);
       if (bi !== r.lastBi) {
         r.lastBi = bi;
-        if (!(st.O && st.O.muteNpc)) {
+        if (!(st.O && (st.O.muteNpc || st.O.bgm))) {
           for (const cu of st.cues) {
             const d = bi - Math.round(cu.beat);
             if (d >= -PHRASE && d <= -1) playSfx(SFX_SYL[d + PHRASE]);
@@ -85,8 +109,10 @@ const KitHoop = (function () {
     onHit(c, g, t, st) {
       st.runtime.jumpT = t;
       st.runtime.jumpCue = c;
-      playSfx('po');
-      if (g === 'perfect') playSfx('ding');
+      if (!(st.O && st.O.bgm)) {
+        playSfx('po');
+        if (g === 'perfect') playSfx('ding');
+      }
       st.runtime.ring.push({ t, x: XS[0] * W, y: (CY - 0.27 * HD[0]) * H });
     },
 
@@ -314,6 +340,7 @@ const KitHoop = (function () {
 
 (function () {
   const lv = getLevel('hoop');
-  if (lv) lv.impl = makeRH(KitHoop);
+  // 独立关卡用原版实录 BGM（KitHoop 本身保留 song 给 REMIX 合成用）
+  if (lv) lv.impl = makeRH(Object.assign({}, KitHoop, { song: [], bgm: true }));
   globalThis.KitHoop = KitHoop;
 })();

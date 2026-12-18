@@ -365,6 +365,7 @@ const Scene = {
   menu: null,
   levelObj: null,
   set(next, levelId) {
+    if (typeof globalThis.__bgmStop === 'function') { try { globalThis.__bgmStop(); } catch (e) {} }
     this.current = next;
     if (next === 'menu') { this.menu.onEnter(); return; }
     if (next === 'level') {

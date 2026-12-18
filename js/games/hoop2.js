@@ -11,6 +11,7 @@ const KitHoop2 = (function () {
 
 (function () {
   const lv = getLevel('hoop2');
+  // 原版 9-1 曲目与 1-1 不同（无口号人声），暂不套用 1-1 的原版 BGM，仍用合成 song + muteNpc
   if (lv) lv.impl = makeRH(KitHoop2);
   globalThis.KitHoop2 = KitHoop2;
 })();

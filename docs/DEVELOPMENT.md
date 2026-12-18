@@ -5,7 +5,7 @@
 - 仓库：`RhythmRegiment`（GitHub `wangzhipeng404/RhythmRegiment`，分支 `master`）
 - 线上：https://wangzhipeng404.github.io/RhythmRegiment/
 - 复刻对象：《节奏天国 Groove》（Rhythm Heaven Groove / Rhythm Paradise Groove，Switch，2026-07-02）单人模式 80 关
-- 素材原则：旋律、鼓点、音效均由程序合成，玩法机制与关卡名称参考原作攻略；图片素材有两类，均取自原版（`out_png` 图集 / 截图）裁切压缩：① `assets/comics/` 下 37 组 × 4 格四格漫画（440×264 JPG），用于各关待机界面的翻页"说明书"卡片（`js/core/rh.js` 的 `drawComic`，由 `Art.image` 懒加载）；② `assets/scenes/<关卡id>/` 各关舞台与角色立绘（bg 大图存 JPG、立绘 PNG 量化到 128 色），由该关 `js/games/<id>.js` 用 `Art.image` 直接绘制——**从第 1 关起逐组用原版素材重做**，未重做的关卡沿用程序绘制粗墨线卡通
+- 素材原则：旋律、鼓点、音效基本由程序合成（例外：`hoop` 独立关卡使用原版实录回环录音 BGM，见 §9.5），玩法机制与关卡名称参考原作攻略；图片素材有两类，均取自原版（`out_png` 图集 / 截图）裁切压缩：① `assets/comics/` 下 37 组 × 4 格四格漫画（440×264 JPG），用于各关待机界面的翻页"说明书"卡片（`js/core/rh.js` 的 `drawComic`，由 `Art.image` 懒加载）；② `assets/scenes/<关卡id>/` 各关舞台与角色立绘（bg 大图存 JPG、立绘 PNG 量化到 128 色），由该关 `js/games/<id>.js` 用 `Art.image` 直接绘制——**从第 1 关起逐组用原版素材重做**，未重做的关卡沿用程序绘制粗墨线卡通
 
 ---
 
@@ -138,7 +138,7 @@ base → save → art → rh → remix → games/index → 各 game kit → 各 
 |---|---|
 | `createCanvas` | 固定全屏 `<canvas>`，`touch-action:none` |
 | `getWindowInfo/getSystemInfoSync` | `devicePixelRatio / innerWidth / innerHeight` |
-| `createInnerAudioContext` | `HTMLAudioElement` 包装（`src/play/stop/volume/onError`） |
+| `createInnerAudioContext` | `HTMLAudioElement` 包装（`src/play/stop/volume/onError`）；`src` 为工程内音频路径（`.mp3/.m4a/.ogg/.wav`）时映射 `../<val>` 并预载，`play()` 同源不重设 `src` |
 | `getFileSystemManager().writeFileSync` | WAV `ArrayBuffer` → `Blob` → `URL.createObjectURL`，按**文件名**入池 |
 | `createImage` | `Image`，`src` 自动加 `../` 前缀（当前无图片素材，保留能力） |
 | `getStorageSync/setStorageSync` | `localStorage`，键加 `wx_` 前缀，JSON 序列化 |
@@ -418,7 +418,14 @@ opt: {body, head, mood, armL, armR, legL, legR, lean, headR, hair, hairSide, loo
 
 ### 9.4 加新音效
 
-在 `SFX_DEFS` 加一行 `{freq, freq2?, dur, vol, type}` 即可：`initAudio` 自动合成、浏览器 shim 自动池化、`playSfx('新名')` 直接可用。**不要**在 kit 里自建 AudioContext 或引外部音频文件。
+在 `SFX_DEFS` 加一行 `{freq, freq2?, dur, vol, type}` 即可：`initAudio` 自动合成、浏览器 shim 自动池化、`playSfx('新名')` 直接可用。除 §9.5 的原版 BGM 特例外，**不要**在 kit 里自建 AudioContext 或引外部音频文件。
+
+### 9.5 原版 BGM（`hoop` 专用）
+
+- **来源**：用 Eden 跑原版 Hoop Trundling，WASAPI 回环（Python `soundcard` loopback，48kHz 立体声）边录边用视觉检测（圈顶点越过玩家窗口坐标 x≈331）触发 `Space`，随后按实录拍网格自动按完 33 个「ぽ」全命中；录音同时收下原版 NPC 口拼音 / ぽ 音 / 命中音 / 整首配乐。
+- **裁剪**：对录音音节起音做线性拟合得节拍网格（cue0 音频时刻 ≈18.688s、拍长 0.283019s，与 `bpm 212` 一致）；裁 [cue0−12 拍, cue0+330 拍+0.36s] → 97.15s，40ms 淡入 / 120ms 淡出，峰值归一到 0.92，ffmpeg `libmp3lame 96k 44.1k stereo` 输出 `assets/scenes/hoop/hoop_bgm.mp3`（≈1.17MB，随 `scn-hoop` 分包）。
+- **接入**（`js/games/hoop.js`）：独立关卡 impl 用 `makeRH(Object.assign({}, KitHoop, { song: [], bgm: true }))`，不再产生合成 `songEv/drumEv`；`KitHoop.song` 原样保留给 REMIX 合成用。`O.bgm` 为真时：`onStart` 停旧 BGM 并重置 `runtime.bgmOn`；`onUpdate` 在 `t >= playStart − 4 拍 − 0.14s`（≈ countStart；`BGM_LEAD_BEATS=4` 让音频 t=0 落在倒数起点、首句 ぱ 落在第 4 拍）调 `wx.createInnerAudioContext().play()` 只播一遍（`BGM_EARLY=0.14` 抵消起播延迟，web 实测约 0.10s）；`onHit` 不再播合成 `po/ding`、NPC 不再播合成 `pa/pi/pu/pe`（原曲自带），`flag` 保留。`globalThis.__bgmStop` 注册为停播函数，`base.js` 的 `Scene.set` 开头统一调用（切关/回菜单停播）。
+- **范围**：仅 `hoop`（1-1）。`hoop2`（9-1）原版曲目与 1-1 不同（无口号人声），暂仍用合成 `song` + `muteNpc`；REMIX 复用 `KitHoop/KitHoop2` 的合成 `song` 不受影响。
 
 ---
 
@@ -500,7 +507,7 @@ opt: {body, head, mood, armL, armR, legL, legR, lean, headR, hair, hairSide, loo
 
 #### 1-1 跳圈圈 Hoop Trundling · id `hoop`【已落地】
 - 玩法【确认】：一排小人轮喊 ぱ・ぴ・ぷ・ぺ，轮到你喊 ぽ 的那拍跳起钻圈；圈从右往左滚，经过每人正好一拍。靠听不靠看。
-- 实现参数：按原版 Eden 实录搬运谱面——`bpm 212`（基本拍 0.283s），33 个 ぽ cue，相邻 ぽ 间隔 `16,16,8,14,10,8,14,10,14,8,10,14,7,5,7,8,9,8,7,8,9,8,7,8,9,8,26,12,6,18,8,10` 拍（330 拍 ≈93s，首个 cue 在第 8 拍），`pre 0.5`；窗口 0.075/0.15/0.26；每句旋律 `[0,2,4,5,7]` 从 cue 前 4 拍起跟 ぱぴぷぺぽ 上行；NPC 口拼音 `pa/pi/pu/pe` 按每句 cue 的前 4 拍触发。
+- 实现参数：按原版 Eden 实录搬运谱面——`bpm 212`（基本拍 0.283s），33 个 ぽ cue，相邻 ぽ 间隔 `16,16,8,14,10,8,14,10,14,8,10,14,7,5,7,8,9,8,7,8,9,8,7,8,9,8,26,12,6,18,8,10` 拍（330 拍 ≈93s，首个 cue 在第 8 拍），`pre 0.5`；窗口 0.075/0.15/0.26；每句旋律 `[0,2,4,5,7]` 从 cue 前 4 拍起跟 ぱぴぷぺぽ 上行；NPC 口拼音 `pa/pi/pu/pe` 按每句 cue 的前 4 拍触发。独立关卡 BGM 改用原版实录录音 `assets/scenes/hoop/hoop_bgm.mp3`（`O.bgm:true` 静音合成口拼音 / ぽ音与 song，详见 §9.5；REMIX 仍用合成）。
 - 画面：4 个 NPC（粉/绿/蓝/黄）+ 玩家在 `W*0.16` 起、间距 `W*0.16`、地面 `H*0.80`；圈滚动；口号字气泡。
 - 验收：自动演奏 33 PERFECT；idle 可见整排人与圈。
 
@@ -795,7 +802,7 @@ opt: {body, head, mood, armL, armR, legL, legR, lean, headR, hair, hairSide, loo
 
 #### 9-1 跳圈圈2 · id `hoop2`
 - 差异【确认】：**同伴变成肥皂泡、口号声听不见** → 必须自己默数 パピプペポ。
-- 要做：复用 `KitHoop` draw 与同一份原版实录谱面（33 cue / `bpm 212`）；NPC 改画泡泡；**不播** `pa/pi/pu/pe` 口拼音；窗口 0.085/0.17/0.28。
+- 要做：复用 `KitHoop` draw 与同一份原版实录谱面（33 cue / `bpm 212`）；NPC 改画泡泡；**不播** `pa/pi/pu/pe` 口拼音；窗口 0.085/0.17/0.28。暂不接 §9.5 的原版 BGM（原版 9-1 曲目无口号人声，与 1-1 实录不同），仍用合成 `song`。
 - 验收：静音口号下自动演奏仍全 PERFECT（cue 音只剩命中/节拍）。
 
 #### 9-2 舞者2 · id `dancer2`
@@ -1127,7 +1134,7 @@ opt: {body, head, mood, armL, armR, legL, legR, lean, headR, hair, hairSide, loo
 ## 16. 素材与合规
 
 - 图片素材均取自原版（`out_png` 图集/截图）裁切压缩，不含任何第三方音频素材：① `assets/comics/` 下 37 组 × 4 格四格漫画 JPG（440×264，q74，约 2.2MB），在各关待机界面作为"说明书"卡片每 2.1 秒翻一格展示；② `assets/scenes/<关卡id>/` 各关原版舞台/角色立绘（bg 1200×675 JPG q82 + 立绘 PNG FASTOCTREE 量化 128 色，单关约 90–260KB），`js/games/<id>.js` 的 `draw()` 通过 `Art.image('assets/scenes/<id>/…')` 懒加载绘制。部署时随 `assets/` 一并拷入 GitHub Pages 站点（见 `.github/workflows/deploy-web.yml`），微信小游戏包内同样携带该目录（注意总包 4MB 上限，加素材时需控制单关体积）。
-- 视觉与听感升级（2026-12-16）中的其余部分为程序原创：粗墨线卡通原语（`Art.ball/rays/panel/sparkle/text` + 高光描边版 `circle/rrect/limb`）、分层风景 `backdrop`、卡通脸与小人、渐变描边 UI（菜单/待机/倒计时/HUD/闪字/横幅/结算，仍用于菜单与未重做关卡）、波形合成旋律 + 自动和弦/贝斯/鼓组伴奏；不含任何外部音频文件。
+- 视觉与听感升级（2026-12-16）中的其余部分为程序原创：粗墨线卡通原语（`Art.ball/rays/panel/sparkle/text` + 高光描边版 `circle/rrect/limb`）、分层风景 `backdrop`、卡通脸与小人、渐变描边 UI（菜单/待机/倒计时/HUD/闪字/横幅/结算，仍用于菜单与未重做关卡）、波形合成旋律 + 自动和弦/贝斯/鼓组伴奏；不含任何外部音频文件。**唯一例外**（2026-12-17）：`hoop`（1-1）独立关卡改用 Eden 原版实录回环录音裁剪的 `assets/scenes/hoop/hoop_bgm.mp3`（见 §9.5）。
 - 关卡名称与玩法机制参考原作公开攻略；已重做关卡的角色/舞台使用上述原版图集素材（`assets/scenes/`），其余关卡仍为程序原创生成。
 - 军装风格元素一律采用通用军装：素帽无帽徽，画面保持无国旗/军徽/领章肩章/旗帜文字等国家或军队标志（项目既有素材约束）。
 - 攻略来源（机制考证用，§11 逐关规格的依据）：

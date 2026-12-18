@@ -28,8 +28,8 @@
       volume: 1,
       play() {
         if (this._url) {
-          audio.src = this._url;
-          audio.currentTime = 0;
+          if (audio.getAttribute('src') !== this._url) audio.src = this._url;
+          try { audio.currentTime = 0; } catch (e) {}
           audio.volume = this.volume;
           audio.play().catch(() => {});
         }
@@ -41,7 +41,15 @@
       set(val) {
         if (typeof val === 'string') {
           const name = val.split('/').pop();
-          this._url = audioPool[name] || '';
+          if (audioPool[name]) {
+            this._url = audioPool[name];
+          } else if (/\.(mp3|m4a|ogg|wav|aac)$/i.test(val) && !/^(wxfile:|https?:)/.test(val)) {
+            // 工程内音频资源（如原版 BGM）：相对 /web/ 页面加 ../ 前缀并预载
+            this._url = '../' + val;
+            try { audio.src = this._url; } catch (e) {}
+          } else {
+            this._url = '';
+          }
         } else {
           this._url = val || '';
         }
