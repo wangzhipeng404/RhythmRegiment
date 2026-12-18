@@ -583,7 +583,7 @@ opt: {body, head, mood, armL, armR, legL, legR, lean, headR, hair, hairSide, loo
 #### 3-1 食材准备 Slice N Dice Kitchen · id `kitchen`
 - 玩法【确认】：接住飞来的蔬菜切掉；厨师点头=拍；不同菜音色不同但时机相同；**黄菜（西兰花三连）后接快速「パパパン」双点**。2 代三连更多。
 - 谱面：`bpm 118`；普通菜每 2 拍 `{beat:b,kind:'tap',pre:1*bs,tag:'veg'}`；黄菜后接 `{beat:b+0.5}`、`{beat:b+1}` 双 tap（`tag:'trio'`）；共 12 组。窗口标准。
-- 画面：厨房；厨师在左按拍点头；菜从右抛物线飞到刀位 `W*0.55`；刀光弧 + 切片飞散；黄菜画三个小球。
+- 画面（第二阶段原版素材版，`assets/scenes/kitchen/` 约 245KB / 31 个素材文件，宽幅背景 + 源像素映射）：`bg.jpg`（type_00 亮色海滩厨房，src 原图 x0..2101 / y1846..2688 → 1500×601）按高铺满水平居中，`SX(x)=W/2+(x-1050.5)*(H/842)`、`SY(y)=(y-1846)*(H/842)` 把背景源像素映射到屏幕（砧板切点 `CUTX=SX(820)`/`CUTY=SY(2648)`，台面后缘裁剪线 `SY(2636)` 以上才画厨师/猫，台面下白坐猫在前）；大厨背面 `cook_body.png`（白T黄X背带）+ 四态头 `cook_idle/sway1/sway2/ouch`（按拍点头 `nod=max(0,cos(2π·beatPh))`，点头时按拍交替甩马尾，失误切 ouch 挥头）；右侧 5 只扒台猫 `cat1..5.png` 按拍蹦跳（命中后依次 hop 0.30s、失误轻颤）+ 台面白坐猫 `cat_sit.png`（镜像朝左蹲坐）；持刀臂 `cook_arm.png` 肩点 `cookX+107ck, bodyTop+128ck`，待机高举微晃，命中 0.26s 内劈落回位；蔬菜（`veg_tomato/broccoli/leek/white`，黄椒组 `veg_pepper`）从右侧 `W*1.03, 0.30H` 抛物线飞到砧板待切（落板 0.16s 回弹 + 板影）；命中：白色径向闪 + 原版锯齿爆闪框 `cook_flash.png`（0.22s 弹大淡出）+ 挥砍弧 `cook_arc.png`（0.24s）+ 番茄瓣 `veg_slice.png` / 黄椒块飞散（0.55s）；切空：哭脸涂鸦 `face_sad.png` 在砧板上方弹出抖动 + ouch 头；飞菜接近（`(c.t-t)/c.pre<=1`）时猫群上方馋脸 `face_gasp.png`；`onStart` 预加载全部精灵避免首个 cue 命中走兜底图元；原版无文字标签。
 - 音频：新增 `throwV`（whoosh）、`chop`（noise 0.06 + square）；不同菜用不同 `n` 音；三连用 `pa/pa/po`。
 - 要做：`onCue` 抛菜音 + 生成菜对象；`onHit` 刀光 + 切片；`tag:'trio'` 画三片；厨师点头用 beat 相位。
 - 验收：0.5 拍间隔双点可判；刀光不糊脸。
@@ -967,6 +967,7 @@ opt: {body, head, mood, armL, armR, legL, legR, lean, headR, hair, hairSide, loo
 
 #### 14-2 食材准备2 · id `kitchen2`
 - 差异【确认】：基本同原版，但**三个一起飞来的情况更多**。
+- 画面：复用 `KitKitchen`（`assets/scenes/kitchen/` `scn-kitchen` 分包），`O.alt=true` 切 type_01 深绿 diner 素材：`bg_alt.jpg` + `cook_body_alt.png`（紫T黑X背带）+ `cook_idle_alt/sway1_alt/ouch_alt/arm_alt/arc_alt/flash_alt`，猫/蔬菜/表情与 base 共用。
 - 要做：三连组数增加（黄菜后双点 → 三点）；`bpm 122`。
 - 验收：三连密集段全 PERFECT。
 

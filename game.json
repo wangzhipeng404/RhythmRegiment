@@ -16,6 +16,7 @@
     { "name": "scn-frogrocket", "root": "assets/scenes/frogrocket/" },
     { "name": "scn-stuntbike", "root": "assets/scenes/stuntbike/" },
     { "name": "scn-hurdle", "root": "assets/scenes/hurdle/" },
-    { "name": "scn-pinchlab", "root": "assets/scenes/pinchlab/" }
+    { "name": "scn-pinchlab", "root": "assets/scenes/pinchlab/" },
+    { "name": "scn-kitchen", "root": "assets/scenes/kitchen/" }
   ]
 }

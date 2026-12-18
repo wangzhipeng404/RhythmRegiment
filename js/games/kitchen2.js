@@ -20,7 +20,7 @@ const KitKitchen2 = (function () {
     [[0, 7], [1, 5], [2, 4], [3, 2]].forEach(([b, n]) => SONG.push({ b: bar * 4 + b, n }));
   }
   return Object.assign({}, KitKitchen, {
-    id: 'kitchen2', bpm: BPM, pattern: P, song: SONG,
+    id: 'kitchen2', bpm: BPM, pattern: P, song: SONG, alt: true,
     title: '食材准备2', subtitle: ['黄菜三连更密集：三份一起飞来', '黄菜后快速三连点，别漏拍'],
     perfectWin: 0.085, goodWin: 0.17, missReach: 0.28,
   });

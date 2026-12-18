@@ -25,7 +25,7 @@
 | W2 | stuntbike 飞车特技 | cars | 天空按进度白天→黄昏→入夜渐变（采样色 8 段 + 夜空图）、city.png 天际线长卷滚动（游乐园/悬索桥/亮窗楼群/霓虹/铁塔）、黄昏客机/夜间直升机探照灯/路灯光晕；三车 A/B 两套表情（蓝=0.205W 红=你 0.50W 灰=0.795W）、刹车烟/速度线/星屑/电光、蓝手指指红车、喇叭橙色气泡「プップー」+蓝感叹号、倒数大数字 3/2/1；stuntbike2 全程夜色 + type_01 尾翼车（n_*.png）；素材 ~185KB | 已完成 |
 | W2 | hurdle 跨栏 | hurdle | 像素风：白天/黄昏像素云天（bg_day/bg_set 交叉淡入，首次 glitch 切黄昏）+ 太阳/富士山/绿树樱树/草丛白花（黄昏换荷花暗草）；砖红跑道白线滚动刻度；像素男孩站立/跑步两帧/滑铲三姿态、跳跃弧线与尘土；白色斜栏 bars.png（跳过）+ 角柱栏门（滑铲）；命中星屑/失误爆星 + glitch 撕裂；素材 ~58KB | 已完成 |
 | W2 | pinchlab 捏捏研究室 | putilabo/type_00 | 牛皮纸实验室底图（右上白圆）+ 左侧货架速写（玻璃器皿/蓝屏）；本生灯 burn/wob 两帧 + 蓝焰随拍摇曳（失误变高抖动）；粉/蓝光泽球气泡自焰尖升到捏合点，蓝泡脉动蓝圈示警；手部两帧 hand_open↔hand_closed 捏合，长泡按住叠在手前 1.45× 鼓大 + 白圈；右下博士背影 prof_body + 示范抬臂 prof_fist（冒小粉泡）；捏爆白圈+双色点粒子；失误红色感叹号 `!`；素材 ~193KB | 已完成 |
-| W3 | kitchen 食材准备 | cooking | 待分析 | 待做 |
+| W3 | kitchen 食材准备 | cooking | 原版宽幅厨房带（src x0..2101 / y1846..2688 → 1500×601 bg.jpg；type_00 亮色海滩厨房 / type_01 深绿 diner 变奏 bg_alt.jpg），按高铺满水平居中，SX/SY 把背景源像素映射到屏幕（砧板切点 SX(820)/SY(2648)，台面后缘裁剪线 SY(2636)）；台面后大厨背面（白T黄X背带躯干 + idle/sway1/sway2/ouch 四态头按拍点头甩马尾）+ 右侧 5 只扒台猫按拍蹦跳（命中后依次 hop、失误轻颤）+ 台面白坐猫（朝左蹲坐）；持刀臂待机高举微晃、命中 0.26s 劈落到砧板；蔬菜从右侧抛物线飞到砧板待切（番茄/西兰花/韭葱/白球轮换，黄椒后接两连点）；命中：白色径向闪 + 原版锯齿爆闪框 cook_flash + 挥砍弧 cook_arc + 番茄瓣/黄椒块飞散；切空：哭脸涂鸦 face_sad + ouch 头甩头；飞菜接近时猫群上方馋脸 face_gasp；onStart 预加载全部精灵避免首击走兜底图元；kitchen2 用 type_01 alt 素材（黑帽棕发/紫T黑X背带）；素材 ~245KB（31 个素材文件） | 已完成 |
 | W3 | sneezymoon 哈湫月亮 | moon | 待分析 | 待做 |
 | W3 | crabs 三只螃蟹 | crab | 待分析 | 待做 |
 | W3 | rollmarch 滚滚行进 | rolling | 待分析 | 待做 |
@@ -97,7 +97,7 @@
   - `scn-<id>` → `assets/scenes/<id>/`（已重做 base 关的原版素材；变奏 `xxx2` 复用 `xxx` 的分包）
 - **加载**：`js/core/res.js` 的 `preloadLevelRes(lvl)` 在 `Scene.set('level', id)` 进入关卡时调用 `wx.loadSubpackage` 按需加载 `comics` + 对应 `scn-*`（REMIX 按其 `kitIds` 覆盖的各关加载）；加载成功后清掉 `Art._imgs` 里该前缀的 null 缓存，让加载期间没拿到图的 `Art.image` 重试（加载期间各关有程序 fallback、漫画有占位）。浏览器调试壳与旧基础库没有 `wx.loadSubpackage`，直接视为已加载。
 - **新增已重做关时**：在 `game.json` 的 `subpackages` 追加 `{"name":"scn-<id>","root":"assets/scenes/<id>/"}`，并在 `js/core/res.js` 的 `SCN_PACKS` 里加 `<id>`；漏了会把该关素材打进主包。分包根目录里还要放一个 `game.js` 入口（纯资源分包写一行注释即可），否则微信开发者工具报 `could not find the corresponding file: .../game.js`。
-- **当前体积**：主包约 1.25MB（js/games 0.70MB + fonts 0.19MB + js/core 0.18MB + assets/menu 0.14MB + 其余）；分包 comics 2.27MB、scn-hoop 2.54MB（含原版 BGM hoop_bgm + hoop_bgm2 共 2.33MB）、scn-umbrella 0.25MB、scn-frisbee 0.15MB、scn-dino 0.09MB、scn-frogrocket 0.24MB、scn-stuntbike 0.19MB、scn-hurdle 0.06MB、scn-pinchlab 0.19MB。
+- **当前体积**：主包约 1.25MB（js/games 0.70MB + fonts 0.19MB + js/core 0.18MB + assets/menu 0.14MB + 其余）；分包 comics 2.27MB、scn-hoop 2.54MB（含原版 BGM hoop_bgm + hoop_bgm2 共 2.33MB）、scn-umbrella 0.25MB、scn-frisbee 0.15MB、scn-dino 0.09MB、scn-frogrocket 0.24MB、scn-stuntbike 0.19MB、scn-hurdle 0.06MB、scn-pinchlab 0.19MB、scn-kitchen 0.25MB。
 
 ## 完成后
 
