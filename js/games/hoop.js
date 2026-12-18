@@ -31,20 +31,21 @@ const KitHoop = (function () {
   const SPR_W = 360 / 276, SPR_HW = 310 / 360, SPR_CY = 131.5 / 310;
   const SPR_HB = 235 / 276 / 2;                      // 体高一半（bw 单位）
   const IMG = (n) => Art.image('assets/scenes/hoop/' + n);
-  // —— 原版 BGM：原版游戏实录回环录音（assets/scenes/hoop/hoop_bgm.mp3），仅独立关卡 O.bgm 时启用；REMIX 仍用合成 song ——
+  // —— 原版 BGM：原版游戏实录回环录音（assets/scenes/hoop/hoop_bgm.mp3；hoop2 用同曲无口号版 hoop_bgm2.mp3，经 O.bgmSrc 指定），仅独立关卡 O.bgm 时启用；REMIX 仍用合成 song ——
   const BGM_SRC = 'assets/scenes/hoop/hoop_bgm.mp3';
   const BGM_LEAD_BEATS = 4;    // 音频 t=0 在 playStart 前 4 拍（= countStart 起播，贴合 readyBeats=4 的倒数）
   const BGM_EARLY = 0.14;      // 提前起播（秒），抵消音频起播延迟（web 实测约 0.10s，微信端更慢）
-  let bgmIa = null;
+  let bgmIa = null, bgmSrcCur = '';
   function bgmStop() { if (bgmIa) { try { bgmIa.stop(); } catch (e) {} } }
-  function bgmPlay() {
+  function bgmPlay(src) {
     try {
+      src = src || BGM_SRC;
       if (!bgmIa) {
         bgmIa = wx.createInnerAudioContext();
         bgmIa.loop = false; bgmIa.autoplay = false; bgmIa.volume = 1;
         bgmIa.onError(() => {});
-        bgmIa.src = BGM_SRC;
       }
+      if (bgmSrcCur !== src) { bgmSrcCur = src; bgmIa.src = src; }
       bgmIa.stop();
       bgmIa.play();
     } catch (e) {}
@@ -91,7 +92,7 @@ const KitHoop = (function () {
       if (st.phase !== 'playing') return;
       if (st.O && st.O.bgm && !r.bgmOn && t >= st.playStart - BGM_LEAD_BEATS * st.beatSec - BGM_EARLY) {
         r.bgmOn = true;
-        bgmPlay();
+        bgmPlay(st.O && st.O.bgmSrc);
       }
       if (t < st.playStart) return;
       const bi = Math.floor((t - st.playStart) / st.beatSec);

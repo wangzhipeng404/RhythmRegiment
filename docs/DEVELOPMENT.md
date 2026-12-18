@@ -5,7 +5,7 @@
 - 仓库：`RhythmRegiment`（GitHub `wangzhipeng404/RhythmRegiment`，分支 `master`）
 - 线上：https://wangzhipeng404.github.io/RhythmRegiment/
 - 复刻对象：《节奏天国 Groove》（Rhythm Heaven Groove / Rhythm Paradise Groove，Switch，2026-07-02）单人模式 80 关
-- 素材原则：旋律、鼓点、音效基本由程序合成（例外：`hoop` 独立关卡使用原版实录回环录音 BGM，见 §9.5），玩法机制与关卡名称参考原作攻略；图片素材有两类，均取自原版（`out_png` 图集 / 截图）裁切压缩：① `assets/comics/` 下 37 组 × 4 格四格漫画（440×264 JPG），用于各关待机界面的翻页"说明书"卡片（`js/core/rh.js` 的 `drawComic`，由 `Art.image` 懒加载）；② `assets/scenes/<关卡id>/` 各关舞台与角色立绘（bg 大图存 JPG、立绘 PNG 量化到 128 色），由该关 `js/games/<id>.js` 用 `Art.image` 直接绘制——**从第 1 关起逐组用原版素材重做**，未重做的关卡沿用程序绘制粗墨线卡通
+- 素材原则：旋律、鼓点、音效基本由程序合成（例外：`hoop` / `hoop2` 独立关卡使用原版曲 BGM，见 §9.5），玩法机制与关卡名称参考原作攻略；图片素材有两类，均取自原版（`out_png` 图集 / 截图）裁切压缩：① `assets/comics/` 下 37 组 × 4 格四格漫画（440×264 JPG），用于各关待机界面的翻页"说明书"卡片（`js/core/rh.js` 的 `drawComic`，由 `Art.image` 懒加载）；② `assets/scenes/<关卡id>/` 各关舞台与角色立绘（bg 大图存 JPG、立绘 PNG 量化到 128 色），由该关 `js/games/<id>.js` 用 `Art.image` 直接绘制——**从第 1 关起逐组用原版素材重做**，未重做的关卡沿用程序绘制粗墨线卡通
 
 ---
 
@@ -424,8 +424,9 @@ opt: {body, head, mood, armL, armR, legL, legR, lean, headR, hair, hairSide, loo
 
 - **来源**：用 Eden 跑原版 Hoop Trundling，WASAPI 回环（Python `soundcard` loopback，48kHz 立体声）边录边用视觉检测（圈顶点越过玩家窗口坐标 x≈331）触发 `Space`，随后按实录拍网格自动按完 33 个「ぽ」全命中；录音同时收下原版 NPC 口拼音 / ぽ 音 / 命中音 / 整首配乐。
 - **裁剪**：对录音音节起音做线性拟合得节拍网格（cue0 音频时刻 ≈18.688s、拍长 0.283019s，与 `bpm 212` 一致）；裁 [cue0−12 拍, cue0+330 拍+0.36s] → 97.15s，40ms 淡入 / 120ms 淡出，峰值归一到 0.92，ffmpeg `libmp3lame 96k 44.1k stereo` 输出 `assets/scenes/hoop/hoop_bgm.mp3`（≈1.17MB，随 `scn-hoop` 分包）。
-- **接入**（`js/games/hoop.js`）：独立关卡 impl 用 `makeRH(Object.assign({}, KitHoop, { song: [], bgm: true }))`，不再产生合成 `songEv/drumEv`；`KitHoop.song` 原样保留给 REMIX 合成用。`O.bgm` 为真时：`onStart` 停旧 BGM 并重置 `runtime.bgmOn`；`onUpdate` 在 `t >= playStart − 4 拍 − 0.14s`（≈ countStart；`BGM_LEAD_BEATS=4` 让音频 t=0 落在倒数起点、首句 ぱ 落在第 4 拍）调 `wx.createInnerAudioContext().play()` 只播一遍（`BGM_EARLY=0.14` 抵消起播延迟，web 实测约 0.10s）；`onHit` 不再播合成 `po/ding`、NPC 不再播合成 `pa/pi/pu/pe`（原曲自带），`flag` 保留。`globalThis.__bgmStop` 注册为停播函数，`base.js` 的 `Scene.set` 开头统一调用（切关/回菜单停播）。
-- **范围**：仅 `hoop`（1-1）。`hoop2`（9-1）原版曲目与 1-1 不同（无口号人声），暂仍用合成 `song` + `muteNpc`；REMIX 复用 `KitHoop/KitHoop2` 的合成 `song` 不受影响。
+- **hoop2 无口号版**：原版 9-1 伴奏与 1-1 同一首曲子、但没有口号/命中人声层；直接取原版曲 `sound/sm/showtime/t_wakuwaku.cwv`（RomFS，raw s16le 48k mono，即 1-1 实录去掉人声后的伴奏本体）做分频段互相关对齐：与 `hoop_bgm` 低波段（30–700Hz，包络）最优偏移 ≈35 拍、波形精修 475773 样本（9.9119s，高频段同偏移相关，确认同曲同拍网格）；从该样本起裁同长 4663321 样本（97.15s），同样 40ms 淡入 / 120ms 淡出、归一 0.92、同参数编码为 `assets/scenes/hoop/hoop_bgm2.mp3`（≈1.17MB，同 `scn-hoop` 分包）。音频 t=0 同样落在倒数起点（cue0 在 3.396s）。
+- **接入**（`js/games/hoop.js`）：独立关卡 impl 用 `makeRH(Object.assign({}, KitHoop, { song: [], bgm: true }))`，不再产生合成 `songEv/drumEv`；`KitHoop.song` 原样保留给 REMIX 合成用。`O.bgm` 为真时：`onStart` 停旧 BGM 并重置 `runtime.bgmOn`；`onUpdate` 在 `t >= playStart − 4 拍 − 0.14s`（≈ countStart；`BGM_LEAD_BEATS=4` 让音频 t=0 落在倒数起点、首句 ぱ 落在第 4 拍）调 `wx.createInnerAudioContext().play()` 只播一遍（`BGM_EARLY=0.14` 抵消起播延迟，web 实测约 0.10s）；`onHit` 不再播合成 `po/ding`、NPC 不再播合成 `pa/pi/pu/pe`（原曲自带），`flag` 保留。`globalThis.__bgmStop` 注册为停播函数，`base.js` 的 `Scene.set` 开头统一调用（切关/回菜单停播）。音频路径由 `O.bgmSrc` 指定（`bgmPlay(src)`，`src = O.bgmSrc || hoop_bgm.mp3`，切源时重设 `bgmIa.src`）：`hoop` 不传（默认 `hoop_bgm.mp3`），`hoop2` 传 `hoop_bgm2.mp3`。
+- **范围**：`hoop`（1-1）用 `hoop_bgm.mp3`（原版实录含口拼音/命中音）；`hoop2`（9-1）用 `hoop_bgm2.mp3`（原版曲 `t_wakuwaku` 裁出的无口号伴奏，同样 `song: []` + `bgm: true` + `bgmSrc`，NPC 本就 `muteNpc`，`onHit` 不播合成 `po/ding`，`flag` 保留）；REMIX 复用 `KitHoop/KitHoop2` 的合成 `song` 不受影响。
 
 ---
 
@@ -802,7 +803,7 @@ opt: {body, head, mood, armL, armR, legL, legR, lean, headR, hair, hairSide, loo
 
 #### 9-1 跳圈圈2 · id `hoop2`
 - 差异【确认】：**同伴变成肥皂泡、口号声听不见** → 必须自己默数 パピプペポ。
-- 要做：复用 `KitHoop` draw 与同一份原版实录谱面（33 cue / `bpm 212`）；NPC 改画泡泡；**不播** `pa/pi/pu/pe` 口拼音；窗口 0.085/0.17/0.28。暂不接 §9.5 的原版 BGM（原版 9-1 曲目无口号人声，与 1-1 实录不同），仍用合成 `song`。
+- 要做：复用 `KitHoop` draw 与同一份原版实录谱面（33 cue / `bpm 212`）；NPC 改画泡泡；**不播** `pa/pi/pu/pe` 口拼音；窗口 0.085/0.17/0.28。独立关卡 BGM 用原版无口号伴奏 `assets/scenes/hoop/hoop_bgm2.mp3`（`O.bgm:true` + `O.bgmSrc`，同 §9.5；`song: []`，合成 `song` 留给 REMIX）。
 - 验收：静音口号下自动演奏仍全 PERFECT（cue 音只剩命中/节拍）。
 
 #### 9-2 舞者2 · id `dancer2`
@@ -1134,7 +1135,7 @@ opt: {body, head, mood, armL, armR, legL, legR, lean, headR, hair, hairSide, loo
 ## 16. 素材与合规
 
 - 图片素材均取自原版（`out_png` 图集/截图）裁切压缩，不含任何第三方音频素材：① `assets/comics/` 下 37 组 × 4 格四格漫画 JPG（440×264，q74，约 2.2MB），在各关待机界面作为"说明书"卡片每 2.1 秒翻一格展示；② `assets/scenes/<关卡id>/` 各关原版舞台/角色立绘（bg 1200×675 JPG q82 + 立绘 PNG FASTOCTREE 量化 128 色，单关约 90–260KB），`js/games/<id>.js` 的 `draw()` 通过 `Art.image('assets/scenes/<id>/…')` 懒加载绘制。部署时随 `assets/` 一并拷入 GitHub Pages 站点（见 `.github/workflows/deploy-web.yml`），微信小游戏包内同样携带该目录（注意总包 4MB 上限，加素材时需控制单关体积）。
-- 视觉与听感升级（2026-12-16）中的其余部分为程序原创：粗墨线卡通原语（`Art.ball/rays/panel/sparkle/text` + 高光描边版 `circle/rrect/limb`）、分层风景 `backdrop`、卡通脸与小人、渐变描边 UI（菜单/待机/倒计时/HUD/闪字/横幅/结算，仍用于菜单与未重做关卡）、波形合成旋律 + 自动和弦/贝斯/鼓组伴奏；不含任何外部音频文件。**唯一例外**（2026-12-17）：`hoop`（1-1）独立关卡改用 Eden 原版实录回环录音裁剪的 `assets/scenes/hoop/hoop_bgm.mp3`（见 §9.5）。
+- 视觉与听感升级（2026-12-16）中的其余部分为程序原创：粗墨线卡通原语（`Art.ball/rays/panel/sparkle/text` + 高光描边版 `circle/rrect/limb`）、分层风景 `backdrop`、卡通脸与小人、渐变描边 UI（菜单/待机/倒计时/HUD/闪字/横幅/结算，仍用于菜单与未重做关卡）、波形合成旋律 + 自动和弦/贝斯/鼓组伴奏；不含任何外部音频文件。**例外**（2026-12-17/18）：`hoop`（1-1）独立关卡用 Eden 原版实录回环录音裁剪的 `assets/scenes/hoop/hoop_bgm.mp3`，`hoop2`（9-1）用原版曲 `t_wakuwaku` 裁出的无口号伴奏 `hoop_bgm2.mp3`（见 §9.5）。
 - 关卡名称与玩法机制参考原作公开攻略；已重做关卡的角色/舞台使用上述原版图集素材（`assets/scenes/`），其余关卡仍为程序原创生成。
 - 军装风格元素一律采用通用军装：素帽无帽徽，画面保持无国旗/军徽/领章肩章/旗帜文字等国家或军队标志（项目既有素材约束）。
 - 攻略来源（机制考证用，§11 逐关规格的依据）：

@@ -17,7 +17,7 @@
 
 | 组 | 关卡 | 原版场景 | 舞台 / 素材要点 | 状态 |
 |---|---|---|---|---|
-| W1 | hoop 跳圈圈 | ring/type_00 | 薄荷绿渐变 + 右下菱形棋盘（烘焙 bg.jpg，向左上渐隐）、白团子原地跑两帧/ぱぴぷぺぽ 五种张嘴跳姿、彩虹圈连续滚动（按远近压扁、深度按 x 排序；漏跳越过后变粗实心红圈不倾斜地滚走淡出）、漏跳惊吓小圆眼O嘴、越圈瞬间白色尖刺爆闪、ぱぴぷぺ 气泡、星屑；谱面按原版实录搬运：BPM 212（基本拍 0.283s）、33 个 ぽ、间隔 16/8/14/10/7/5/9 拍不等+间奏 26 拍、总长 330 拍；hoop2 同伴变泡泡（按原版实录核对）；独立关 BGM 改用 Eden 原版实录回环录音 `assets/scenes/hoop/hoop_bgm.mp3`（97.15s/96k/1.17MB，倒计时起点起播、原曲自带口拼音与命中音，见 DEVELOPMENT §9.5） | 已完成 |
+| W1 | hoop 跳圈圈 | ring/type_00 | 薄荷绿渐变 + 右下菱形棋盘（烘焙 bg.jpg，向左上渐隐）、白团子原地跑两帧/ぱぴぷぺぽ 五种张嘴跳姿、彩虹圈连续滚动（按远近压扁、深度按 x 排序；漏跳越过后变粗实心红圈不倾斜地滚走淡出）、漏跳惊吓小圆眼O嘴、越圈瞬间白色尖刺爆闪、ぱぴぷぺ 气泡、星屑；谱面按原版实录搬运：BPM 212（基本拍 0.283s）、33 个 ぽ、间隔 16/8/14/10/7/5/9 拍不等+间奏 26 拍、总长 330 拍；hoop2 同伴变泡泡（按原版实录核对）；独立关 BGM 改用 Eden 原版实录回环录音 `assets/scenes/hoop/hoop_bgm.mp3`（97.15s/96k/1.17MB，倒计时起点起播、原曲自带口拼音与命中音）；hoop2（9-1）BGM 用原版曲 `t_wakuwaku` 裁出的无口号伴奏 `hoop_bgm2.mp3`（同长 97.15s/1.17MB，经 `O.bgmSrc` 指定）；见 DEVELOPMENT §9.5 | 已完成 |
 | W1 | umbrella 雨伞 | parasol/type_00 + type_01 | 雨伞1：雨天欧陆街角 + 蛋形撑伞人（蛋身/小脚/白蛋上的表情）、四色开收伞接力（「啪」橙→粉→绿→你音高逐个升高、收伞「啾」、失误绿衣皱眉 + 落汤鸡吐舌）、中后段宽银幕黑边；雨伞2：巴黎斑马线街 + 埃菲尔铁塔、红贝雷帽短裤、齐奏「Allez !」全员开合推近 | 已完成 |
 | W1 | frisbee 飞盘 | flydisc/type_00 | 星空天空岛、云朵平台、主人四帧投掷、白狗/小狗/银灰狗、飞盘、云朵气泡、切镜特写 | 已完成 |
 | W1 | dino 那个的饵食 | hungry/type_00 | 青色天空、绿云、火山、金色草原条、草地星球、恐龙身/头/张嘴、轮换植物食物、爱心 | 已完成 |
@@ -97,7 +97,7 @@
   - `scn-<id>` → `assets/scenes/<id>/`（已重做 base 关的原版素材；变奏 `xxx2` 复用 `xxx` 的分包）
 - **加载**：`js/core/res.js` 的 `preloadLevelRes(lvl)` 在 `Scene.set('level', id)` 进入关卡时调用 `wx.loadSubpackage` 按需加载 `comics` + 对应 `scn-*`（REMIX 按其 `kitIds` 覆盖的各关加载）；加载成功后清掉 `Art._imgs` 里该前缀的 null 缓存，让加载期间没拿到图的 `Art.image` 重试（加载期间各关有程序 fallback、漫画有占位）。浏览器调试壳与旧基础库没有 `wx.loadSubpackage`，直接视为已加载。
 - **新增已重做关时**：在 `game.json` 的 `subpackages` 追加 `{"name":"scn-<id>","root":"assets/scenes/<id>/"}`，并在 `js/core/res.js` 的 `SCN_PACKS` 里加 `<id>`；漏了会把该关素材打进主包。分包根目录里还要放一个 `game.js` 入口（纯资源分包写一行注释即可），否则微信开发者工具报 `could not find the corresponding file: .../game.js`。
-- **当前体积**：主包约 1.25MB（js/games 0.70MB + fonts 0.19MB + js/core 0.18MB + assets/menu 0.14MB + 其余）；分包 comics 2.27MB、scn-hoop 1.37MB（含原版 BGM 1.17MB）、scn-umbrella 0.25MB、scn-frisbee 0.15MB、scn-dino 0.09MB、scn-frogrocket 0.24MB。
+- **当前体积**：主包约 1.25MB（js/games 0.70MB + fonts 0.19MB + js/core 0.18MB + assets/menu 0.14MB + 其余）；分包 comics 2.27MB、scn-hoop 2.54MB（含原版 BGM hoop_bgm + hoop_bgm2 共 2.33MB）、scn-umbrella 0.25MB、scn-frisbee 0.15MB、scn-dino 0.09MB、scn-frogrocket 0.24MB。
 
 ## 完成后
 

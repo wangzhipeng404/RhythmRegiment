@@ -11,7 +11,7 @@ const KitHoop2 = (function () {
 
 (function () {
   const lv = getLevel('hoop2');
-  // 原版 9-1 曲目与 1-1 不同（无口号人声），暂不套用 1-1 的原版 BGM，仍用合成 song + muteNpc
-  if (lv) lv.impl = makeRH(KitHoop2);
+  // 原版 9-1 伴奏没有人声口号：用原版曲 t_wakuwaku 裁出的无口号版 BGM（与 1-1 同曲、无喊声），合成 song 留给 REMIX
+  if (lv) lv.impl = makeRH(Object.assign({}, KitHoop2, { song: [], bgm: true, bgmSrc: 'assets/scenes/hoop/hoop_bgm2.mp3' }));
   globalThis.KitHoop2 = KitHoop2;
 })();
