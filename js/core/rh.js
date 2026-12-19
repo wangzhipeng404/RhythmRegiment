@@ -369,11 +369,14 @@ function makeRH(opts) {
     globalThis.__kitId = O.id || null;
     if (O.draw) O.draw(ctx, S, t);
     if (S.phase === 'playing') {
-      drawCountdown(t);
-      drawHUD(t);
-      drawJudgeFlash();
-      drawBanner();
-      drawControls(t);
+      const pre = !!O.cinePre && t < S.playStart;   // 开场演出模式：倒数/HUD 隐藏，只留最后 4 拍操作提示
+      if (!pre) {
+        drawCountdown(t);
+        drawHUD(t);
+        drawJudgeFlash();
+        drawBanner();
+      }
+      drawControls(t, pre);
     } else if (S.phase === 'idle') {
       drawIdle(t);
     } else {
@@ -614,13 +617,17 @@ function makeRH(opts) {
     ctx.restore();
   }
 
-  function drawControls(t) {
+  function drawControls(t, pre) {
     const labels = padLabels();
-    drawPad(padL, 'L', labels.L, t);
-    drawPad(padR, 'R', labels.R, t);
-    // 开局操作提示（倒计时期间显示，正式开演后淡出）
-    if (t < S.playStart + 2.2) {
-      const a = t < S.playStart ? 1 : Math.max(0, 1 - (t - S.playStart) / 2.2);
+    if (!pre) {
+      drawPad(padL, 'L', labels.L, t);
+      drawPad(padR, 'R', labels.R, t);
+    }
+    // 开局操作提示（默认倒计时期间显示，正式开演后淡出；cinePre 时只在 playStart 前 4 拍淡入显示）
+    const hs = S.playStart - 4 * beatSec();
+    if (pre ? t >= hs : t < S.playStart + 2.2) {
+      const a = pre ? Math.min(1, (t - hs) / 0.35)
+        : (t < S.playStart ? 1 : Math.max(0, 1 - (t - S.playStart) / 2.2));
       const hasHold = labels.L === '按住' || labels.R === '按住';
       const hasTap = labels.L === '点按' || labels.R === '点按';
       let dont = false;

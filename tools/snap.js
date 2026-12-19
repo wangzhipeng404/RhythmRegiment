@@ -47,7 +47,7 @@ const ids = process.argv.slice(2);
     if (mode === 'play') {
       // 关卡对象没有 start()：统一用 btnGo 中心的 onInput 触发开始
       await ev(`Scene.levelObj.onInput({ x: btnGo.x + btnGo.w / 2, y: btnGo.y + btnGo.h / 2 })`);
-      for (let i = 0; i < 300; i++) {
+      for (let i = 0; i < 700; i++) {
         const st = await ev(`(() => {
           const S = Scene.levelObj.S; const t = Date.now() / 1000;
           const c = S.cues.find(c => !c.judged && c.kind !== 'dont');
