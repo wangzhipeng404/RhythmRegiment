@@ -3,6 +3,7 @@
 > **当前阶段（第二阶段）：从第 1 关起用原版素材重做全部 base 关的舞台与角色。**
 > 素材来源：`out_png` 全关卡图集（`scene/<场景>/type_XX/` 的 bg / main / ground 等）与漫画（`epilogue|prologue/<场景>/type_XX`）。每关流程：先看漫画确认舞台与角色 → 分析对应图集（连通域 / 拼图预览）→ 在仓库外写 `build_<id>.py` 裁切拼装到 `assets/scenes/<关卡id>/`（背景大图存 1200×675 JPG q82；立绘 PNG 量化 128 色；单关约 90–260KB）→ **只重写该关 `draw()` 与纯视觉常量**（位置/尺寸/图片选择/fallback），玩法侧 `pattern / song / drums / BPM / 判定参数 / 各 hook / SFX / st.O 契约` 一律不动。
 > 变奏 `xxx2` 通过 `Object.assign({}, baseKit, 覆盖项)` 复用 base；REMIX 复用各 base 关。**只需重做 30 个 base 关**，变奏与 REMIX 自动跟随。
+> **原版还原方法论**（1-1 复盘 + 源码/实机取证 SOP + 检查表 + 踩坑速查）：见 `docs/LEVEL-REMAKE-GUIDE.md`，开新关前先读一遍。
 > 待机"说明书"卡片：全部 base 关 + remix1..8（共 37 组）在 `js/core/rh.js` 的 `drawComic` 里展示原版四格漫画（`assets/comics/<key>_<1..4>.jpg`，440×264，每 2.1 秒翻一格）；recycle 无漫画。
 
 ## 第二阶段验收标准（每个 base 关）

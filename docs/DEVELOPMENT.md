@@ -1060,6 +1060,8 @@ opt: {body, head, mood, armL, armR, legL, legR, lean, headR, hair, hairSide, loo
 
 ## 12. 标准开发流程
 
+> 第二阶段按原版素材 / 演出 / 音频逐关还原的取证方法、SOP、检查表与 1-1 复盘见 `docs/LEVEL-REMAKE-GUIDE.md`。
+
 ### 12.1 新增一个基础关
 
 1. 读 §11 对应机制；有【需确认】先按 §17 核实。
