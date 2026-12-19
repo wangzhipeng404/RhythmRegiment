@@ -9,10 +9,11 @@
 //  彩虹圈从右上入画滚向左下、恒定顺时针自旋、近大远小；所有圈压在团子前面、圈无地面阴影；
 //  动态透视地板：薄荷纵向渐变底 + 双灭点菱形棋盘格沿斜向河道带向近处滚动；
 //  u=46~68s 暖色加法相位、u=64~77s 白化加法相位；u=73.9~80.6s 三段 iris 黑罩聚焦（罩下可见圈）；
-//  间奏后第二波星浪。漏跳瞬间团子身后白色锯齿爆闪，橙黄圈先压扁成线再张开成亮红/暗红双色分段环，
-//  随后边缩小边左漂下沉淡出（约 1.55s），自己顶 ouch 脸约 0.56s。
+//  间奏后第二波星浪。漏跳瞬间团子身后黑色锯齿爆闪，橙黄圈先压扁成线再张开成亮红/暗红双色分段环，
+//  随后边缩小边左漂下沉淡出（约 1.55s）；自己原地压扁变宽并下沉（宽×1.10、下沉 0.0187H、中心 x 不变）、
+//  切 ouch 脸约 0.56s，跑动腿留在地面继续迈步（不上跳、不右移）。
 //  声音：1-1 用纯伴奏 hoop_bgm2.mp3 + 原版 SE 逐拍调度（ぱ@-5拍 ぴ@-4 ぷ@-3 ぺ@-2 ぽ@-1 仅首句；
-//  命中 voice_hit+jump；未操作漏拍 miss_hit；手动抢拍/错拍 voice_touch+miss_touch）。
+//  命中只播 voice_hit；未操作漏拍 miss_hit；手动抢拍/错拍 voice_touch+miss_touch）。
 const KitHoop = (function () {
   const BPM = 212, PHRASE = 4;
   // 原版实录：相邻两次「ぽ」之间隔多少拍（基准拍 0.283s；34 个 cue，最后一句收在 338 拍）
@@ -284,7 +285,7 @@ const KitHoop = (function () {
   // —— 原版 SE 池（1-1 专用：O.origSe）：assets/scenes/hoop/se_*.wav 各一个 InnerAudioContext ——
   const SE_SRC = {
     pa: 'se_pa.wav', pi: 'se_pi.wav', pu: 'se_pu.wav', pe: 'se_pe.wav', po: 'se_po.wav',
-    hit: 'se_hit.wav', jump: 'se_jump.wav', touch: 'se_touch.wav', miss: 'se_miss.wav', touch2: 'se_touch2.wav',
+    hit: 'se_hit.wav', touch: 'se_touch.wav', miss: 'se_miss.wav', touch2: 'se_touch2.wav',
   };
   const seIa = {};
   function seInit() {
@@ -533,8 +534,7 @@ const KitHoop = (function () {
       st.runtime.jumpCue = c;
       const O = st.O || {};
       if (O.origSe && O.bgm) {
-        sePlay('hit');     // 原版玩家「ぽ」人声（good/perfect 都发）
-        sePlay('jump');
+        sePlay('hit');     // 原版玩家「ぽ」人声（good/perfect 都发；原版 jump_free 极弱，不叠播）
       } else if (!O.bgm) {
         playSfx('po');
         if (g === 'perfect') playSfx('ding');
@@ -643,7 +643,7 @@ const KitHoop = (function () {
         const a = anchorAt(k);
         const s = { k, a, x: a.x, lift: 0, spr: 'blob_body.png', kind: 'blob', ouch: false };
         if (k === 0) {
-          if (hurt) { s.ouch = true; s.x = a.x + 0.009 * W; s.lift = 0.114 * H; s.spr = 'blob_ouch2.png'; }
+          if (hurt) { s.ouch = true; s.spr = 'blob_ouch2.png'; }
           else if (pj > 0) { s.lift = pj * LIFT * a.bw; s.spr = JUMP_SPR[0]; }
         } else if (bubbles) {
           s.kind = 'bubble';
@@ -699,11 +699,18 @@ const KitHoop = (function () {
         }
         const spr = IMG(s.spr);
         const lg = IMG(LEGS[pose]);
-        let sw = bw * SPR_W; if (s.ouch) sw *= 1.18;
-        const sh = sw * SPR_HW;
+        const sw = bw * SPR_W, sh = sw * SPR_HW;
+        const bob = LEG_BOB[pose] * bw / BW[4];             // 身体随姿态起伏（随体径缩放）
+        if (s.ouch) {
+          // 原版受击：原地压扁变宽并下沉（宽×1.10、下沉 0.0187H、中心 x 不变），跑动腿留在地面继续迈步
+          const ow = sw * 1.10, dw = 0.0187 * H;
+          if (lg) ctx.drawImage(lg, s.x - ow / 2, cyH - sh * SPR_CY, ow, sh);
+          if (spr) ctx.drawImage(spr, s.x - ow / 2, cyH + dw - sh * SPR_CY + bob, ow, sh);
+          else Art.circle(s.x, cyH + dw, bw * 0.46, '#ffffff');
+          continue;
+        }
         const bx = s.x - sw / 2, by = cyH - s.lift - sh * SPR_CY;
         if (lg) ctx.drawImage(lg, bx, by, sw, sh);          // 跑动腿层（贴地固定）
-        const bob = LEG_BOB[pose] * bw / BW[4];             // 身体随姿态起伏（随体径缩放）
         if (spr) ctx.drawImage(spr, bx, by + bob, sw, sh);
         else Art.circle(s.x, cyH - s.lift, bw * 0.46, '#ffffff');
       }

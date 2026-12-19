@@ -31,6 +31,7 @@ function makeRH(opts) {
     score: { perfect: 30, good: 12 },
     comboMults: [{ combo: 8, mult: 1.5 }, { combo: 16, mult: 2 }, { combo: 24, mult: 3 }],
     hint: true,
+    noPads: false,     // 强制隐藏左右下角操作按钮（单键关默认已自动隐藏）
   }, opts);
 
   const S = {
@@ -338,7 +339,7 @@ function makeRH(opts) {
   // ---- UI ----
   const btnBack = { x: W * 0.03, y: H * 0.035, w: Math.max(84, W * 0.115), h: Math.max(36, H * 0.078) };
   const btnStart = globalThis.btnGo;
-  // 演奏期左右下角的圆形操作按钮（整块均可点，点屏幕任意处也等效）
+  // 演奏期左右下角的圆形操作按钮（整块均可点，点屏幕任意处也等效；仅含 hold 的双键关显示）
   const padR = { cx: W * 0.855, cy: H - Math.max(62, H * 0.155), r: Math.max(34, Math.min(W * 0.062, H * 0.115)) };
   const padL = { cx: W - padR.cx, cy: padR.cy, r: padR.r };
   function hitPad(p, r) {
@@ -619,7 +620,9 @@ function makeRH(opts) {
 
   function drawControls(t, pre) {
     const labels = padLabels();
-    if (!pre) {
+    // 单键关卡（pattern 无 hold，只有 tap/dont）不显示左右下角操作按钮，点屏幕任意处即可
+    const hasHold = (O.pattern || []).some(p => p.kind === 'hold');
+    if (!pre && !O.noPads && hasHold) {
       drawPad(padL, 'L', labels.L, t);
       drawPad(padR, 'R', labels.R, t);
     }
