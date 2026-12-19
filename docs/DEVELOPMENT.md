@@ -591,7 +591,7 @@ opt: {body, head, mood, armL, armR, legL, legR, lean, headR, hair, hairSide, loo
 #### 3-2 哈湫月亮 Sneezy Moon · id `sneezymoon`
 - 玩法【确认】：月亮过敏打喷嚏，趁喷嚏冲刺穿过。两种喷嚏：长「へーーっくしょん！」与短「へっくしょん！」，时机不同。難しい。2 代连续喷嚏段 + 曲速变化。
 - 谱面：`bpm 104`；长喷嚏 `{beat:b+2,kind:'tap',pre:2*bs,tag:'long'}`；短喷嚏 `{beat:b+1,kind:'tap',pre:1*bs,tag:'short'}`【推断映射】；8 组交替。窗口严档。
-- 画面：夜空；大月亮右上，`Art.face` 随喷嚏变形；小人从左冲向右穿过月影；喷嚏气流线 + 星星。
+- 画面（第二阶段原版素材版，`assets/scenes/sneezymoon/` 约 135KB / 41 个素材文件）：夜丘整幅背景 `bg.jpg`（out_png scene/moon/type_00 主场景裁掉底部白边 16:9，1200×675）；大月亮 `moon.png`（含紫色光晕，月盘占图宽 0.83）悬在 `0.405W, 0.295H`（盘径 0.47H，缓慢浮动 + 吸气鼓胀 + 爆发抖动）；月脸由原版眼/鼻/嘴/嗅线零件按 395 基准（`sD=D/395`）拼装：calm（`eye_half_l/r`+`nose`+`mouth_m`）→ 吸气前段 tickle（`eye_red_l/r`+`nose`+`mouth_lips`+鼻侧交替 `sniff/sniff2`）→ 后段鼓嘴（两枚 `eye_shut`+`nose`+`mouth_fang` 0.42→0.90 渐大 + `sniff2`）→ 爆发 burst（`eye_shut`+`nose`+`mouth_fang` 0.98 + 白闪 `glow2/glow` + 5 片黄绿锯齿爆闪 `burst_a..e` 绕月放射放大淡出 0.42s + 震屏）→ relief（`eye_shut`+`nose`+`mouth_smile` + 3 枚 `glow` 光团上升 0.86s）；风线 `wind.png` 吸气时绕流、爆发时三股自右向左横扫；睡衣蓝团子 `kid_*.png`（原帧朝左，全部镜像朝右）按 `220px → 0.27H` 缩放、脚底站 `0.215W, 0.90H`：倒计时/结束 `kid_stand`，演奏中原地跑 `kid_run_a/b` 每半拍换帧 + 起落，喷嚏前 0.52s 切 `kid_brace_a/b` 发抖，命中 `kid_dash/kid_dash_a` 0.46s 弧线右冲 0.30W 抬 0.055H + 速度线 + 起点 `kid_puff` 尘烟，失误 `kid_flyup→kid_fly` 翻滚被吹向左上 0.115W/0.20H 再落回（0.65s）；舞台道具：`wall1/2.png` 木栅栏（0.19W / 0.83W，高 0.125H，底 0.805H）+ 栅栏后探头的 `mouse.png`（左）与 `cat.png`（右）+ `sign.png` 铁路牌（0.625W）；夜景装饰：地平线 `train.png`+`car.png` 小火车自左向右驶过（17s 周期）、`witch.png` 女巫自右向左横穿夜空（23s）、2 只 `bat.png` 扑翼；`onStart` 预加载全部 41 个素材，缺图走渐变底色/圆月兜底；原版无文字标签。
 - 音频：新增 `sneezeL`（sweep 800→200, dur 0.5）、`sneezeS`（sweep 900→300, dur 0.18）；冲刺 `whoosh`。
 - 要做：`onCue` 播喷嚏并驱动月脸；tag 决定冲刺时机/距离；2 代连续段间隔压到 1 拍并加变速段。
 - 【需确认】长/短喷嚏与按键时机的精确映射（§17）。

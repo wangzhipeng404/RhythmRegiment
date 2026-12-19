@@ -1,6 +1,11 @@
 //  3-2 哈湫月亮 Sneezy Moon
 //  夜景：三层山丘向远处收，大月亮悬在夜空打喷嚏。喷嚏掀起的风从左下扫过来，
 //  小睡衣少年要趁喷嚏那一拍向前冲刺穿过。长喷嚏第 3 拍、短喷嚏第 2 拍。
+//  画面按原版素材（assets/scenes/sneezymoon/，out_png scene/moon/type_00 裁切）重做：
+//  夜丘整幅背景 + 月亮本体与眼/鼻/嗅线/嘴零件拼表情（平静 → 红眼鼻痒 → 眯眼吸气张嘴渐大 →
+//  爆闪大嘴 + 黄绿锯齿爆闪 + 白闪 + 风线横扫 + 震屏 → 眯眼微笑余韵光点），
+//  睡衣蓝团子帧动画（原地跑两帧、发抖戒备两帧、冲刺两帧、被吹飞两帧）、木栅栏、风线、
+//  以及夜景装饰（小火车、女巫、大猫、老鼠、路牌、蝙蝠）。
 const KitSneezymoon = (function () {
   const BPM = 104, BS = 60 / BPM;
   const P = [];
@@ -16,136 +21,106 @@ const KitSneezymoon = (function () {
   }
   const DRUMS = [{ b: 0, s: 'kick' }, { b: 1, s: 'hat' }, { b: 2, s: 'kick' }, { b: 3, s: 'hat' }];
 
-  const GY = () => H * 0.84;
-  const MOON = () => ({ x: W * 0.72, y: H * 0.27, r: H * 0.175 });
-  const KIDX = () => W * 0.27;
+  // —— 原版素材 ——
+  const IMG = (n) => Art.image('assets/scenes/sneezymoon/' + n);
+  const PRE = ['bg.jpg', 'moon.png',
+    'eye_half_l.png', 'eye_half_r.png', 'eye_red_l.png', 'eye_red_r.png', 'eye_shut.png',
+    'nose.png', 'mouth_lips.png', 'mouth_m.png', 'mouth_smile.png', 'mouth_fang.png',
+    'sniff.png', 'sniff2.png', 'glow.png', 'glow2.png',
+    'kid_run_a.png', 'kid_run_b.png', 'kid_brace_a.png', 'kid_brace_b.png',
+    'kid_dash.png', 'kid_dash_a.png', 'kid_fly.png', 'kid_flyup.png', 'kid_stand.png', 'kid_puff.png',
+    'train.png', 'car.png', 'witch.png', 'cat.png', 'mouse.png', 'sign.png', 'bat.png',
+    'wall1.png', 'wall2.png', 'wind.png',
+    'burst_a.png', 'burst_b.png', 'burst_c.png', 'burst_d.png', 'burst_e.png'];
 
-  // —— 睡衣少年（侧脸朝右）：睡帽 + 黄围巾 + 条纹睡衣 + 兔拖鞋 ——
-  function kid(x, gy, s, o) {
-    o = o || {};
-    const pose = o.pose || 'stand';
-    const ph = o.phase || 0;
-    const lean = pose === 'dash' ? 0.34 : (pose === 'ouch' ? -0.30 : 0);
-    const ink = INK, lw = Math.max(2, s * 0.014);
-    ctx.save();
-    ctx.translate(x, gy); ctx.rotate(lean); ctx.translate(-x, -gy);
-    Art.shadow(x, gy + s * 0.01, s * 0.20, 0.22);
-    const hipY = gy - s * 0.34, shY = gy - s * 0.60, headR = s * 0.155, headCY = gy - s * 0.77;
-    // 腿
-    let thF = 1.45, shF = 1.45, thB = 1.55, shB = 1.55;
-    if (pose === 'run') {
-      const st = Math.sin(ph * _TAU);
-      thF = Math.PI / 2 + st * 0.60; shF = thF + Math.max(0, -st) * 0.80;
-      thB = Math.PI / 2 - st * 0.60; shB = thB + Math.max(0, st) * 0.80;
-    } else if (pose === 'dash') {
-      thF = 1.05; shF = 0.75; thB = 2.10; shB = 2.40;
-    } else if (pose === 'ouch') {
-      thF = 1.25; shF = 1.55; thB = 1.80; shB = 1.95;
+  // —— 布局（W 比例为 x，H 比例为 y/尺寸） ——
+  const MOON_X = 0.405, MOON_Y = 0.295, MOON_D = 0.47, MOON_DISK = 0.83; // 月盘占 moon.png 边长 0.83
+  const KID_X = 0.215, KID_GY = 0.90, KID_REF = 220, KID_HGT = 0.27;     // 素材人物高约 220px
+  const BURST_DUR = 0.42, RELIEF_DUR = 0.86;                             // 爆发 0.42s，微笑余韵 0.86s
+  // 爆闪锯齿：图、相对月心偏移（D）、初始角、角速度（每进度）、宽度（D）
+  const SPIKES = [
+    ['burst_c.png', -0.54, 0.06, 0.12, 0.25, 1.05],
+    ['burst_d.png', 0.50, 0.30, 0.28, -0.30, 0.86],
+    ['burst_a.png', 0.40, -0.54, -0.55, 0.90, 0.42],
+    ['burst_b.png', -0.52, -0.46, 2.35, -0.70, 0.42],
+    ['burst_e.png', 0.16, 0.64, 1.65, 0.50, 0.44],
+  ];
+
+  // 居中贴图（rot/alpha/flipX 可选）
+  function blit(c, im, cx, cy, w, h, rot, alpha, flipX) {
+    if (!im) return;
+    c.save();
+    c.translate(cx, cy);
+    if (rot) c.rotate(rot);
+    if (flipX) c.scale(-1, 1);
+    if (alpha != null) c.globalAlpha *= alpha;
+    c.drawImage(im, -w / 2, -h / 2, w, h);
+    c.restore();
+  }
+
+  // 月脸零件（原点为月盘圆心；x/y/D 为月盘直径单位，k 为零件原生像素缩放）
+  function fpart(c, nm, x, y, k, rot, alpha) {
+    const im = IMG(nm);
+    if (!im) return;
+    blit(c, im, x, y, im.width * k, im.height * k, rot, alpha);
+  }
+
+  // 当前月脸状态：calm / inhale(tickle→鼓嘴) / burst / relief
+  function faceAt(st, t) {
+    const bs = st.beatSec || BS;
+    let cur = null;
+    for (const c of st.cues) {
+      const pre = c.pre || (c.tag === 'long' ? 2 : 1) * bs;
+      const tw = c.t - pre;
+      if (tw - 0.02 > t) break;
+      const b = t - c.t;
+      if (b < BURST_DUR + RELIEF_DUR) {
+        cur = { c, pre, tw, b, p: Math.max(0, Math.min(1, (t - tw) / pre)) };
+      }
     }
-    const legW = s * 0.075;
-    const leg = (hx, th, sh, tone) => {
-      const kx = hx + Math.cos(th) * s * 0.17, ky = hipY + Math.sin(th) * s * 0.17;
-      const ax = kx + Math.cos(sh) * s * 0.16, ay = ky + Math.sin(sh) * s * 0.16;
-      Art.limb(hx, hipY, th, s * 0.17, legW, tone);
-      Art.limb(kx, ky, sh, s * 0.16, legW * 0.9, tone);
-      // 兔拖鞋
-      ctx.beginPath(); ctx.ellipse(ax + s * 0.02, ay + s * 0.012, s * 0.062, s * 0.032, 0.1, 0, _TAU);
-      ctx.fillStyle = '#f6f2ea'; ctx.fill(); ctx.strokeStyle = ink; ctx.lineWidth = lw; ctx.stroke();
-      ctx.fillStyle = '#f6f2ea';
-      ctx.beginPath(); ctx.ellipse(ax - s * 0.01, ay - s * 0.026, s * 0.014, s * 0.026, -0.3, 0, _TAU); ctx.fill(); ctx.stroke();
-      Art.circle(ax + s * 0.025, ay + s * 0.012, s * 0.008, '#ff8fb1');
-    };
-    leg(x - s * 0.03, thB, shB, '#4a6aa8');
-    // 后臂
-    let armB = 1.9;
-    if (pose === 'run') armB = Math.PI / 2 + Math.sin(ph * _TAU) * 0.55;
-    if (pose === 'dash') armB = 2.5;
-    if (pose === 'ouch') armB = -1.1;
-    Art.limb(x - s * 0.02, shY + s * 0.05, armB, s * 0.24, s * 0.062, '#4a6aa8');
-    ctx.beginPath(); ctx.arc(x - s * 0.02 + Math.cos(armB) * s * 0.24, shY + s * 0.05 + Math.sin(armB) * s * 0.24, s * 0.038, 0, _TAU);
-    ctx.fillStyle = '#ffd9b0'; ctx.fill(); ctx.strokeStyle = ink; ctx.lineWidth = lw; ctx.stroke();
-    leg(x + s * 0.02, thF, shF, '#5b7fc0');
-    // 躯干（条纹睡衣）
-    const tw = s * 0.155, rr = s * 0.05;
-    const torsoPath = () => {
-      const x0 = x - tw / 2, y0 = shY - s * 0.02, w0 = tw, h0 = hipY - shY + s * 0.05;
-      ctx.beginPath();
-      ctx.moveTo(x0 + rr, y0);
-      ctx.lineTo(x0 + w0 - rr, y0);
-      ctx.quadraticCurveTo(x0 + w0, y0, x0 + w0, y0 + rr);
-      ctx.lineTo(x0 + w0, y0 + h0 - rr);
-      ctx.quadraticCurveTo(x0 + w0, y0 + h0, x0 + w0 - rr, y0 + h0);
-      ctx.lineTo(x0 + rr, y0 + h0);
-      ctx.quadraticCurveTo(x0, y0 + h0, x0, y0 + h0 - rr);
-      ctx.lineTo(x0, y0 + rr);
-      ctx.quadraticCurveTo(x0, y0, x0 + rr, y0);
-      ctx.closePath();
-    };
-    ctx.save();
-    torsoPath(); ctx.clip();
-    ctx.fillStyle = '#6f93d6'; ctx.fillRect(x - tw / 2, shY - s * 0.02, tw, hipY - shY + s * 0.05);
-    ctx.fillStyle = 'rgba(255,255,255,.75)';
-    for (let i = 0; i < 4; i++) ctx.fillRect(x - tw / 2, shY + s * 0.02 + i * s * 0.07, tw, s * 0.024);
-    ctx.restore();
-    torsoPath();
-    ctx.strokeStyle = ink; ctx.lineWidth = lw; ctx.stroke();
-    // 黄围巾（尾巴向后飘）
-    ctx.fillStyle = '#ffcf3f';
-    ctx.beginPath(); ctx.arc(x, shY + s * 0.005, headR * 0.52, 0.15, Math.PI - 0.15); ctx.fill();
-    ctx.strokeStyle = ink; ctx.lineWidth = lw * 0.8; ctx.stroke();
-    const flap = Math.sin((o.t || 0) * 7 + (pose === 'dash' ? 2 : 0)) * s * 0.03;
-    ctx.beginPath();
-    ctx.moveTo(x - headR * 0.30, shY - s * 0.005);
-    ctx.quadraticCurveTo(x - s * 0.24, shY - s * 0.05 + flap, x - s * 0.36, shY + s * 0.01 + flap);
-    ctx.quadraticCurveTo(x - s * 0.22, shY + s * 0.05, x - headR * 0.30, shY + s * 0.03);
-    ctx.closePath(); ctx.fillStyle = '#f5b91f'; ctx.fill(); ctx.strokeStyle = ink; ctx.lineWidth = lw * 0.8; ctx.stroke();
-    // 前臂
-    let armF = 1.35;
-    if (pose === 'run') armF = Math.PI / 2 - Math.sin(ph * _TAU) * 0.55;
-    if (pose === 'dash') armF = -0.55;
-    if (pose === 'ouch') armF = -1.5;
-    Art.limb(x + s * 0.03, shY + s * 0.05, armF, s * 0.25, s * 0.066, '#6f93d6');
-    ctx.beginPath(); ctx.arc(x + s * 0.03 + Math.cos(armF) * s * 0.25, shY + s * 0.05 + Math.sin(armF) * s * 0.25, s * 0.040, 0, _TAU);
-    ctx.fillStyle = '#ffd9b0'; ctx.fill(); ctx.strokeStyle = ink; ctx.lineWidth = lw; ctx.stroke();
-    // 头
-    Art.circle(x, headCY, headR, '#ffd9b0');
-    // 睡帽（向后拖，帽尖垂到后颈）
-    ctx.beginPath();
-    ctx.moveTo(x - headR * 1.02, headCY - headR * 0.18);
-    ctx.quadraticCurveTo(x - headR * 0.5, headCY - headR * 1.38, x + headR * 0.55, headCY - headR * 0.95);
-    ctx.quadraticCurveTo(x + headR * 1.0, headCY - headR * 0.55, x + headR * 0.92, headCY - headR * 0.18);
-    ctx.quadraticCurveTo(x, headCY - headR * 0.62, x - headR * 1.02, headCY - headR * 0.18);
-    ctx.closePath();
-    ctx.fillStyle = '#e8503a'; ctx.fill();
-    ctx.strokeStyle = ink; ctx.lineWidth = lw; ctx.stroke();
-    // 帽尖软垂 + 绒球
-    const droop = Math.sin((o.t || 0) * 5) * headR * 0.10;
-    ctx.beginPath();
-    ctx.moveTo(x - headR * 0.85, headCY - headR * 0.62);
-    ctx.quadraticCurveTo(x - headR * 1.75, headCY - headR * 0.55 + droop, x - headR * 1.90, headCY + headR * 0.22 + droop);
-    ctx.quadraticCurveTo(x - headR * 1.55, headCY - headR * 0.10, x - headR * 0.92, headCY - headR * 0.28);
-    ctx.closePath(); ctx.fillStyle = '#e8503a'; ctx.fill(); ctx.strokeStyle = ink; ctx.lineWidth = lw; ctx.stroke();
-    Art.circle(x - headR * 1.92, headCY + headR * 0.26 + droop, headR * 0.20, '#ffffff');
-    // 帽箍
-    ctx.fillStyle = '#f6f2ea';
-    ctx.fillRect(x - headR * 1.0, headCY - headR * 0.30, headR * 1.9, headR * 0.18);
-    ctx.strokeStyle = ink; ctx.lineWidth = lw * 0.7; ctx.strokeRect(x - headR * 1.0, headCY - headR * 0.30, headR * 1.9, headR * 0.18);
-    // 脸：闭眼 + 微笑（睡着的样子）；ouch 时 X 眼
-    if (pose === 'ouch') {
-      ctx.strokeStyle = ink; ctx.lineWidth = Math.max(2, headR * 0.09);
-      ctx.beginPath(); ctx.moveTo(x + headR * 0.18, headCY - headR * 0.08); ctx.lineTo(x + headR * 0.44, headCY + headR * 0.10); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(x + headR * 0.44, headCY - headR * 0.08); ctx.lineTo(x + headR * 0.18, headCY + headR * 0.10); ctx.stroke();
-    } else {
-      ctx.strokeStyle = ink; ctx.lineWidth = Math.max(1.6, headR * 0.08); ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.arc(x + headR * 0.30, headCY + headR * 0.02, headR * 0.13, 0.15, Math.PI - 0.15); ctx.stroke();
-      ctx.lineCap = 'butt';
+    if (!cur) return { mode: 'calm' };
+    if (cur.b < 0) return { mode: 'inhale', p: cur.p, c: cur.c, pre: cur.pre, b: cur.b };
+    if (cur.b < BURST_DUR) return { mode: 'burst', p: 1, c: cur.c, b: cur.b };
+    return { mode: 'relief', p: 1, c: cur.c, b: cur.b - BURST_DUR };
+  }
+
+  function drawFace(c, face, D, s, t) {
+    const X = (v) => v * D;
+    if (face.mode === 'calm') {
+      fpart(c, 'eye_half_l.png', -X(0.165), -X(0.125), s);
+      fpart(c, 'eye_half_r.png', X(0.165), -X(0.125), s);
+      fpart(c, 'nose.png', 0, X(0.045), s);
+      fpart(c, 'mouth_m.png', 0, X(0.27), s * 1.15);
+    } else if (face.mode === 'inhale' && face.p < 0.5) {
+      // 鼻子发痒：红眼 + 抿嘴 + 鼻侧嗅动线
+      const j = Math.sin(t * 38) * X(0.006);
+      fpart(c, 'eye_red_l.png', -X(0.165), -X(0.14), s);
+      fpart(c, 'eye_red_r.png', X(0.165), -X(0.14), s);
+      fpart(c, 'nose.png', 0, X(0.045) + j * 0.5, s);
+      fpart(c, 'mouth_lips.png', 0, X(0.27), s * 1.1);
+      const sc = Math.floor(t / 0.085) & 1;
+      fpart(c, sc ? 'sniff2.png' : 'sniff.png', X(0.265), X(0.085) + j, s * 0.95, sc ? 0.12 : -0.08, Math.min(1, face.p * 4));
+    } else if (face.mode === 'inhale') {
+      // 吸气鼓嘴：眯眼 + 大嘴越张越大
+      const q = (face.p - 0.5) / 0.5;
+      fpart(c, 'eye_shut.png', -X(0.165), -X(0.135), s);
+      fpart(c, 'eye_shut.png', X(0.165), -X(0.135), s);
+      fpart(c, 'nose.png', 0, X(0.045), s);
+      fpart(c, 'mouth_fang.png', 0, X(0.27), s * (0.42 + 0.48 * q));
+      const sc = Math.floor(t / 0.07) & 1;
+      fpart(c, sc ? 'sniff.png' : 'sniff2.png', X(0.27), X(0.13), s * 0.8, sc ? -0.15 : 0.1, 0.9);
+    } else if (face.mode === 'burst') {
+      const k = 1 + 0.04 * Math.max(0, 1 - face.b / 0.2);
+      fpart(c, 'eye_shut.png', -X(0.165), -X(0.14), s);
+      fpart(c, 'eye_shut.png', X(0.165), -X(0.14), s);
+      fpart(c, 'nose.png', 0, X(0.03), s);
+      fpart(c, 'mouth_fang.png', 0, X(0.25), s * 0.98 * k);
+    } else if (face.mode === 'relief') {
+      fpart(c, 'eye_shut.png', -X(0.165), -X(0.135), s);
+      fpart(c, 'eye_shut.png', X(0.165), -X(0.135), s);
+      fpart(c, 'nose.png', 0, X(0.045), s);
+      fpart(c, 'mouth_smile.png', 0, X(0.27), s * 1.2);
     }
-    // 腮红 + 嘴
-    ctx.fillStyle = 'rgba(255,140,130,.45)';
-    ctx.beginPath(); ctx.ellipse(x + headR * 0.55, headCY + headR * 0.34, headR * 0.18, headR * 0.10, 0, 0, _TAU); ctx.fill();
-    ctx.strokeStyle = ink; ctx.lineWidth = Math.max(1.4, headR * 0.06);
-    ctx.beginPath(); ctx.arc(x + headR * 0.36, headCY + headR * 0.42, headR * 0.14, 0.25, Math.PI - 0.25); ctx.stroke();
-    ctx.restore();
   }
 
   return {
@@ -153,7 +128,10 @@ const KitSneezymoon = (function () {
     title: '哈湫月亮', subtitle: ['月亮打喷嚏时冲刺穿过', '长喷嚏在第 3 拍，短喷嚏在第 2 拍'],
     perfectWin: 0.07, goodWin: 0.14, missReach: 0.24,
 
-    onStart(st) { st.runtime = { sneezeT: -9, sneezeKind: null, dashT: -9, ouch: 0, stars: [], puffs: [] }; },
+    onStart(st) {
+      for (const f of PRE) IMG(f);
+      st.runtime = { sneezeT: -9, sneezeKind: null, dashT: -9, ouch: 0, stars: [], puffs: [] };
+    },
 
     onCue(c, t, st) {
       const r = st.runtime;
@@ -178,223 +156,239 @@ const KitSneezymoon = (function () {
       r.puffs = r.puffs.filter(f => t - f.t < 0.5);
     },
 
-    draw(ctx, st, t) {
-      const gy = GY();
+    draw(c, st, t) {
       const r = st.runtime;
-      const moon = MOON();
-      Art.backdrop('#0e1734', '#39406e', null);
-      const sn = t - r.sneezeT;
-      const longK = r.sneezeKind === 'long' ? 0.95 : 0.55;
-      const sneezing = sn >= 0 && sn < longK;
+      const face = faceAt(st, t);
+      const D = H * MOON_D;
+      const sD = D / 395;
+      const kidS = (H * KID_HGT) / KID_REF;
+      const gy = H * KID_GY;
+      const x0 = W * KID_X;
 
-      // 相机：喷嚏时轻微推近月亮 + 抖动
-      const zoom = 1 + (sneezing ? 0.03 : 0) + Math.sin(t * 0.5) * 0.004;
-      const shakeX = sneezing ? Math.sin(t * 60) * H * 0.004 : 0;
-      const shakeY = sneezing ? Math.cos(t * 53) * H * 0.003 : 0;
-      ctx.save();
-      ctx.translate(shakeX, shakeY);
-      Art.camera(zoom, moon.x, moon.y, () => {
-        // —— 星空 ——
-        for (let i = 0; i < 26; i++) {
-          const x = (i * 151 + 30) % W, y = (i * 67) % (H * 0.62);
-          const tw = 0.5 + 0.5 * Math.sin(t * 2 + i * 1.7);
-          Art.circle(x, y, Math.max(1.2, H * 0.0045 * (0.6 + tw)), `rgba(255,240,190,${0.30 + tw * 0.55})`);
-        }
-        // 银河光带
-        ctx.save();
-        ctx.globalAlpha = 0.10;
-        ctx.fillStyle = '#cfe0ff';
-        ctx.beginPath();
-        ctx.moveTo(0, H * 0.30); ctx.quadraticCurveTo(W * 0.5, H * 0.02, W, H * 0.18);
-        ctx.lineTo(W, H * 0.30); ctx.quadraticCurveTo(W * 0.5, H * 0.12, 0, H * 0.40);
-        ctx.closePath(); ctx.fill();
-        ctx.restore();
+      // 相机：喷嚏爆发瞬间震屏
+      let camX = 0, camY = 0;
+      if (face.mode === 'burst') {
+        const k = Math.max(0, 1 - face.b / 0.36);
+        camX = Math.sin(t * 83) * H * 0.008 * k;
+        camY = Math.cos(t * 67) * H * 0.006 * k;
+      }
+      c.save();
+      c.translate(camX, camY);
 
-        // —— 远山三层（越远越暗）——
-        const hill = (baseY, amp, col, ph) => {
-          ctx.beginPath();
-          ctx.moveTo(-10, baseY + H * 0.30);
-          for (let x = -10; x <= W + 10; x += 24) {
-            const yy = baseY - Math.sin(x * 0.004 + ph) * amp - Math.sin(x * 0.0011 + ph * 2.1) * amp * 0.7;
-            ctx.lineTo(x, yy);
-          }
-          ctx.lineTo(W + 10, baseY + H * 0.30);
-          ctx.closePath(); ctx.fillStyle = col; ctx.fill();
-        };
-        hill(gy - H * 0.155, H * 0.035, '#1a2145', 0.6);
-        // 远处小镇灯光（山脊上的小灯）
-        for (let i = 0; i < 14; i++) {
-          const lx = W * (0.06 + i * 0.068) + (i % 3) * 7;
-          const ly = gy - H * 0.150 - Math.sin(lx * 0.0045 + 0.6) * H * 0.030;
-          ctx.fillStyle = `rgba(255,214,120,${0.55 + 0.3 * Math.sin(t * 1.6 + i)})`;
-          ctx.fillRect(lx, ly, 2.4, 3);
-        }
-        hill(gy - H * 0.085, H * 0.045, '#232b56', 2.3);
-        hill(gy + H * 0.002, H * 0.055, '#2f386b', 4.1);
+      // —— 背景 ——
+      const bg = IMG('bg.jpg');
+      if (bg) c.drawImage(bg, -4, -3, W + 8, H + 6);
+      else {
+        const g = c.createLinearGradient(0, 0, 0, H);
+        g.addColorStop(0, '#07081f'); g.addColorStop(0.72, '#2c3aa0'); g.addColorStop(1, '#2c3aa0');
+        c.fillStyle = g; c.fillRect(-4, -4, W + 8, H + 8);
+        c.fillStyle = '#1f6f70'; c.fillRect(-4, H * 0.725, W + 8, H * 0.15);
+        c.fillStyle = '#174f58'; c.fillRect(-4, H * 0.86, W + 8, H * 0.15);
+      }
 
-        // —— 前景山脊 ——
-        ctx.beginPath();
-        ctx.moveTo(-10, gy + H * 0.16);
-        for (let x = -10; x <= W + 10; x += 18) {
-          const yy = gy - Math.cos((x / W) * Math.PI * 0.9) * H * 0.012;
-          ctx.lineTo(x, yy);
+      // —— 夜空装饰：蝙蝠 / 女巫 / 地平线小火车 ——
+      const batIm = IMG('bat.png');
+      if (batIm) {
+        const bw = H * 0.054, bh = bw * batIm.height / batIm.width;
+        const bats = [
+          [W * 0.66 + Math.sin(t * 0.73) * W * 0.07, H * 0.42 + Math.sin(t * 2.3) * H * 0.022, Math.sin(t * 0.73 + 1.57) > 0 ? 1 : -1, 0],
+          [W * 0.15 + Math.sin(t * 0.61 + 1) * W * 0.05, H * 0.20 + Math.cos(t * 1.9) * H * 0.02, Math.cos(t * 0.61 + 1) > 0 ? 1 : -1, 1.3],
+        ];
+        for (const b of bats) {
+          const flap = 0.55 + 0.45 * Math.abs(Math.sin(t * 8.5 + b[3]));
+          c.save(); c.translate(b[0], b[1]); c.scale(b[2], flap);
+          c.drawImage(batIm, -bw / 2, -bh / 2, bw, bh);
+          c.restore();
         }
-        ctx.lineTo(W + 10, gy + H * 0.16);
-        ctx.closePath();
-        const fg = ctx.createLinearGradient(0, gy - H * 0.03, 0, gy + H * 0.16);
-        fg.addColorStop(0, '#3a4378'); fg.addColorStop(1, '#242b52');
-        ctx.fillStyle = fg; ctx.fill();
-        // 草叶剪影
-        ctx.strokeStyle = 'rgba(160,180,255,.30)'; ctx.lineWidth = 2;
-        for (let i = 0; i < 20; i++) {
-          const gx = (i * 97 + 13) % W;
-          const gh = H * (0.012 + ((i * 7) % 5) * 0.004);
-          ctx.beginPath(); ctx.moveTo(gx, gy + 2); ctx.quadraticCurveTo(gx + 4, gy - gh * 0.6, gx + 10, gy - gh); ctx.stroke();
-        }
-        // 萤火虫
-        for (let i = 0; i < 6; i++) {
-          const fx2 = (i * 173 + t * 9 + 40) % W;
-          const fy2 = gy - H * 0.06 + Math.sin(t * 1.4 + i * 2.2) * H * 0.03;
-          const gl = 0.4 + 0.6 * Math.abs(Math.sin(t * 2 + i));
-          Art.circle(fx2, fy2, H * 0.005, `rgba(220,255,160,${gl})`);
-          Art.circle(fx2, fy2, H * 0.011, `rgba(220,255,160,${gl * 0.25})`);
-        }
+      }
+      const wi = IMG('witch.png');
+      if (wi) {
+        const cq = ((t + 6) % 23) / 23;
+        const wx = W + H * 0.28 - cq * (W + H * 0.62);
+        const wy = H * 0.115 + Math.sin(t * 1.45) * H * 0.014;
+        const wh = H * 0.135;
+        blit(c, wi, wx, wy, wh * wi.width / wi.height, wh, Math.sin(t * 1.45) * 0.05, 1, false);
+      }
+      const trX = -H * 0.45 + (((t + 4) % 17) / 17) * (W + H * 0.85);
+      const trY = H * 0.742;
+      const ci = IMG('car.png'), ti = IMG('train.png');
+      if (ci) blit(c, ci, trX, trY - H * 0.041, H * 0.082 * ci.width / ci.height, H * 0.082, 0, 1, false);
+      if (ti) blit(c, ti, trX + H * 0.115, trY - H * 0.049, H * 0.098 * ti.width / ti.height, H * 0.098, 0, 1, false);
 
-        // —— 月亮（带表情的大圆脸）——
-        const squash = sneezing ? Math.sin(Math.min(1, sn / longK) * Math.PI) : 0;
-        const breathe = 1 + Math.sin(t * 1.1) * 0.008;
-        ctx.save();
-        ctx.translate(moon.x, moon.y);
-        ctx.scale(breathe * (1 - squash * 0.08), breathe * (1 - squash * 0.14));
-        ctx.translate(0, squash * H * 0.02);
-        // 月晕
-        const halo = ctx.createRadialGradient(0, 0, moon.r * 0.9, 0, 0, moon.r * 2.0);
-        halo.addColorStop(0, 'rgba(255,240,180,.35)'); halo.addColorStop(1, 'rgba(255,240,180,0)');
-        ctx.fillStyle = halo;
-        ctx.beginPath(); ctx.arc(0, 0, moon.r * 2.0, 0, _TAU); ctx.fill();
-        Art.circle(0, 0, moon.r, '#fff2b0');
-        // 陨石坑
-        ctx.fillStyle = 'rgba(230,196,110,.50)';
-        ctx.beginPath(); ctx.arc(-moon.r * 0.40, -moon.r * 0.34, moon.r * 0.16, 0, _TAU); ctx.fill();
-        ctx.beginPath(); ctx.arc(moon.r * 0.34, moon.r * 0.42, moon.r * 0.12, 0, _TAU); ctx.fill();
-        ctx.beginPath(); ctx.arc(-moon.r * 0.20, moon.r * 0.52, moon.r * 0.09, 0, _TAU); ctx.fill();
-        // 脸
-        const mx = 0, my = 0;
-        if (sneezing) {
-          // 闭眼挤成 > < ，往下挤
-          ctx.strokeStyle = INK; ctx.lineWidth = moon.r * 0.055; ctx.lineCap = 'round';
-          ctx.beginPath();
-          ctx.moveTo(mx - moon.r * 0.44, my - moon.r * 0.16); ctx.lineTo(mx - moon.r * 0.22, my - moon.r * 0.05);
-          ctx.moveTo(mx + moon.r * 0.22, my - moon.r * 0.05); ctx.lineTo(mx + moon.r * 0.44, my - moon.r * 0.16);
-          ctx.stroke();
-          // 大张嘴 + 舌头
-          ctx.beginPath(); ctx.ellipse(mx, my + moon.r * 0.34, moon.r * 0.26, moon.r * 0.20, 0, 0, _TAU);
-          ctx.fillStyle = '#b3403f'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = moon.r * 0.03; ctx.stroke();
-          ctx.beginPath(); ctx.ellipse(mx, my + moon.r * 0.44, moon.r * 0.14, moon.r * 0.08, 0, 0, Math.PI);
-          ctx.fillStyle = '#ef8fa0'; ctx.fill();
-          // 腮红鼓起来
-          ctx.fillStyle = 'rgba(255,140,110,.55)';
-          ctx.beginPath(); ctx.arc(mx - moon.r * 0.55, my + moon.r * 0.10, moon.r * 0.12, 0, _TAU); ctx.fill();
-          ctx.beginPath(); ctx.arc(mx + moon.r * 0.55, my + moon.r * 0.10, moon.r * 0.12, 0, _TAU); ctx.fill();
+      // —— 月亮（呼吸/吸气鼓胀/爆发抖动） ——
+      let mx = W * MOON_X, my = H * MOON_Y + Math.sin(t * 1.35) * H * 0.006;
+      let puff = 1;
+      if (face.mode === 'inhale') {
+        puff = 1 + 0.05 * face.p;
+        const a = (0.35 + face.p) * 1.2;
+        mx += Math.sin(t * 61) * a; my += Math.cos(t * 54) * a * 0.6;
+      } else if (face.mode === 'burst') {
+        puff = 1 + 0.055 * Math.max(0, 1 - face.b / 0.30);
+        const k = Math.max(0, 1 - face.b / 0.34);
+        mx += Math.sin(t * 83) * H * 0.011 * k; my += Math.cos(t * 67) * H * 0.008 * k;
+      } else if (face.mode === 'relief') {
+        puff = 1 + 0.028 * Math.max(0, 1 - face.b / 0.5);
+      }
+      c.save();
+      c.translate(mx, my);
+      c.scale(puff, puff);
+      const moonIm = IMG('moon.png');
+      const Lm = D / MOON_DISK;
+      if (moonIm) c.drawImage(moonIm, -Lm / 2, -Lm / 2, Lm, Lm);
+      else { c.fillStyle = '#ffe27a'; c.beginPath(); c.arc(0, 0, D / 2, 0, _TAU); c.fill(); }
+      drawFace(c, face, D, sD, t);
+      c.restore();
+
+      // —— 喷嚏爆发：白闪 + 锯齿爆闪框 ——
+      if (face.mode === 'burst') {
+        const q = Math.min(1, face.b / BURST_DUR);
+        const em = Math.pow(1 - q, 1.25);
+        const fb = face.b / 0.2;
+        if (fb < 1) {
+          const fl = 1 - fb;
+          const g1 = D * (0.5 + 0.8 * fb), g2 = D * (1.5 + 0.7 * fb);
+          blit(c, IMG('glow2.png'), mx, my + 0.16 * D, g1, g1, 0, 0.85 * fl);
+          blit(c, IMG('glow.png'), mx, my, g2, g2, 0, 0.8 * fl);
+        }
+        for (const sp of SPIKES) {
+          const im = IMG(sp[0]);
+          if (!im) continue;
+          const push = 1 + 0.20 * q;
+          const w = D * sp[5] * (0.72 + 0.42 * q);
+          const fl = 0.82 + 0.18 * Math.abs(Math.sin(face.b * 42 + sp[1] * 9));
+          blit(c, im, mx + sp[1] * push * D, my + sp[2] * push * D, w, w * im.height / im.width,
+            sp[3] + sp[4] * q, Math.min(1, em * fl * 1.15));
+        }
+      } else if (face.mode === 'relief') {
+        // 余韵：上升的小光团
+        for (let i = 0; i < 3; i++) {
+          const age = face.b - i * 0.14;
+          if (age <= 0 || age >= 0.7) continue;
+          const a = Math.min(1, age * 8) * (1 - age / 0.7);
+          const sz = D * 0.22 * (1 - age * 0.3);
+          blit(c, IMG('glow.png'),
+            mx + (i - 1) * 0.46 * D + Math.sin(age * 3.5 + i * 2) * 0.05 * D,
+            my - 0.34 * D - age * 0.42 * D, sz, sz, 0, 0.8 * a);
+        }
+      }
+
+      // —— 地面道具：路牌 / 左栅栏+老鼠 / 右栅栏+大猫 ——
+      const sg = IMG('sign.png');
+      if (sg) { const h = H * 0.17; blit(c, sg, W * 0.625, H * 0.815 - h / 2, h * sg.width / sg.height, h, 0, 1); }
+      const fh = H * 0.125;
+      const ms = IMG('mouse.png');
+      if (ms) {
+        const h = H * 0.145, bob1 = Math.sin(t * 1.25 + 0.4) * H * 0.008;
+        blit(c, ms, W * 0.105, H * 0.785 - h / 2 + bob1, h * ms.width / ms.height, h, 0, 1);
+      }
+      const w1 = IMG('wall1.png');
+      if (w1) blit(c, w1, W * 0.19, H * 0.805 - fh / 2, fh * w1.width / w1.height, fh, 0, 1);
+      const ct = IMG('cat.png');
+      if (ct) {
+        const h = H * 0.18, bob2 = Math.sin(t * 0.85 + 1.2) * H * 0.010;
+        blit(c, ct, W * 0.872, H * 0.762 - h / 2 + bob2, h * ct.width / ct.height, h, 0, 1);
+      }
+      const w2 = IMG('wall2.png');
+      if (w2) blit(c, w2, W * 0.83, H * 0.805 - fh / 2, fh * w2.width / w2.height, fh, 0, 1);
+
+      // —— 睡衣少年 ——
+      let px = x0, py = gy, rot = 0, flying = false, dashing = false;
+      let kidIm = IMG('kid_stand.png');
+      const ouchP = r.ouch > 0 ? 1 - r.ouch / 0.65 : -1;
+      const dT = t - r.dashT;
+      if (ouchP >= 0) {
+        const q = Math.min(1, ouchP);
+        const s = Math.sin(q * Math.PI);
+        px = x0 - s * W * 0.115;
+        py = gy - s * H * 0.20;
+        flying = true;
+        rot = -_TAU * Math.min(1, q / 0.88);
+        kidIm = IMG(q < 0.16 ? 'kid_flyup.png' : 'kid_fly.png');
+      } else if (dT >= 0 && dT < 0.46) {
+        const q = dT / 0.46;
+        const s = Math.sin(q * Math.PI);
+        px = x0 + s * W * 0.30;
+        py = gy - s * H * 0.055;
+        dashing = true;
+        kidIm = IMG((Math.floor(dT / 0.085) & 1) ? 'kid_dash_a.png' : 'kid_dash.png');
+      } else if (st.phase === 'playing' && t >= st.playStart) {
+        const remain = face.mode === 'inhale' ? face.c.t - t : 99;
+        if (remain < 0.52) {
+          kidIm = IMG((Math.floor(t / 0.085) & 1) ? 'kid_brace_b.png' : 'kid_brace_a.png');
+          px += Math.sin(t * 72) * H * 0.0035;
+          py -= Math.abs(Math.sin(t * 24)) * H * 0.004;
         } else {
-          // 睡眼 + 微笑
-          ctx.strokeStyle = INK; ctx.lineWidth = moon.r * 0.055; ctx.lineCap = 'round';
-          ctx.beginPath(); ctx.arc(mx - moon.r * 0.30, my - moon.r * 0.10, moon.r * 0.09, 0.15, Math.PI - 0.15); ctx.stroke();
-          ctx.beginPath(); ctx.arc(mx + moon.r * 0.30, my - moon.r * 0.10, moon.r * 0.09, 0.15, Math.PI - 0.15); ctx.stroke();
-          ctx.beginPath(); ctx.arc(mx, my + moon.r * 0.22, moon.r * 0.16, 0.2, Math.PI - 0.2); ctx.stroke();
-          ctx.fillStyle = 'rgba(255,150,120,.35)';
-          ctx.beginPath(); ctx.arc(mx - moon.r * 0.52, my + moon.r * 0.14, moon.r * 0.10, 0, _TAU); ctx.fill();
-          ctx.beginPath(); ctx.arc(mx + moon.r * 0.52, my + moon.r * 0.14, moon.r * 0.10, 0, _TAU); ctx.fill();
-          // 鼻子
-          Art.circle(mx, my + moon.r * 0.05, moon.r * 0.045, '#e0b25a');
+          const ph = (t - st.playStart) / st.beatSec * 2;
+          const fi = ((Math.floor(ph) % 2) + 2) % 2;
+          kidIm = IMG(fi ? 'kid_run_b.png' : 'kid_run_a.png');
+          py -= Math.abs(Math.sin(ph * Math.PI)) * H * 0.016;
         }
-        ctx.restore();
-
-        // —— 喷嚏气流（从月嘴向左下扫）——
-        if (sneezing) {
-          const k = Math.min(1, sn / longK);
-          ctx.save();
-          ctx.lineCap = 'round';
-          for (let i = 0; i < 6; i++) {
-            const a = Math.PI * 0.62 + i * 0.10;
-            const r0 = moon.r * 0.9 + k * H * 0.14;
-            const r1 = r0 + H * (0.07 + i * 0.012);
-            ctx.strokeStyle = `rgba(255,255,255,${0.65 - i * 0.06})`;
-            ctx.lineWidth = Math.max(2.5, H * 0.008);
-            ctx.beginPath();
-            ctx.moveTo(moon.x + Math.cos(a) * r0, moon.y + Math.sin(a) * r0);
-            ctx.quadraticCurveTo(
-              moon.x + Math.cos(a - 0.1) * (r0 + r1) * 0.60,
-              moon.y + Math.sin(a - 0.1) * (r0 + r1) * 0.60,
-              moon.x + Math.cos(a - 0.06) * r1, moon.y + Math.sin(a - 0.06) * r1);
-            ctx.stroke();
-          }
-          // 被吹飞的叶子
-          for (let i = 0; i < 4; i++) {
-            const a = Math.PI * 0.68 + i * 0.13;
-            const r0 = moon.r + k * H * (0.16 + i * 0.05);
-            const lx = moon.x + Math.cos(a) * r0, ly = moon.y + Math.sin(a) * r0 + k * k * H * 0.05;
-            ctx.save(); ctx.translate(lx, ly); ctx.rotate(t * 6 + i);
-            ctx.beginPath(); ctx.ellipse(0, 0, H * 0.012, H * 0.005, 0, 0, _TAU);
-            ctx.fillStyle = i % 2 ? '#c9a03a' : '#8fb85a'; ctx.fill();
-            ctx.restore();
-          }
-          // 拟声词
-          ctx.font = `bold ${Math.round(H * 0.046)}px sans-serif`;
-          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-          ctx.lineWidth = Math.max(3, H * 0.009); ctx.strokeStyle = 'rgba(35,33,43,.75)';
-          const shout = r.sneezeKind === 'long' ? 'へーーっくしょん！' : 'へっくしょん！';
-          ctx.strokeText(shout, moon.x - moon.r * 1.15, moon.y - moon.r * 0.95);
-          ctx.fillStyle = '#fff2b0';
-          ctx.fillText(shout, moon.x - moon.r * 1.15, moon.y - moon.r * 0.95);
-          ctx.restore();
-        }
-
-        // —— 冲刺少年 ——
-        const dp = (t - r.dashT) / 0.5;
-        const dashing = dp >= 0 && dp <= 1;
-        let px = KIDX(), py = gy;
-        if (dashing) {
-          px = KIDX() + Math.sin(dp * Math.PI) * W * 0.30;
-          py = gy - Math.abs(Math.sin(dp * Math.PI)) * H * 0.05;
-        }
-        if (r.ouch > 0) px = KIDX() - Math.sin(r.ouch * 8) * W * 0.02;
-        const bph = st.phase === 'playing' ? (t - st.playStart) / st.beatSec : t * 1.6;
-        // 冲刺速度线
-        if (dashing) {
-          ctx.strokeStyle = 'rgba(200,220,255,.55)'; ctx.lineWidth = 3;
-          for (let i = 0; i < 4; i++) {
-            const ly = py - H * (0.06 + i * 0.055);
-            ctx.beginPath(); ctx.moveTo(px - W * 0.06 - i * 10, ly); ctx.lineTo(px - W * 0.16 - i * 14, ly); ctx.stroke();
-          }
-        }
-        kid(px, py, H * 0.30, {
-          pose: r.ouch > 0 ? 'ouch' : (dashing ? 'dash' : 'run'),
-          phase: bph, t,
-        });
-        // 冲刺脚印烟
+      }
+      // 地面影子
+      const air = Math.max(0, (gy - py) / (H * 0.17));
+      const airK = Math.min(1, air);
+      c.fillStyle = 'rgba(6,16,40,' + (0.34 * (1 - 0.5 * airK)).toFixed(3) + ')';
+      c.beginPath();
+      c.ellipse(px, gy + H * 0.008, H * 0.048 * (1 - 0.3 * airK), H * 0.011 * (1 - 0.3 * airK), 0, 0, _TAU);
+      c.fill();
+      // 冲刺尘烟
+      if (r.puffs.length) {
+        const pf = IMG('kid_puff.png');
         for (const f of r.puffs) {
-          const p = (t - f.t) / 0.5;
-          const ax = KIDX() + W * (0.06 + f.i * 0.05);
-          Art.circle(ax, gy - H * 0.01 - p * H * 0.01, H * (0.012 + p * 0.014), `rgba(220,230,255,${0.5 * (1 - p)})`);
+          const p = Math.min(1, (t - f.t) / 0.5);
+          const ax = x0 - W * 0.01 - p * W * 0.035 + ((f.i % 2) ? 1 : -1) * (f.i * 0.004 + 0.008) * W;
+          const ay = gy - H * 0.012 - p * H * 0.022 - (f.i % 3) * H * 0.006;
+          const hh = H * (0.030 + 0.018 * p);
+          if (pf) blit(c, pf, ax, ay - hh / 2, hh * pf.width / pf.height, hh, 0, 0.85 * (1 - p));
+          else { c.fillStyle = 'rgba(210,225,255,' + (0.45 * (1 - p)).toFixed(3) + ')'; c.beginPath(); c.arc(ax, ay, hh * 0.45, 0, _TAU); c.fill(); }
         }
-        // 玩家标签
-        ctx.font = `bold ${Math.round(H * 0.03)}px sans-serif`;
-        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.lineWidth = Math.max(3, H * 0.006); ctx.strokeStyle = 'rgba(20,18,40,.7)';
-        ctx.strokeText('你', px, gy + H * 0.055); ctx.fillStyle = '#fff';
-        ctx.fillText('你', px, gy + H * 0.055);
+      }
+      if (kidIm) {
+        const w = kidIm.width * kidS, h = kidIm.height * kidS;
+        if (flying) {
+          c.save(); c.translate(px, py - 150 * kidS); c.rotate(rot); c.scale(-1, 1);
+          c.drawImage(kidIm, -w / 2, -h / 2, w, h); c.restore();
+        } else {
+          c.save(); c.translate(px, py); c.scale(-1, 1);
+          c.drawImage(kidIm, -w / 2, -h, w, h); c.restore();
+        }
+      }
+      // 冲刺速度线
+      if (dashing) {
+        c.save();
+        c.strokeStyle = 'rgba(228,238,255,.65)';
+        c.lineWidth = Math.max(2, H * 0.005);
+        c.lineCap = 'round';
+        for (let i = 0; i < 3; i++) {
+          const ly = py - H * (0.07 + i * 0.055), len = W * (0.045 + 0.02 * i);
+          c.beginPath();
+          c.moveTo(px - W * 0.02 - len, ly);
+          c.lineTo(px - W * 0.02, ly);
+          c.stroke();
+        }
+        c.restore();
+      }
 
-        if (r.ouch > 0) {
-          ctx.font = `bold ${Math.round(H * 0.042)}px sans-serif`;
-          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-          ctx.lineWidth = Math.max(3, H * 0.008); ctx.strokeStyle = 'rgba(255,255,255,.85)';
-          ctx.strokeText('被吹跑了…', W * 0.5, H * 0.16);
-          ctx.fillStyle = '#ff7a7a';
-          ctx.fillText('被吹跑了…', W * 0.5, H * 0.16);
+      // —— 风线（吸气绕流 / 爆发横扫） ——
+      const windIm = IMG('wind.png');
+      if (windIm) {
+        const wa = windIm.height / windIm.width;
+        if (face.mode === 'burst') {
+          const wq = Math.min(1, face.b / 0.52);
+          const e = Math.pow(1 - wq, 1.1) * Math.min(1, wq / 0.10);
+          const ww = W * 0.95;
+          blit(c, windIm, W * (0.60 - 0.66 * wq), H * 0.34, ww, ww * wa, 0, 0.95 * e);
+          blit(c, windIm, W * (0.88 - 0.84 * wq), H * 0.58, ww * 0.86, ww * 0.86 * wa, 0, 0.85 * e);
+          blit(c, windIm, W * (0.45 - 0.60 * wq), H * 0.80, ww * 0.78, ww * 0.78 * wa, 0, 0.70 * e);
+        } else if (face.mode === 'inhale') {
+          const a = Math.min(1, face.p * 2.5);
+          const dx = (1 - face.p) * W * 0.06;
+          const ww = W * 0.80;
+          blit(c, windIm, W * 0.56 - dx, H * 0.30, ww, ww * wa, 0, 0.45 * a);
+          blit(c, windIm, W * 0.78 - dx, H * 0.46, ww * 0.8, ww * 0.8 * wa, 0, 0.35 * a);
         }
-      });
-      ctx.restore();
+      }
+      c.restore();
     },
   };
 })();

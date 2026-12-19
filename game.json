@@ -17,6 +17,7 @@
     { "name": "scn-stuntbike", "root": "assets/scenes/stuntbike/" },
     { "name": "scn-hurdle", "root": "assets/scenes/hurdle/" },
     { "name": "scn-pinchlab", "root": "assets/scenes/pinchlab/" },
-    { "name": "scn-kitchen", "root": "assets/scenes/kitchen/" }
+    { "name": "scn-kitchen", "root": "assets/scenes/kitchen/" },
+    { "name": "scn-sneezymoon", "root": "assets/scenes/sneezymoon/" }
   ]
 }
