@@ -28,10 +28,14 @@ const KitHoop = (function () {
   const CY = 0.640;                                  // 团子身体中心线（H 比例）
   const SFX_SYL = ['pa', 'pi', 'pu', 'pe'];
   const JUMP_SPR = ['blob_jump_po.png', 'blob_jump_pe.png', 'blob_jump_pu.png', 'blob_jump_pi.png', 'blob_jump_pa.png'];
+  // 跑动腿层：8 姿态一周期（实录逐帧提取，每拍 8 姿态、全体同步）；身体随姿态轻微起伏（H 比例）
+  const LEGS = ['legs0.png', 'legs1.png', 'legs2.png', 'legs3.png', 'legs4.png', 'legs5.png', 'legs6.png', 'legs7.png'];
+  const LEG_BOB = [0, -0.0083, -0.0156, -0.0083, 0, 0, -0.0083, -0.0083];
   // 精灵画布 360x310：body 276x235 @(42,14)
   const SPR_W = 360 / 276, SPR_HW = 310 / 360, SPR_CY = 131.5 / 310;
   const IMG = (n) => Art.image('assets/scenes/hoop/' + n);
-  const PRE = ['bg.jpg', 'hoop.png', 'burst.png', 'bubble.png', 'blob_run1.png', 'blob_run2.png',
+  const PRE = ['bg.jpg', 'hoop.png', 'burst.png', 'bubble.png', 'blob_body.png',
+    'legs0.png', 'legs1.png', 'legs2.png', 'legs3.png', 'legs4.png', 'legs5.png', 'legs6.png', 'legs7.png',
     'blob_jump_po.png', 'blob_jump_pa.png', 'blob_jump_pe.png', 'blob_jump_pu.png', 'blob_jump_pi.png',
     'blob_ouch2.png', 'star_pink.png', 'star_lime.png', 'star_yellow.png', 'star_sky.png', 'star_violet.png'];
 
@@ -44,9 +48,61 @@ const KitHoop = (function () {
   const RS = [0.973, 0.940, 0.886, 0.794, 0.645, 0.500];
   const SPIN_BASE = 1.40, SPIN_RATE = 0.238;          // 自旋 θ(K)=1.40−0.238K rad（顺时针），先压扁再旋转
   const LIFT = 0.55, JUMP_ARC = 0.40;                 // 跳跃：峰值 0.55×体径，窗口 ±0.40 拍（余弦）
-  // 开场（仅独立关 O.bgm）：暗场 → 渐亮，星星只在绽放窗口出现（相对 playStart 秒数）
+  // 开场（仅独立关 O.bgm）：暗场 → 渐亮 + 星浪（u 相对 playStart 秒数）
   const DARK_T0 = -1.27, DARK_END = -0.45;
-  const BLOOM_T0 = -0.75, BLOOM_T1 = 0.80;
+  const OPEN_T0 = -1.72, OPEN_T1 = 1.30;     // 倒计时开始即起星浪，峰值持续到 playStart 前，之后指数衰减
+  // 间奏 iris 聚焦（仅独立关）：大圆起点拍；sweep 3.0 拍 → 大圆 → 小圆定格 → 淡出
+  const IRIS_B = 267.2;
+  const END_T0 = 279.5, END_T1 = 343.5;
+
+  // —— 星屑特效（原版实录量测）：扁平单色五角星、半透明、自转、左向飞散 ——
+  // 两类：慢漂（匀速左移、恒尺寸、长寿命穿屏）与快飞（初速大、指数减速、缩小并渐隐）；
+  // 开场星浪与结尾星浪各一组确定性事件表（带种子 PRNG 预生成，纯时间解析求值）。
+  const STAR_IMG = ['star_pink.png', 'star_lime.png', 'star_yellow.png', 'star_sky.png', 'star_violet.png'];
+  const STAR_WAVES = (() => {
+    let seed = 20261219;
+    const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+    const pick = (a, b) => a + (b - a) * rnd();
+    const BS = 60 / BPM;
+    const ev = [];
+    const spawn = (t0) => {
+      const fast = rnd() < 0.36;
+      const r = rnd();
+      const wh = r < 0.44 ? pick(0.034, 0.066) : r < 0.70 ? pick(0.066, 0.108) : pick(0.108, 0.195);
+      const cr = rnd();
+      const ci = cr < 0.56 ? 1 : cr < 0.73 ? 2 : cr < 0.83 ? 3 : cr < 0.93 ? 0 : 4;
+      const e = { t0, w: wh, ci, rot0: pick(0, _TAU), rotV: pick(-0.9, 0.9) };
+      if (fast) {
+        e.fast = 1;
+        e.x0 = pick(0.30, 1.02); e.y0 = pick(0.04, 0.80);
+        e.vx = -pick(0.38, 1.15); e.vy = pick(-0.08, 0.14);
+        e.tau = pick(0.16, 0.30);
+        e.life = pick(0.42, 0.86);
+        e.rotV = pick(1.0, 3.0) * (rnd() < 0.5 ? 1 : -1);
+      } else {
+        e.fast = 0;
+        e.x0 = pick(0.25, 1.06); e.y0 = pick(0.03, 0.84);
+        e.vx = -pick(0.10, 0.24); e.vy = pick(-0.02, 0.13);
+        e.life = Math.min(pick(0.5, 1.75), (e.x0 + 0.07) / (-e.vx));
+      }
+      ev.push(e);
+    };
+    // 开场星浪：u∈[OPEN_T0, OPEN_T1]，倒计时即达高峰（~34 颗/秒），playStart 后指数衰减到尾
+    for (let u = OPEN_T0; u < OPEN_T1; u += 1 / 60) {
+      let env;
+      if (u < -1.45) env = 0.35 + 0.65 * (u - OPEN_T0) / 0.27;
+      else if (u < -0.45) env = 1;
+      else env = Math.exp(-(u + 0.45) / 0.55) * Math.min(1, (OPEN_T1 - u) / 0.25);
+      if (rnd() < 34 * env / 60) spawn(u);
+    }
+    // 结尾星浪：拍∈[END_T0, END_T1]（稳态在屏 ~10 颗，~12 颗/秒）
+    const e0 = END_T0 * BS, e1 = END_T1 * BS;
+    for (let tt = e0; tt < e1; tt += 1 / 60) {
+      const env = Math.min(1, (tt - e0) / (2 * BS)) * Math.min(1, (e1 - tt) / (3 * BS));
+      if (rnd() < 12 * env / 60) spawn(tt);
+    }
+    return ev;
+  })();
 
   function ringGeo(k) {
     const i = k <= 0 ? 0 : (k >= RK[5] ? 4 : Math.floor(k));
@@ -54,29 +110,6 @@ const KitHoop = (function () {
     const L = (a) => a[i] + (a[i + 1] - a[i]) * f;
     return { x: L(RX) * W, cy: L(RY) * H, hd: L(RH) * H, sx: L(RS) };
   }
-
-  // —— 天空粉彩五角星（原版：开场绽放约 1s 压缩窗口，随后消失；分前后两层） ——
-  const TWINKLE_IMG = ['star_pink.png', 'star_lime.png', 'star_yellow.png', 'star_sky.png', 'star_violet.png'];
-  const TWINKLE = (() => {
-    let seed = 20261218;
-    const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
-    const arr = [];
-    for (let i = 0; i < 26; i++) {
-      const r = rnd();
-      const kind = r < 0.26 ? 2 : (r < 0.72 ? 1 : 0);
-      const sz = kind === 0 ? 0.034 + rnd() * 0.026 : kind === 1 ? 0.060 + rnd() * 0.042 : 0.105 + rnd() * 0.055;
-      const cw = rnd();
-      const ci = cw < 0.40 ? 0 : cw < 0.70 ? 1 : cw < 0.80 ? 2 : cw < 0.90 ? 3 : 4;
-      const du = 0.26 + rnd() * 0.30;
-      arr.push({
-        x: 0.03 + rnd() * 0.94, y: 0.05 + rnd() * 0.50,
-        sz, ci, front: (i % 3) === 0,
-        st: rnd() * (1 - du), du,
-        rot: (rnd() - 0.5) * 1.4, spin: (rnd() - 0.5) * 0.6,
-      });
-    }
-    return arr;
-  })();
 
   // —— 原版 BGM：原版游戏实录回环录音（assets/scenes/hoop/hoop_bgm.mp3；hoop2 用同曲无口号版 hoop_bgm2.mp3，经 O.bgmSrc 指定），仅独立关卡 O.bgm 时启用；REMIX 仍用合成 song ——
   const BGM_SRC = 'assets/scenes/hoop/hoop_bgm.mp3';
@@ -234,27 +267,34 @@ const KitHoop = (function () {
       const jl = (d) => (d > -JUMP_ARC && d < JUMP_ARC) ? Math.cos(Math.PI * d / (2 * JUMP_ARC)) : 0;
       const jc = r.jumpCue;
       const pj = jc ? jl((t - r.jumpT) / bs) : 0;
-      const wframe = Math.floor(t * 8) & 1;
-      const runSpr = wframe ? 'blob_run2.png' : 'blob_run1.png';
-      const bloom = (intro && u > BLOOM_T0 && u < BLOOM_T1)
-        ? Math.min(1, (u - BLOOM_T0) / 0.15) * Math.min(1, (BLOOM_T1 - u) / 0.30) : 0;
-      const drawTwinkle = (front) => {
-        if (bloom <= 0) return;
-        const v = (u - BLOOM_T0) / (BLOOM_T1 - BLOOM_T0);
-        for (const s of TWINKLE) {
-          if (s.front !== front) continue;
-          const lp = (v - s.st) / s.du;
-          if (lp <= 0 || lp >= 1) continue;
-          const sn = Math.sin(lp * Math.PI);
-          const al = Math.min(1, sn * sn * 2.2) * bloom * 0.95;
-          if (al <= 0.01) continue;
-          const im = IMG(TWINKLE_IMG[s.ci]);
+      const pose = (((Math.floor((t - st.playStart) / bs * 8)) % 8) + 8) & 7;   // 8 姿态/拍，全体同步
+      // —— 星屑（开场/结尾两波；仅独立关 intro） ——
+      const drawStarWave = () => {
+        if (!intro) return;
+        for (const e of STAR_WAVES) {
+          const age = u - e.t0;
+          if (age < 0 || age >= e.life) continue;
+          const im = IMG(STAR_IMG[e.ci]);
           if (!im) continue;
-          const wPx = s.sz * H * (0.82 + 0.22 * sn);
+          let x, y, sc, al;
+          if (e.fast) {
+            x = (e.x0 + e.vx * (1 - Math.exp(-age / e.tau)) * e.tau) * W;
+            y = (e.y0 + e.vy * age) * H;
+            const q = age / e.life;
+            sc = 1 - 0.5 * Math.pow(q, 1.4);
+            al = 0.90 * Math.min(1, age / 0.10) * (q > 0.55 ? Math.max(0, (1 - q) / 0.45) : 1);
+          } else {
+            x = (e.x0 + e.vx * age) * W;
+            y = (e.y0 + e.vy * age) * H;
+            sc = 1;
+            al = 0.88 * Math.min(1, age / 0.12) * Math.min(1, (e.life - age) / 0.25);
+          }
+          if (al <= 0.015 || x < -0.08 * W || x > 1.08 * W || y < -0.1 * H || y > 1.1 * H) continue;
+          const wPx = e.w * H * sc;
           ctx.save();
           ctx.globalAlpha = al;
-          ctx.translate(s.x * W, s.y * H);
-          ctx.rotate(s.rot + s.spin * (lp - 0.5));
+          ctx.translate(x, y);
+          ctx.rotate(e.rot0 + e.rotV * age);
           ctx.drawImage(im, -wPx / 2, -wPx * 0.436, wPx, wPx * 0.873);
           ctx.restore();
         }
@@ -271,14 +311,11 @@ const KitHoop = (function () {
         ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
       }
 
-      // —— 后层星星（仅开场绽放） ——
-      drawTwinkle(false);
-
       // —— 5 个团子本帧状态（0=你，1..4=NPC） ——
       const slots = [];
       for (let k = 0; k <= 4; k++) {
         const a = anchorAt(k);
-        const s = { k, a, x: a.x, lift: 0, spr: runSpr, kind: 'blob', ouch: false };
+        const s = { k, a, x: a.x, lift: 0, spr: 'blob_body.png', kind: 'blob', ouch: false };
         if (k === 0) {
           if (hurt) { s.ouch = true; s.x = a.x + 0.009 * W; s.lift = 0.114 * H; s.spr = 'blob_ouch2.png'; }
           else if (pj > 0) { s.lift = pj * LIFT * a.bw; s.spr = JUMP_SPR[0]; }
@@ -335,10 +372,13 @@ const KitHoop = (function () {
           continue;
         }
         const spr = IMG(s.spr);
+        const lg = IMG(LEGS[pose]);
         let sw = bw * SPR_W; if (s.ouch) sw *= 1.18;
         const sh = sw * SPR_HW;
         const bx = s.x - sw / 2, by = cyH - s.lift - sh * SPR_CY;
-        if (spr) ctx.drawImage(spr, bx, by, sw, sh);
+        if (lg) ctx.drawImage(lg, bx, by, sw, sh);          // 跑动腿层（贴地固定）
+        const bob = LEG_BOB[pose] * bw / BW[4];             // 身体随姿态起伏（随体径缩放）
+        if (spr) ctx.drawImage(spr, bx, by + bob, sw, sh);
         else Art.circle(s.x, cyH - s.lift, bw * 0.46, '#ffffff');
       }
 
@@ -372,8 +412,8 @@ const KitHoop = (function () {
         ctx.restore();
       }
 
-      // —— 前层星星（仅开场绽放） ——
-      drawTwinkle(true);
+      // —— 星屑（开场/结尾星浪，画在团子与圈前面） ——
+      drawStarWave();
 
       // —— 'You' 标签（原版位置：中心 0.198W, 0.8185H） ——
       ctx.save();
@@ -392,6 +432,31 @@ const KitHoop = (function () {
         g.addColorStop(1, 'rgba(0,0,0,' + (0.22 * dk).toFixed(3) + ')');
         ctx.fillStyle = g;
         ctx.fillRect(0, 0, W, H);
+      }
+
+      // —— 间奏 iris 聚焦（仅独立关；原版实录量测：sweep 收拢 → 大圆 → 小圆定格 → 淡出） ——
+      if (intro) {
+        const dl = ((t - st.playStart) / bs - IRIS_B) * bs;   // 相对大圆起点的秒数
+        if (dl > -1.43 && dl < 2.88) {
+          let r, al = 1;
+          if (dl < -0.58) {
+            const tau = dl + 1.43;
+            r = 1.18 + 0.13 * Math.exp(-tau / 0.07) + 0.26 * Math.exp(-tau / 0.22);
+          } else if (dl < 0) r = 1.18;
+          else if (dl < 0.24) r = 0.478 - 0.030 * Math.min(1, dl / 0.15);
+          else if (dl < 0.40) r = 0.1875 - 0.0145 * Math.min(1, (dl - 0.24) / 0.13);
+          else if (dl < 2.43) r = 0.173;
+          else { r = 0.173; al = Math.pow(Math.max(0, 1 - (dl - 2.43) / 0.45), 2.4); }
+          const cx = 0.193 * W, cy = 0.648 * H;
+          const rp = r * H, fe = 0.022 * H;
+          const g = ctx.createRadialGradient(cx, cy, Math.max(0, rp - fe), cx, cy, rp + fe);
+          g.addColorStop(0, 'rgba(10,10,10,0)');
+          g.addColorStop(1, 'rgba(10,10,10,' + al.toFixed(3) + ')');
+          ctx.save();
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, W, H);
+          ctx.restore();
+        }
       }
     },
   };
