@@ -12,8 +12,9 @@
 //  间奏后第二波星浪。漏跳瞬间团子身后黑色锯齿爆闪，橙黄圈先压扁成线再张开成亮红/暗红双色分段环，
 //  随后边缩小边左漂下沉淡出（约 1.55s）；自己原地压扁变宽并下沉（宽×1.10、下沉 0.0187H、中心 x 不变）、
 //  切 ouch 脸约 0.56s，跑动腿留在地面继续迈步（不上跳、不右移）。
-//  声音：1-1 用纯伴奏 hoop_bgm2.mp3 + 原版 SE 逐拍调度（ぱ@-5拍 ぴ@-4 ぷ@-3 ぺ@-2 ぽ@-1 仅首句；
-//  命中只播 voice_hit；未操作漏拍 miss_hit；手动抢拍/错拍 voice_touch+miss_touch）。
+//  声音：1-1 用纯伴奏 hoop_bgm2.mp3 + 原版 SE 调度（NPC ぱ@-5拍 ぴ@-4 ぷ@-3 ぺ@-2 ぽ@-1 仅首句；
+//  玩家 good/perfect 命中播「ぽ」voice_po=se_po；未操作/晚按漏拍播原版漏拍声 voice_hit=se_hit；
+//  手动抢拍（偏早）播 voice_touch=se_touch）。
 const KitHoop = (function () {
   const BPM = 212, PHRASE = 4;
   // 原版实录：相邻两次「ぽ」之间隔多少拍（基准拍 0.283s；34 个 cue，最后一句收在 338 拍）
@@ -285,7 +286,7 @@ const KitHoop = (function () {
   // —— 原版 SE 池（1-1 专用：O.origSe）：assets/scenes/hoop/se_*.wav 各一个 InnerAudioContext ——
   const SE_SRC = {
     pa: 'se_pa.wav', pi: 'se_pi.wav', pu: 'se_pu.wav', pe: 'se_pe.wav', po: 'se_po.wav',
-    hit: 'se_hit.wav', touch: 'se_touch.wav', miss: 'se_miss.wav', touch2: 'se_touch2.wav',
+    hit: 'se_hit.wav', touch: 'se_touch.wav',
   };
   const seIa = {};
   function seInit() {
@@ -534,7 +535,7 @@ const KitHoop = (function () {
       st.runtime.jumpCue = c;
       const O = st.O || {};
       if (O.origSe && O.bgm) {
-        sePlay('hit');     // 原版玩家「ぽ」人声（good/perfect 都发；原版 jump_free 极弱，不叠播）
+        sePlay('po');      // 原版玩家「ぽ」人声 voice_po_00（good/perfect 都发；se_hit 是原版漏拍声）
       } else if (!O.bgm) {
         playSfx('po');
         if (g === 'perfect') playSfx('ding');
@@ -546,8 +547,8 @@ const KitHoop = (function () {
       const O = st.O || {};
       if (O.origSe && O.bgm) {
         const gw = (O.goodWin != null ? O.goodWin : 0.15);
-        if (t > c.t + gw + 1e-4) sePlay('miss');        // 未操作/过拍自动漏：miss_hit
-        else { sePlay('touch'); sePlay('touch2'); }     // 手动抢拍/错拍：voice_touch + miss_touch
+        if (t > c.t + gw + 1e-4) sePlay('hit');   // 未操作/过拍自动漏：原版漏拍人声 voice_hit_00
+        else sePlay('touch');                     // 手动抢拍（偏早）：原版 voice_touch_00
       } else playSfx('flag');
     },
 
